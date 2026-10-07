@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero" aria-labelledby="page-title">
+  <p class="eyebrow">Emerald</p>
+  <h1 id="page-title">Find jobs that match your skills and experience</h1>
+  <p class="lead">Upload your resume to explore relevant jobs and understand how your skills meet their requirements.</p>
+</section>
+<section class="card upload-card" aria-labelledby="upload-title">
+  <h2 id="upload-title">Start with your resume</h2>
+  <p class="muted">A PDF or Word document is all you need.</p>
+  {% if error %}<div class="notice error" id="upload-feedback" role="alert"><strong>Upload needs attention</strong><p>{{ error }}</p><p>Please select your file again.</p></div>{% endif %}
+  {% if success %}<div class="notice success" id="upload-feedback" role="status"><strong>File check complete</strong><p>{{ success }}</p></div>{% endif %}
+  <form method="post" action="{{ url_for('index') }}" enctype="multipart/form-data">
+    <div class="file-zone">
+      <span class="upload-icon" aria-hidden="true">↑</span>
+      <label for="resume">Choose your resume</label>
+      <small id="upload-help">PDF or DOCX · Up to 5 MB</small>
+      <input id="resume" name="resume" type="file" accept=".pdf,.docx" aria-describedby="upload-help{% if error %} upload-feedback{% endif %}" {% if error %}aria-invalid="true"{% endif %} required>
+      <p class="fine">Your file is validated and discarded. Extraction and matching are not available yet.</p>
+    </div>
+    <button type="submit" class="wide">Find Matching Jobs <span aria-hidden="true">→</span></button>
+  </form>
+  <p class="fine center upload-privacy">Read about current and planned data handling in our <a href="{{ url_for('privacy') }}">Privacy information</a>.</p>
+</section>
+{% endblock %}

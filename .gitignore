@@ -218,3 +218,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local credentials, private resumes, and temporary upload data
+.env.*
+*.pem
+*.key
+credentials*.json
+secrets*.json
+uploads/
+temp-uploads/
+resumes/
+private-resumes/
+*.pdf
+*.docx

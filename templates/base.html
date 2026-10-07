@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emerald — {{ title|default('Upload') }} — Resume Scanner and Job Matcher</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='emerald.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% include '_header.html' %}
+  <main id="main" tabindex="-1" data-page="{{ 'home' if request.endpoint == 'index' else request.endpoint }}">
+    {% block content %}{% endblock %}
+  </main>
+  {% include '_footer.html' %}
+</body>
+</html>

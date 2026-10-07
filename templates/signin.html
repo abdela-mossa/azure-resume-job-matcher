@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="narrow">
+  <a href="{{ url_for('index') }}">← Back to home</a>
+  <div class="card">
+    <p class="eyebrow">Administrator access</p>
+    <h1>Admin sign-in</h1>
+    <p class="muted">Microsoft authentication is not connected yet. Administrator access is unavailable.</p>
+    <button type="button" disabled class="wide" aria-describedby="signin-unavailable"><span class="microsoft-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Sign in with Microsoft</button>
+    <p class="fine" id="signin-unavailable">This button is disabled. No credentials are collected and no administrator dashboard is accessible.</p>
+    <p class="fine">Administrator accounts and roles will be managed through Microsoft Entra ID. Azure resources and billing remain in Azure. Website Admin access will not automatically grant Azure permissions.</p>
+  </div>
+</section>
+{% endblock %}
