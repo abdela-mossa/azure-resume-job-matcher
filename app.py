@@ -12,7 +12,9 @@ app = Flask(__name__)
 MAX_FILE_BYTES = 5 * 1024 * 1024
 # Leave room for multipart form headers while separately enforcing the file limit.
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_BYTES + 64 * 1024
-app.config["MAX_FORM_MEMORY_SIZE"] = 64 * 1024
+# Werkzeug reads multipart data in 64 KiB chunks and can retain boundary bytes
+# between reads. Give that buffer headroom; this does not change the file limit.
+app.config["MAX_FORM_MEMORY_SIZE"] = 128 * 1024
 app.config["MAX_FORM_PARTS"] = 10
 
 
@@ -119,7 +121,7 @@ def admin_signin():
 
 @app.errorhandler(RequestEntityTooLarge)
 def too_large(_error):
-    return render_template("index.html", error="The upload is too large. Choose a file of 5 MB or less."), 413
+    return render_template("index.html", error="The upload request exceeds a safety limit. Choose one PDF or DOCX of 5 MB or less, without extra form fields."), 413
 
 
 @app.after_request
