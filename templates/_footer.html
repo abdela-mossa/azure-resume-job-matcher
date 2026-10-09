@@ -1,5 +1,5 @@
 <footer>
-  <span>Emerald · Resume Scanner and Job Matcher<small>Local development · Extraction, matching, Microsoft sign-in, and contact sending are not connected.</small></span>
+  <span>Emerald Resume Scanner &amp; Job Matcher<small>Temporary validation-only demo · Use synthetic files only. Extraction, matching, Microsoft sign-in, and contact sending are not connected.</small></span>
   <nav aria-label="Footer navigation">
     {% for endpoint, label in [('privacy', 'Privacy'), ('faq', 'FAQ')] %}
     <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>

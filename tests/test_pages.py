@@ -4,6 +4,7 @@ from io import BytesIO
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import runpy
 
 from werkzeug.datastructures import FileStorage
 
@@ -25,6 +26,13 @@ class PageTests(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
 
+    def test_production_configuration_uses_host_port_without_debug(self):
+        with patch.dict("os.environ", {"PORT": "12345"}):
+            config = runpy.run_path("gunicorn.conf.py")
+        self.assertEqual(config["bind"], "0.0.0.0:12345")
+        self.assertIsNone(config["accesslog"])
+        self.assertFalse(app.debug)
+
     def test_routes_navigation_and_assets(self):
         urls = {"/", "/how-it-works", "/about", "/contact", "/faq", "/privacy", "/admin/sign-in"}
         for url in sorted(urls):
@@ -44,6 +52,10 @@ class PageTests(unittest.TestCase):
         with self.client.get("/static/style.css") as response:
             self.assertIn("text/css", response.content_type)
         self.assertNotIn(b"No account needed for job seekers", self.client.get("/").data)
+        home = self.client.get("/").get_data(as_text=True)
+        self.assertIn("Validation-only demo", home)
+        self.assertIn("not a personal resume", home)
+        self.assertIn("demo-guidance", home)
 
     def test_unfinished_features_cannot_submit_or_open_admin(self):
         contact = self.client.get("/contact").get_data(as_text=True)

@@ -85,3 +85,36 @@ python -m venv .venv
 
 If port 5000 is busy, stop the older server in its terminal with Ctrl+C and run the
 launch command again. If a page looks cached after a change, refresh with Ctrl+F5.
+
+## Temporary Render demonstration preparation
+
+Hosting configuration is prepared; deployment and account billing verification
+are pending. This does not change the proposed Canada Central Azure architecture.
+Use synthetic documents only, with no real names, contact details or personal
+resume content. The application still validates and discards uploads only.
+
+`render.yaml` explicitly requests one Free Python web service in Ohio, USA,
+Python 3.13.16, no database or persistent disk, and manual deployments.
+Gunicorn is pinned for Linux hosts; it is not installed or run on Windows.
+The build command is `pip install -r requirements.txt`; the start command is
+`gunicorn --config gunicorn.conf.py app:app`. The configuration reads Render's
+PORT variable, limits simultaneous work to two threads in one worker, and
+disables Gunicorn access logging. Provider metadata logs are separate.
+
+Before deployment, verify Free ($0), the workspace billing/usage settings and
+the reviewed source revision. Stop if payment, an upgrade or a paid resource is
+required. Do not attach a payment method for this no-charge demo. Free services
+sleep after 15 idle minutes and may take about a minute to wake; usage limits can
+suspend service/builds. Temporary files do not persist across service restarts.
+There is no application upload-rate limiter; this is a small synthetic-file demo,
+not a service for real candidate data or sustained public traffic.
+
+After deployment, verify every page, styles/logo, synthetic valid/rejected
+uploads and the unavailable admin/contact behavior over the assigned HTTPS URL.
+No public URL has been verified yet. To remove the demo, delete its web service
+from Render Settings and remove any Blueprint management/link if applicable;
+disable automatic Blueprint syncing first to prevent recreation. Confirm that
+the service is gone and no related resources remain. No removal was performed.
+
+References: [Render Free limits](https://render.com/docs/free) and
+[Blueprint fields](https://render.com/docs/blueprint-spec).

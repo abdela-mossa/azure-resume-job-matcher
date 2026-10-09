@@ -44,3 +44,8 @@ main[data-page=home]{display:flow-root;margin-top:28px}main[data-page=home] .her
 main[data-page=home] .hero .lead{margin-bottom:0}
 @media(max-width:1000px){header{padding:20px;flex-direction:column;align-items:stretch;gap:14px}header .brand{align-self:flex-start}header nav{margin-left:0;justify-content:flex-start}}
 @media(max-width:540px){header{padding:18px 16px}header nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}main[data-page=home]{margin-top:22px}main[data-page=home] .hero{margin-top:8px;margin-bottom:26px}}
+
+/* Keep the full company name readable without crowding navigation. */
+header .brand{flex:0 1 auto;min-width:0;white-space:normal}header .brand>span{min-width:0;max-width:28rem;line-height:1.35;overflow-wrap:normal}footer>span{min-width:0;overflow-wrap:anywhere}
+@media(min-width:1001px){header nav{flex-shrink:0}}
+@media(max-width:540px){header .brand>span{max-width:100%}}

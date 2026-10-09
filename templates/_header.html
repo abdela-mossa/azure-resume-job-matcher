@@ -1,7 +1,7 @@
 <header>
-  <a class="brand" href="{{ url_for('index') }}" aria-label="Emerald home" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>
+  <a class="brand" href="{{ url_for('index') }}" aria-label="Emerald Resume Scanner &amp; Job Matcher home" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>
     <img class="brand-gem" src="{{ url_for('static', filename='emerald.svg') }}" alt="" width="36" height="36">
-    <span>Emerald<small>Resume Scanner and Job Matcher</small></span>
+    <span>Emerald Resume Scanner &amp; Job Matcher<small>Find jobs that fit your skills.</small></span>
   </a>
   <nav aria-label="Main navigation">
     {% for endpoint, label in [('how_it_works', 'How it works'), ('about', 'About Us'), ('contact', 'Contact Us'), ('admin_signin', 'Admin sign-in')] %}

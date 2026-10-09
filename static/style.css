@@ -46,3 +46,8 @@ main[data-page=home] .hero .lead{margin-bottom:0}
 @media(max-width:540px){header{padding:18px 16px}header nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}main[data-page=home]{margin-top:22px}main[data-page=home] .hero{margin-top:8px;margin-bottom:26px}}
 /* Integrated pages: unavailable features stay non-interactive. */
 fieldset{border:0;padding:0;margin:0;min-width:0}fieldset legend{margin-bottom:18px}fieldset:disabled input,fieldset:disabled textarea{background:#f3f9f6;color:#4b635a;opacity:1}button:disabled{cursor:not-allowed;background:#42665a;border-color:#42665a;color:#fff}button:disabled:hover{background:#42665a}.upload-privacy{margin-top:20px}.narrow>h1{font-size:clamp(1.8rem,3.5vw,2.3rem)}
+
+/* Keep the full company name readable without crowding navigation. */
+header .brand{flex:0 1 auto;min-width:0;white-space:normal}header .brand>span{min-width:0;max-width:28rem;line-height:1.35;overflow-wrap:normal}footer>span{min-width:0;overflow-wrap:anywhere}
+@media(min-width:1001px){header nav{flex-shrink:0}}
+@media(max-width:540px){header .brand>span{max-width:100%}}
