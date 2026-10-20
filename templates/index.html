@@ -1,12 +1,24 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="hero" aria-labelledby="page-title">
-  <p class="eyebrow">Resume upload</p>
-  <h1 id="page-title">Find jobs that match your skills and experience</h1>
-  <p class="lead">Explore the upload experience. This temporary demo validates files only; extraction and job matching are not available.</p>
+<section class="career-hero" aria-labelledby="page-title">
+  <figure class="career-hero-media">
+  <img class="career-hero-image" src="{{ url_for('static', filename='graduates-campus.webp') }}"
+       srcset="{{ url_for('static', filename='graduates-campus-small.webp') }} 600w, {{ url_for('static', filename='graduates-campus.webp') }} 1600w"
+       sizes="(max-width: 1000px) 100vw, 68vw" width="1600" height="640" fetchpriority="high" decoding="async"
+       alt="Five graduates celebrating on a campus path, with green lawns and a broad college building behind them."
+       aria-describedby="campus-image-caption">
+  <figcaption class="campus-image-caption" id="campus-image-caption">AI-generated campus illustration</figcaption>
+  </figure>
+  <div class="career-hero-panel">
+    <h1 id="page-title">Your next chapter starts here.</h1>
+    <p>Bring your skills, experience and education. Explore your next career opportunity with Emerald.</p>
+    <a class="button" href="#resume-upload">Start with your resume</a>
+  </div>
 </section>
-<section class="card upload-card" aria-labelledby="upload-title">
+<div class="home-upload-content">
+<section id="resume-upload" class="card upload-card" tabindex="-1" aria-labelledby="upload-title">
   <h2 id="upload-title">Start with your resume</h2>
+  <p class="muted">This temporary demo validates files only; extraction, job matching and analytics are not available.</p>
   <p class="muted">Use a synthetic PDF or DOCX with invented information, not a personal resume.</p>
   <p class="notice" id="demo-guidance">Validation-only demo. Do not upload real names, contact details, or sensitive information. Your test file is sent to the server for basic validation and discarded afterward.</p>
   {% if error %}<div class="notice error" id="upload-feedback" role="alert"><strong>Upload needs attention</strong><p>{{ error }}</p><p>Please select your file again.</p></div>{% endif %}
@@ -23,4 +35,5 @@
   </form>
   <p class="fine center upload-privacy">Read about current and planned data handling in our <a href="{{ url_for('privacy') }}">Privacy information</a>.</p>
 </section>
+</div>
 {% endblock %}

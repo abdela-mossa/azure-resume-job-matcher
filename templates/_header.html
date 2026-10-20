@@ -1,9 +1,13 @@
-<header>
+<header class="public-header" data-navigation>
+  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="public-navigation" hidden>
+    <svg class="menu-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    <span>Menu</span>
+  </button>
   <a class="brand" href="{{ url_for('index') }}" aria-label="Emerald Resume Scanner &amp; Job Matcher home" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>
     <img class="brand-gem" src="{{ url_for('static', filename='emerald.svg') }}" alt="" width="36" height="36">
     <span>Emerald Resume Scanner &amp; Job Matcher<small>Find jobs that fit your skills.</small></span>
   </a>
-  <nav aria-label="Main navigation">
+  <nav id="public-navigation" aria-label="Main navigation">
     {% for endpoint, label in [('how_it_works', 'How it works'), ('about', 'About Us'), ('contact', 'Contact Us')] %}
     <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}

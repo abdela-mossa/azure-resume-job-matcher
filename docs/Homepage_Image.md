@@ -1,0 +1,43 @@
+# Homepage campus illustration
+
+The user supplied and approved `Graduates celebrate on college steps3.png` on
+20 October 2026. It replaces the earlier campus illustrations and shows five
+graduates, including a hijabi graduate wearing full-length trousers, green lawn
+and a wider building view.
+
+This is an AI-generated illustration, not an actual college photograph. Lettering
+in the scene does not establish college affiliation or endorsement. No college
+affiliation or endorsement is implied, and no CIBC photograph was used. The visible
+caption is intentionally concise: "AI-generated campus illustration". Full provenance
+and this no-endorsement explanation are retained here.
+
+The source is unchanged outside the repository. Existing Sharp tooling produced
+full-frame WebP variants at quality 82, effort 6; no runtime dependency was added.
+
+| Asset | Dimensions | Bytes |
+|---|---|---|
+| Supplied PNG | 1983 x 793 | 3,273,548 |
+| `static/graduates-campus.webp` | 1600 x 640 | 281,236 |
+| `static/graduates-campus-small.webp` | 600 x 240 | 50,498 |
+
+These are approximately 91.4% and 98.5% smaller than the source. Neither encoded
+asset is cropped. Responsive srcset/sizes and explicit dimensions support efficient
+loading. The hero image loads eagerly with high fetch priority.
+
+Desktop allocates 32% to text and 68% to the image, which fills its region to the
+right edge with cover sizing and no letterboxing. Centred horizontal placement
+and 70% vertical positioning favour the centrally grouped graduates and lawn.
+Some outer building/sky may be cropped as the viewport ratio changes; proportions
+are preserved and no text panel covers faces. Typical desktop minimum height is
+380-450px; content can expand if needed. At the user's request, the caption uses a very small 6px size, dark text on solid
+white at the image bottom-right with a 2px inset and minimal padding. Contrast is
+preserved, but the small size makes it difficult to read. The fuller provenance
+and no-endorsement explanation remain in this document.
+
+At 1000 CSS pixels or below, the full-frame image and text stack, without fixed
+image height or cover cropping. The CTA still targets the single upload section;
+validation notices, navigation and upload behaviour are unchanged.
+
+No browser was exposed for actual desktop/mobile layout, crop, menu or scroll
+verification. Those checks remain necessary locally, particularly at unusual
+viewport ratios or zoom levels. Static checks cannot guarantee rendered framing.

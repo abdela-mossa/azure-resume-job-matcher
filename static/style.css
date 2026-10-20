@@ -51,3 +51,58 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset legend{margin-bottom:1
 header .brand{flex:0 1 auto;min-width:0;white-space:normal}header .brand>span{min-width:0;max-width:28rem;line-height:1.35;overflow-wrap:normal}footer>span{min-width:0;overflow-wrap:anywhere}
 @media(min-width:1001px){header nav{flex-shrink:0}}
 @media(max-width:540px){header .brand>span{max-width:100%}}
+
+/* Public disclosure navigation; scoped to avoid altering the historical preview. */
+.public-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;padding:22px 40px}
+.public-header .brand{grid-column:1;grid-row:1;align-self:center;min-width:0;max-width:100%}
+.public-header .brand>span{overflow-wrap:anywhere}
+.public-header #public-navigation{grid-column:2;grid-row:1;display:flex;flex-wrap:nowrap;width:auto;margin-left:0;gap:12px;justify-content:flex-end}
+.public-header #public-navigation a{font-size:1rem;font-weight:750;padding:12px 16px;border-radius:8px;white-space:nowrap;border-bottom:3px solid transparent}
+.public-header #public-navigation a:hover{background:#065f46;text-decoration:underline;text-underline-offset:6px}
+.public-header #public-navigation a[aria-current=page]{background:#065f46;border-bottom-color:#a7f3d0;text-decoration:underline;text-underline-offset:6px}
+.public-header a:focus-visible,.public-header .menu-toggle:focus-visible{outline:3px solid #fff;outline-offset:3px;background:#065f46}
+.public-header .menu-toggle{display:inline-flex;gap:8px;min-height:46px;padding:10px 14px;background:#065f46;border:1px solid #a7f3d0;color:#fff;font-size:1rem;font-weight:750;flex-shrink:0}
+.public-header .menu-toggle:hover,.public-header .menu-toggle[aria-expanded=true]{background:#064e3b}
+.public-header .menu-icon{flex-shrink:0}
+.public-header [hidden]{display:none!important}
+@media(max-width:1000px){
+  .public-header{grid-template-columns:auto minmax(0,1fr);padding:18px 20px;gap:16px}
+  .public-header .menu-toggle{grid-column:1;grid-row:1}
+  .public-header .brand{grid-column:2}
+  .public-header .brand{font-size:1.2rem;gap:10px}
+  .public-header #public-navigation{grid-column:1/-1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;padding-top:12px;border-top:1px solid #ffffff55}
+  .public-header #public-navigation a{width:100%;white-space:normal;padding:14px 16px;font-size:1.0625rem}
+}
+@media(max-width:540px){
+  .public-header{padding:16px;gap:12px}
+  .public-header .brand{font-size:1.05rem;gap:8px}
+  .public-header .brand-gem{width:32px;height:32px}
+  .public-header .brand small{font-size:.7rem}
+  .public-header .menu-toggle{padding:10px;gap:6px}
+}
+
+/* Compact homepage hero: 32% text and 68% illustration, aligned at their shared edge. */
+main[data-page=home]{max-width:none;padding:0;margin:0 0 64px}
+.career-hero{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);align-items:stretch;width:100%;min-height:clamp(380px,52vh,450px);background:#edf4f0}
+.career-hero-media{position:relative;grid-column:2;grid-row:1;min-width:0;min-height:0;margin:0;overflow:hidden}
+.career-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 70%}
+.career-hero-panel{grid-column:1;grid-row:1;align-self:center;width:100%;margin:16px 0;padding:clamp(20px,2vw,28px);background:#fff;box-shadow:0 4px 20px #18382f0d}
+.career-hero-panel h1{font-size:clamp(1.75rem,2.4vw,2.25rem);margin:0 0 16px;line-height:1.18;text-wrap:initial}
+.career-hero-panel p{font-size:1rem;line-height:1.6;margin-bottom:18px}
+.career-hero-panel .button{max-width:100%;text-align:center}
+.campus-image-caption{position:absolute;right:2px;bottom:2px;max-width:calc(100% - 4px);margin:0;padding:1px 3px;background:#fff;color:#18382f;border-radius:1px;font-size:6px;line-height:1.5}
+.home-upload-content{max-width:1140px;padding:36px 24px 0;margin:0 auto}
+.home-upload-content .upload-card{width:100%;max-width:620px;margin:0 auto;scroll-margin-top:24px}
+#resume-upload:focus-visible{outline:3px solid #047857;outline-offset:5px}
+@media(max-width:1000px){
+  .career-hero{display:flex;flex-direction:column;align-items:stretch;height:auto;min-height:0;background:#fff}
+  .career-hero-media{width:100%;overflow:hidden}
+  .career-hero-image{position:static;display:block;width:100%;height:auto;aspect-ratio:5/2;object-fit:contain}
+  .career-hero-panel{width:100%;max-width:740px;margin:0 auto;padding:22px 24px;box-shadow:none}
+  .career-hero-panel h1{font-size:clamp(1.75rem,4.5vw,2.25rem)}
+  .home-upload-content{padding-top:28px}
+}
+@media(max-width:540px){
+  .career-hero-panel{padding:20px 16px}
+  .home-upload-content{padding:24px 16px 0}
+}
