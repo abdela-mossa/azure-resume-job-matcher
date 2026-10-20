@@ -1,9 +1,9 @@
 # Homepage campus illustration
 
-The user supplied and approved `Graduates celebrate on college steps3.png` on
+The user supplied and approved `Graduates celebrate on college steps4.png` on
 20 October 2026. It replaces the earlier campus illustrations and shows five
-graduates, including a hijabi graduate wearing full-length trousers, green lawn
-and a wider building view.
+graduates, including a hijabi graduate raising her right hand toward a tossed
+cap while the man holds her left hand, green lawn and a wider building view.
 
 This is an AI-generated illustration, not an actual college photograph. Lettering
 in the scene does not establish college affiliation or endorsement. No college
@@ -16,11 +16,11 @@ full-frame WebP variants at quality 82, effort 6; no runtime dependency was adde
 
 | Asset | Dimensions | Bytes |
 |---|---|---|
-| Supplied PNG | 1983 x 793 | 3,273,548 |
-| `static/graduates-campus.webp` | 1600 x 640 | 281,236 |
-| `static/graduates-campus-small.webp` | 600 x 240 | 50,498 |
+| Supplied PNG | 1983 x 793 | 2,692,632 |
+| `static/graduates-campus.webp` | 1600 x 640 | 229,492 |
+| `static/graduates-campus-small.webp` | 600 x 240 | 52,724 |
 
-These are approximately 91.4% and 98.5% smaller than the source. Neither encoded
+These are approximately 91.5% and 98.0% smaller than the source. Neither encoded
 asset is cropped. Responsive srcset/sizes and explicit dimensions support efficient
 loading. The hero image loads eagerly with high fetch priority.
 
