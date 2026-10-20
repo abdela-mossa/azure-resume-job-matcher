@@ -114,11 +114,6 @@ def privacy():
     return render_template("privacy.html", title="Privacy")
 
 
-@app.get("/admin/sign-in")
-def admin_signin():
-    return render_template("signin.html", title="Admin sign-in")
-
-
 @app.errorhandler(RequestEntityTooLarge)
 def too_large(_error):
     return render_template("index.html", error="The upload request exceeds a safety limit. Choose one PDF or DOCX of 5 MB or less, without extra form fields."), 413

@@ -1,4 +1,28 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="content-page"><div class="page-intro"><p class="eyebrow">Contact Us</p><h1>Share a question or feedback.</h1><p class="lead">Have a question about Emerald Resume Scanner &amp; Job Matcher? Contact sending is not available yet. Please do not enter personal information.</p></div><section class="card contact-card" aria-labelledby="contact-title"><h2 id="contact-title">Your message</h2><p class="muted" id="contact-guidance">All fields are required. Do not include resumes, attachments, or sensitive personal information.</p><p class="availability-note" id="contact-availability">Sending is unavailable. This form is disabled; nothing can be submitted or saved.</p><fieldset disabled aria-describedby="contact-guidance contact-availability"><legend class="fine">Contact form — unavailable</legend><div class="form-grid"><label for="contact-name">Name <span class="required-note">(required)</span><input id="contact-name" type="text" required maxlength="120" autocomplete="off" aria-describedby="contact-name-error"><span class="field-error" id="contact-name-error"></span></label><label for="contact-email">Email <span class="required-note">(required)</span><input id="contact-email" type="email" required maxlength="254" autocomplete="off" aria-describedby="contact-email-error"><span class="field-error" id="contact-email-error"></span></label><label class="full" for="contact-subject">Subject <span class="required-note">(required)</span><input id="contact-subject" type="text" required maxlength="160" aria-describedby="contact-subject-error"><span class="field-error" id="contact-subject-error"></span></label><label class="full" for="contact-message">Message <span class="required-note">(required)</span><textarea id="contact-message" required maxlength="3000" rows="6" aria-describedby="contact-message-error"></textarea><span class="field-error" id="contact-message-error"></span></label></div><div id="contact-feedback" tabindex="-1" aria-live="polite"></div><button type="button" disabled>Sending unavailable</button><p class="fine">A contact destination and message-retention policy will be provided before sending is enabled.</p></fieldset></section></section>
+<section class="content-page">
+  <div class="page-intro">
+    <p class="eyebrow">Contact Us</p>
+    <h1>Share a question or feedback.</h1>
+    <p class="lead">Contact submission is not available in this temporary demo. Please do not enter personal information.</p>
+  </div>
+  <section class="card contact-card" aria-labelledby="contact-title">
+    <h2 id="contact-title">Your message</h2>
+    <p class="availability-note" id="contact-availability">This form is disabled. Nothing can be submitted, sent, or saved.</p>
+    <p class="muted" id="contact-guidance">The planned support form will ask for email, category, subject, and message. Name and error reference will be optional. Attachments are unavailable in this demo.</p>
+    <fieldset disabled aria-describedby="contact-guidance contact-availability">
+      <legend class="fine">Contact form — unavailable</legend>
+      <div class="form-grid">
+        <label for="contact-name">Name <span class="required-note">(optional)</span><input id="contact-name" type="text" maxlength="120" autocomplete="off"></label>
+        <label for="contact-email">Email <span class="required-note">(required)</span><input id="contact-email" type="email" required maxlength="254" autocomplete="off"></label>
+        <label for="contact-category">Category <span class="required-note">(required)</span><select id="contact-category" required><option value="">Unavailable</option></select></label>
+        <label for="contact-reference">Error reference <span class="required-note">(optional)</span><input id="contact-reference" type="text" maxlength="120" autocomplete="off"></label>
+        <label class="full" for="contact-subject">Subject <span class="required-note">(required)</span><input id="contact-subject" type="text" required maxlength="160"></label>
+        <label class="full" for="contact-message">Message <span class="required-note">(required)</span><textarea id="contact-message" required maxlength="3000" rows="6"></textarea></label>
+      </div>
+      <button type="button" disabled>Sending unavailable</button>
+    </fieldset>
+    <p class="fine">In the planned application, requests will be recorded before receipt is confirmed and passed to a private staff support workspace. Staff will reply through a dedicated support mailbox. None of these connections is available yet. Do not include resumes or sensitive personal information.</p>
+  </section>
+</section>
 {% endblock %}

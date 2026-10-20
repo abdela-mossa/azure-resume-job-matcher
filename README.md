@@ -2,15 +2,43 @@
 Cloud-Based Resume Scanner and Job Matcher — Azure WIP
 No license is granted. Reuse, modification or distribution requires prior written permission from the relevant copyright holder(s).
 
+## Final design and implementation status
+
+The supplied Final proposal and corrected Final Azure architecture are authoritative.
+See [Final architecture reference](docs/Architecture_Final.md) for selected services,
+permissions, recovery and cost limits, and [implementation plan](docs/Implementation_Plan.md)
+for remaining work and evidence requirements. The [v06 record](docs/Architecture_v06.md)
+is superseded. Documents describe requirements; they do not authorise deployment.
+
+The target is Canada Central primary and Canada East warm standby, each with a
+Linux B1 plan shared by App Service and Functions, plus two SQL S0 databases in a
+failover group. Malware scanning gates processing and attachment release. Recovery
+requires operator approval and validation before the standby can serve visitors.
+Scaling is manual. The total lifecycle budget is **$200**, with **30 deployed days
+maximum**; the Final proposal selects 21 paid days, subject to billing validation.
+Azure provisioning remains paused.
+
+The public website has **no staff sign-in or administrator dashboard** in the Final
+design. Staff use Azure tools, SSMS and private Azure Boards. Database Admins have
+broad administrative access on both SQL servers, including temporary profiles and
+results. Contact Us is planned as a submitted form recorded in SQL and transferred
+to Boards; delegated Gmail access is used for staff replies, not visitor submission.
+
+The public UI cleanup removes the obsolete Admin sign-in navigation, route and
+template. Contact remains disabled, with fields/copy aligned to the Final planned
+workflow. Privacy distinguishes current validation/discard from planned retention
+and broad Database Admin access. Historical preview screens are visibly labelled
+and remain outside Flask navigation. No extraction, matching or analytics is added.
+
 ## Current local milestone — Emerald UI integration
 
 The Flask application now uses the approved Emerald gemstone branding, shared
 header/navigation/footer, and responsive white-and-emerald layouts. It includes
-Home/upload, How it works, About Us, Contact Us, FAQ, Privacy, and Admin sign-in.
+Home/upload, How it works, About Us, Contact Us, FAQ and Privacy.
 
 Uploads receive server-side validation only. Extraction, matching, scores, results,
-analytics, administrator authentication, SQL, and Azure integration are not implemented.
-Admin sign-in is disabled with no dashboard access. Contact fields and sending are
+analytics, staff identity integration, SQL, and Azure integration are not implemented.
+There is no staff sign-in route or dashboard. Contact fields and sending are
 disabled: no message contents are transmitted or saved.
 
 ### Run locally on Windows
@@ -37,7 +65,7 @@ without debug mode; it is not a production deployment.
 - `templates/index.html` and information-page templates: upload and public pages.
 - `static/style.css`, `static/emerald.svg`: approved responsive styles and gemstone.
 - `design-preview/`: separate static reference, not served by Flask.
-- `requirements.txt`: Flask dependency.
+- `requirements.txt`: pinned Flask and Linux-only Gunicorn dependencies.
 - `tests/test_upload.py`: automated upload acceptance and rejection checks.
 - `tests/test_pages.py`: routes/assets, unavailable-feature boundaries, and stream cleanup.
 
@@ -88,8 +116,9 @@ launch command again. If a page looks cached after a change, refresh with Ctrl+F
 
 ## Temporary Render demonstration preparation
 
-Hosting configuration is prepared; deployment and account billing verification
-are pending. This does not change the proposed Canada Central Azure architecture.
+Render-specific hosting configuration is prepared. Live deployment and account billing
+state were not inspected in this task; no public URL has been verified here. Render
+remains temporary and does not replace the Final two-region Azure architecture.
 Use synthetic documents only, with no real names, contact details or personal
 resume content. The application still validates and discards uploads only.
 
@@ -98,14 +127,20 @@ Python 3.13.16, no database or persistent disk, and manual deployments.
 Gunicorn is pinned for Linux hosts; it is not installed or run on Windows.
 The build command is `pip install -r requirements.txt`; the start command is
 `gunicorn --config gunicorn.conf.py app:app`. The configuration reads Render's
-PORT variable, limits simultaneous work to two threads in one worker, and
+PORT variable, uses one worker with two threads and a 30-second timeout, and
 disables Gunicorn access logging. Provider metadata logs are separate.
+
+Keep `render.yaml` Render-specific. Preserve the multipart upload-validation fix,
+regression tests, pinned Linux Gunicorn and useful production-server preparation.
+Before Azure deployment, review Gunicorn bind/port, workers, threads, timeout,
+logging and startup settings against Azure hosting and memory constraints; the
+Render configuration is not an approved Azure startup configuration. Long-running
+extraction belongs in the planned queue worker, not a longer web request.
 
 Before deployment, verify Free ($0), the workspace billing/usage settings and
 the reviewed source revision. Stop if payment, an upgrade or a paid resource is
-required. Do not attach a payment method for this no-charge demo. Free services
-sleep after 15 idle minutes and may take about a minute to wake; usage limits can
-suspend service/builds. Temporary files do not persist across service restarts.
+required. Do not attach a payment method for this no-charge demo. Recheck current Render free-service sleep, wake-up and usage limits before a
+later deployment; these provider conditions are not verified by local tests. Temporary files do not persist across service restarts.
 There is no application upload-rate limiter; this is a small synthetic-file demo,
 not a service for real candidate data or sustained public traffic.
 
@@ -118,3 +153,16 @@ the service is gone and no related resources remain. No removal was performed.
 
 References: [Render Free limits](https://render.com/docs/free) and
 [Blueprint fields](https://render.com/docs/blueprint-spec).
+
+## Verification recorded 20 October 2026
+
+All **13 existing unittest methods passed**, with ResourceWarning treated as an
+error, using the existing virtual environment. This checks routes/assets, disabled
+features, stream cleanup, upload rejection/acceptance and multipart boundaries,
+including simulated production-stream handling. It does not run a Linux Gunicorn
+server, verify browser layout, inspect Render, or establish Azure readiness.
+The UI cleanup changes public templates, removes the obsolete sign-in route/template
+and updates page tests. Upload-validation code/tests, CSS, dependencies and hosting
+configuration are unchanged. No browser was exposed for desktop/mobile rendering.
+Render dashboard/CLI access was unavailable; live deployment remains unverified.
+See [manual Render update steps](docs/Render_Update.md).

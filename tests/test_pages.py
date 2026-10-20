@@ -34,7 +34,7 @@ class PageTests(unittest.TestCase):
         self.assertFalse(app.debug)
 
     def test_routes_navigation_and_assets(self):
-        urls = {"/", "/how-it-works", "/about", "/contact", "/faq", "/privacy", "/admin/sign-in"}
+        urls = {"/", "/how-it-works", "/about", "/contact", "/faq", "/privacy"}
         for url in sorted(urls):
             with self.subTest(url=url):
                 response = self.client.get(url)
@@ -42,6 +42,8 @@ class PageTests(unittest.TestCase):
                 self.assertIn(b"Emerald", response.data)
                 self.assertIn(b'aria-current="page"', response.data)
                 self.assertIn(b"/static/emerald.svg", response.data)
+                self.assertNotIn(b"/admin/sign-in", response.data)
+                self.assertNotIn(b"Microsoft sign-in", response.data)
                 parser = References()
                 parser.feed(response.get_data(as_text=True))
                 for reference in parser.urls:
@@ -64,12 +66,17 @@ class PageTests(unittest.TestCase):
         self.assertNotIn("<script", contact)
         self.assertIn("Sending unavailable", contact)
         self.assertEqual(self.client.post("/contact", data={"message": "test"}).status_code, 405)
-        signin = self.client.get("/admin/sign-in").get_data(as_text=True)
-        self.assertIn("Microsoft authentication is not connected", signin)
-        self.assertNotIn("/dashboard", signin)
-        self.assertEqual(self.client.post("/admin/sign-in").status_code, 405)
-        for url in ("/dashboard", "/admin", "/results", "/processing"):
+        self.assertEqual(self.client.post("/admin/sign-in").status_code, 404)
+        for url in ("/admin/sign-in", "/dashboard", "/admin", "/results", "/processing", "/design-preview/index.html"):
             self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertIn("(optional)", contact)
+        self.assertIn('id="contact-category"', contact)
+        self.assertIn('id="contact-reference"', contact)
+        self.assertNotIn('type="file"', contact)
+        privacy = self.client.get("/privacy").get_data(as_text=True)
+        self.assertIn("including temporary profiles and results", privacy)
+        self.assertIn("Canada Central and Canada East", privacy)
+        self.assertNotIn("They cannot view resumes or individual profiles", privacy)
 
     def test_upload_stream_closed_for_success_and_rejections(self):
         # Invoke the route with tracked uploads to check its finally block directly.

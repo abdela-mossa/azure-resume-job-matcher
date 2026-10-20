@@ -1,303 +1,137 @@
-# Emerald UI design
+# Emerald public UI design and current status
 
-Approved design record · 6 October 2026
-
-This document describes the intended website and separately records what works
-today. A design preview demonstrates layouts; it is not a working matching
-system. The latest decisions below take precedence over conflicting older UI
-descriptions. The static prototype remains the design reference. The approved public-page UI
-integration into Flask is complete; later functionality still requires approval.
+Updated 20 October 2026. The [Final architecture reference](Architecture_Final.md),
+based on the supplied Final proposal and corrected Azure architecture, supersedes
+older UI requirements. This document preserves useful public design decisions and
+labels historical layouts separately. See the [implementation plan](Implementation_Plan.md)
+for remaining work and acceptance evidence.
 
 ## Branding and layout
 
-- Company: **Emerald**. Product description: **Resume Scanner and Job Matcher**.
-- Logo: an emerald-green faceted gemstone beside “Emerald”; gemstone alone for
-  compact icons. The prototype uses `design-preview/emerald.svg`.
-- Main pages use white backgrounds, emerald-green accents, pale-green supporting surfaces,
-  readable dark text, responsive layouts, and visible keyboard focus. Primary
-  buttons and links use dark emerald (`#047857`).
-- The shared full-width header uses `#047857` with white company name, subtitle,
-  and navigation links. The gemstone stays emerald-colored on a small white
-  rounded background. Underlined hover states and white keyboard-focus outlines
-  remain visible. The header uses a viewport-wide flex layout with space-between:
-  brand at the far left, navigation at the far right, and 40px horizontal desktop
-  padding. It is independent of the centered main-content container. At 1,000px
-  and below it stacks with 20px padding; at 540px and below padding is 16px and
-  navigation remains an always-visible two-column grid. No hidden menu is needed.
-  Current-page links (including the Home brand) are visibly marked and use aria-current.
-- The logo/name links Home. Header navigation: How it works, About Us, Contact Us,
-  and Admin sign-in. Footer navigation: Privacy and FAQ. No Preview Controls row
-  or role/state selectors. At narrow widths, header links form a two-column grid.
-- Shared body text is 16px with comfortable line spacing, restrained content widths,
-  readable helper text, consistent subtle borders/shadows, and spacious touch targets.
-  Cards and form fields stack on mobile; long text wraps without widening the page.
-- Home has a reduced header-to-hero gap so more of the upload card is visible.
-  Only Home spacing changes; the centered content and upload-card design remain intact.
+Emerald is the Resume Scanner and Job Matcher student project by Abdela Ahmed Mossa
+and Michael Zewde. Keep the faceted emerald gemstone, white backgrounds, dark emerald
+(`#047857`) actions/header, pale-green surfaces, readable dark text and visible
+keyboard focus. Do not imply an established recruitment business or endorsement.
 
-## Users and access
+The full-width header places the brand left and navigation right with 40px desktop
+padding; it stacks at 1,000px with 20px padding, then uses 16px padding and an always
+visible two-column navigation at 540px. Keep current-page `aria-current`, 16px body
+text, restrained content widths, wrapping text and stacked mobile cards/forms.
+Home retains its reduced header-to-hero gap. Rendered browser/keyboard verification
+is still pending; inspected CSS and route tests do not establish visual correctness.
 
-Job seekers use the public website anonymously, without registration or sign-in.
-One website **Admin** area contains the dashboard, jobs, aggregate operational
-analytics, and application settings. It has no user-management or registration
-page. Administrators cannot view uploaded resumes or individual candidate profiles.
+Final public navigation: Home via logo, How it works, About Us, Contact Us; footer
+Privacy and FAQ. **No website staff sign-in or administrator dashboard.** The obsolete
+Admin sign-in link, route and template have been removed. Staff use Entra admin center, Azure Portal,
+Cloud Shell/CLI, SSMS and private Azure Boards, not a website Admin area.
 
-Administrator accounts and role assignments are managed through **Microsoft
-Entra ID**. Website Admin access does not automatically grant Azure resource
-permissions. Cloud operators use **Azure** for resources and billing, with no
-separate cloud-operator website page. A shared Admin area does not replace
-server-side permission checks in the future application.
+## Planned public experience
 
-## Public experience
+Anonymous Home/upload -> processing -> up to five qualifying jobs and visual
+analytics. Resume files are PDF/DOCX, up to 5 MB (5,242,880 bytes); Final processing
+limits also require at most five PDF pages or 15,000 DOCX text characters.
+Page/character checks, malware gating and extraction are not implemented today.
 
-**Home/upload → processing → results with visual analytics.**
+Processing shows real stage updates with no invented percentages or countdowns.
+The browser polls with increasing intervals; the queue worker performs extraction,
+parsing and matching. Keep distinct invalid/oversized input, processing failure,
+awaiting-connection, no active jobs, no qualifying matches, fewer-than-five matches
+and expired-session states. An unconnected service is not a measured empty result.
 
-Home says “Find jobs that match your skills and experience,” accepts PDF and DOCX
-resumes up to **5 MB**, and provides a **Find Matching Jobs** button. The current
-file-size convention is 5,242,880 bytes. Job seekers need no account.
+Results use real qualifying postings with title, company, location, posting date
+(or date unavailable), application link, circular overall percentage, strengths,
+gaps and skills/experience/education alignment bars. Say "not identified in the
+resume" rather than asserting a person lacks a skill. Scores express alignment,
+not hiring probability. Include Upload another resume; never add filler records.
 
-Processing shows the current stage: reading the resume; identifying skills,
-relevant experience, and completed education; then matching jobs. Use a loading
-indicator without invented progress percentages or completion countdowns.
+Matching weights remain 60% skills, 25% relevant experience and 15% completed
+education. Missing job requirements renormalise remaining weights; unknown candidate
+values score zero for required components and are flagged. Exclude unscorable jobs.
+Apply 60% qualification to raw scores; sort by overall score, skills score, Job ID.
+The retained UI presentation uses one decimal place and derives labels from that
+rounded display: above 90 Excellent, 80-90 Strong, 70-below 80 Good, 60-below 70
+Moderate. Rounding must never admit a raw score below the threshold. Presentation
+helpers in the preview do not compute or verify matching scores.
 
-Results show up to five qualifying jobs ranked by overall score. Each card has
-title, company, location, posting date, application link, circular overall
-percentage, match label, strengths, gaps, and visual skills/experience/education
-alignment bars. Use “posting date unavailable” when the source has no date.
-Describe gaps cautiously, for example **“not identified in the resume”**, rather
-than claiming a person lacks a skill. Scores describe alignment with job
-requirements, **not the probability of being hired**. Include Upload another resume.
+About Us explains purpose/student authorship and links Home. FAQ explains files,
+anonymous use, score meaning and planned expiry, separating future behaviour from
+the current validation-only demo.
 
-Provide distinct states for missing/empty/invalid/oversized uploads, processing
-failure, successful processing with no qualifying matches, fewer than five
-matches, and expired sessions. Missing data or an unconnected service is a
-different state from a measured empty result or processing failure.
+## Planned Contact Us
 
-## About Us, Contact Us, and FAQ
+Use a submitted form with required email, category, subject and message; optional
+name and error reference. Up to two PDF/PNG/JPEG attachments, each 5 MB, require
+validation and an authenticated clean scan of the exact file before release.
+Accessible labels, field errors, keyboard focus and an honest status summary remain
+useful design requirements. Warn against resumes and unnecessary sensitive details.
 
-**About Us** explains comparing resumes against curated job requirements across
-skills, relevant experience, and completed education. It honestly identifies
-Emerald as the student Work Integrated Project by Abdela Ahmed Mossa and Michael
-Zewde, without claiming an established recruitment business, employer affiliation,
-or college endorsement. Get started links back to Home/upload.
+SQL records the request before receipt is confirmed. Functions transfers to private
+Azure Boards with bounded retries/duplicate prevention and an authorised managed
+identity. Visitors have no Boards access. Helpdesk uses Boards case states and
+individual delegated Gmail access for replies. This replaces both the old local
+contact-preview design and the v06 mailto plan. Sending, scanning, SQL, Boards and
+mailbox integration remain unimplemented/unverified; no destination is invented.
+Closed records, attachments and emails are deleted within 30 days, including Boards
+permanent deletion/email Trash, subject to disclosed backup/soft-delete limits.
 
-**Contact Us** has required name, email, subject, and message fields, explicit
-labels, per-field errors, invalid-field semantics, and a keyboard-focusable status
-summary. No attachments. It warns visitors not to include resumes or sensitive
-personal information and states that sending is not connected. Review message
-validates locally; valid input receives an honest **nothing sent or saved** notice,
-never a delivery confirmation. No request, storage, logging, or echo of the entered
-contents is performed. Values exist only in the current form DOM and are discarded
-when navigating away or refreshing; browser-level autofill behavior is outside the
-prototype's control. The form uses no field names that could serialize personal
-input into a fallback URL. No contact address or account has been invented.
+## Privacy and staff access
 
-Before contact delivery is implemented, decide the real recipient/destination,
-message-retention and deletion policy, who can access messages, and privacy notice.
-No contact backend, registration, chatbot, newsletter, or other feature is added.
+Planned source deletion follows extraction/profile storage; raw text is discarded
+after parsing. Anonymous sessions/profiles/results become inaccessible at 24 hours,
+with hourly cleanup and retried deletion. Restores enforce original expiry. Live
+deletion does not immediately erase backups. Operational logs/aggregate analytics
+exclude resume content, profiles, personal details, cookies and secrets.
 
-**FAQ** uses native keyboard-accessible expandable questions on supported PDF/DOCX
-files and 5 MB size, anonymous use, score meaning, up to five qualifying matches,
-and planned 24-hour expiry. It explicitly separates planned privacy behavior from
-the static preview: file contents are not read/uploaded, and no profiles or result
-records exist. Backup-retention limitations remain explained in Privacy and FAQ.
+The four groups are Super Admins, IT Admins, Database Admins and Helpdesk Admins.
+Database Admins are Entra administrator on both SQL logical servers and can access
+all database data, including temporary profiles/results, for administration.
+Helpdesk has no SQL, resume or quarantine access; only clean released support
+attachments. Do not promise that all administrators cannot see profiles. The
+Privacy template now explains this planned access and the current discard-only demo. Permissions are planned, not established by group names.
 
-Developer guidance lives here rather than in visitor copy: qualification/ranking
-uses raw scores; overall display/labels use the rounded one-decimal value; only
-real qualifying records may fill the retained templates, with no filler cards.
-Processing limits and Entra/backend configuration remain implementation decisions.
+## Verified current application
 
-## Matching and score display
+All 13 existing local unittest methods passed on 20 October 2026 with ResourceWarning
+treated as an error. Tests cover routes/assets, disabled features, upload validation,
+size/multipart regressions and cleanup; no live cloud or browser test was performed.
 
-Initial weights: **skills 60%, relevant experience 25%, completed education 15%**.
-Initial configurable qualifying threshold: **60%**.
-
-| Rounded displayed score | Label |
+| Route / area | Current behaviour |
 |---|---|
-| Above 90% | Excellent Match |
-| 80% through 90% | Strong Match |
-| 70% to below 80% | Good Match |
-| 60% to below 70% | Moderate Match |
-| Below 60% | Below initial threshold (not a qualifying match label) |
+| `/` | GET Home; POST performs bounded PDF/DOCX validation and discards data; no processing redirect |
+| `/how-it-works`, `/about`, `/faq` | Public information pages; planned functionality is not runtime evidence |
+| `/contact` | Disabled Final-aligned field layout/copy, no sending handler; POST 405; no support integration |
+| `/privacy` | Current discard-only notice, two-region plan, broad Database Admin access and planned retention |
+| `/admin/sign-in` | Removed; GET and POST return 404 |
+| `/dashboard`, `/admin`, `/processing`, `/results` | Absent (404) |
+| Uploads | Basic signatures/package/XML/size checks; bounded decompression; explicit stream closure, including exceptions |
+| Hosting | Render-specific YAML and Linux Gunicorn preparation; no live host verified here |
 
-Display the overall score to **one decimal place**, including a trailing decimal
-zero. Assign the full match label from that same rounded value; the circular
-indicator must agree with the displayed score. `scorePresentation` in the
-prototype centralizes this presentation rule without computing any resume scores.
-Qualification and ranking use the **unrounded** score, with an initial qualifying
-threshold of 60%. Apply qualification before formatting: rounding cannot make an
-ineligible score qualify. Distinct raw scores may share a displayed percentage;
-keep their original ranking. This resolves the previous display-precision question.
-Scores below 60% before rounding are excluded even if their display would round to 60.0%.
+Success copy: **"File validation passed. Resume extraction and job matching are not
+implemented yet. Your uploaded file has been discarded."** Larger multipart files
+may use OS temporary storage cleaned up with the request. Basic checks do not prove
+safe content or a genuine resume. Preserve the multipart buffer fix and tests.
 
-The proposal additionally specifies removing a component with no recorded job
-requirement and redistributing its weight; unknown candidate information scores
-zero for a required component. Preserve the distinction between unknown and an
-explicit requirement of zero. These matching rules are not implemented today.
+No extraction, profile storage, scoring, results, measured analytics, SQL, scan gate,
+Entra service integration, support transfer or Azure recovery is verified.
 
-## Administration
+## Historical static preview
 
-- **Dashboard:** entry to Job Management, Operational Analytics, and Application
-  Settings after Microsoft sign-in.
-- **Job Management:** search, add, edit, deactivate, reactivate, and delete with
-  confirmation. Deactivated jobs remain stored but are excluded from matching.
-  Fields: title, company, location, description, required skills, minimum relevant
-  experience, education requirement, posting date, and application URL. The
-  preview expresses experience in months.
-- **Operational Analytics:** aggregate upload attempts, completed and failed
-  processing, active postings, daily processing, match categories, average
-  processing time, and date filters. Successful processing with no qualifying
-  matches counts as a success, not a failure. No personal profiles or resume
-  content. Unavailable metrics must not appear as measured zero activity.
-- **Application Settings:** validated processing limits and matching threshold.
-  Persist and enforce them on the server in the future application.
+`design-preview/` is separate from Flask. Its public layout/state references remain
+useful: `#home`, `#processing?state=reading|identifying|matching|failed`, `#results`
+(awaiting connection) and `#results?state=none|nojobs|expired`, plus information pages.
+Each `state` value is a separate URL, not literal pipe syntax. Job-card/circle/bar/
+chart templates are inert. The picker checks metadata only, never document content.
 
-## Privacy and data
-
-Use private temporary resume storage. Delete source resumes after successful
-extraction and profile storage; discard raw extracted text after parsing.
-Anonymous sessions, candidate profiles, and results expire within **24 hours**.
-Block access at expiry and retry failed cleanup. Job postings persist separately.
-
-Operational logs must contain no resume content or personal information. Live
-deletion does not immediately erase retained backups; copies may remain for
-their configured retention period. Restored data must retain original expiry
-rules. These are future requirements, not claims about deployed infrastructure.
-
-## Verified current status
-
-Inspected: root README, both Word documents in `docs/`, the prototype README,
-HTML/CSS/JavaScript/SVG, Flask routes/templates/styles, requirements, and upload
-tests. There was no existing `UI_Design.md`.
-
-Verification on 6 October 2026: all six upload-validation methods and three
-meaningful UI-integration methods passed (nine total), with resource warnings
-treated as errors. The success-message assertion was updated to the approved copy.
-
-| Area | What works today | What is not implemented |
-|---|---|---|
-| Flask application (`app.py`) | Shared Emerald templates and seven public routes; server-side missing/empty/extension/5 MB validation; basic PDF and DOCX checks; exact approved validation message | Extraction, profiles, processing stages, matching, results, administrator access/dashboard, analytics, Entra sign-in, SQL/Azure |
-| Upload handling | Reads bounded data for validation, closes the upload, and saves no application-owned resume file; larger multipart requests may use temporary OS files cleaned up with the request | Private Azure storage and extraction/profile retention lifecycle |
-| Emerald prototype (`design-preview/`) | Static navigation, metadata-only picker checks, current-stage/failure layouts, distinct result states and public analytics surfaces, admin/contact forms, local validation, About Us/FAQ/privacy layouts | Real upload/content validation, processing, scoring, authentication, authorization, job persistence, measured analytics |
-| Retained UI structures | Inert job-card, overall-circle, alignment-bar, and chart templates; admin form and confirmation helpers | Populating these structures with real data and wiring record actions |
-
-Flask is pinned to 3.1.3. Its existing six automated test methods cover the page,
-accepted PDF/DOCX-shaped inputs, rejection cases, exact size limits, and DOCX
-structure/decompression limits. Test documents are synthetic validation fixtures,
-not proof of extraction accuracy, full document validity, or malware detection.
-
-**Sample-data audit:** no fictional job records, sample match scores, or fabricated
-analytics remain in `design-preview`. Counters display “Not available” and charts
-are empty. No browser persistent storage is used. Remaining numeric examples are
-design rules (weights, thresholds, size and validation ranges), not measurements.
-Synthetic PDF/DOCX inputs remain in `tests/test_upload.py` intentionally. Proposal
-version 0.3 still contains a scoring example; the Word documents were not changed.
-
-## Integrated Flask pages
-
-The approved design is now served by shared `base.html`, `_header.html`, and
-`_footer.html` templates. Current-page semantics, full-width emerald header,
-gemstone, comfortable edge padding, centered Home content, responsive navigation,
-white backgrounds, focus styles, and the latest badge-free Home are preserved.
-The static `design-preview` remains separate and was not changed during integration.
-
-| Flask route | Current behavior |
-|---|---|
-| `/` | GET Home; POST validates and discards uploads; errors remain in the Emerald layout |
-| `/how-it-works` | Describes planned extraction/matching and current validation-only behavior |
-| `/about` | Purpose, student authorship, honest project boundaries, Get started |
-| `/contact` | Approved form is disabled; no submit action, handler, or delivery claim |
-| `/faq` | Anonymous use, files, score meaning, future matches, and current versus planned retention |
-| `/privacy` | Actual validation/discard behavior first; extraction/profile deletion and 24-hour expiry explicitly planned |
-| `/admin/sign-in` | Microsoft authentication unavailable; disabled button, no credential fields or dashboard link |
-
-A valid upload displays: **“File validation passed. Resume extraction and job
-matching are not implemented yet. Your uploaded file has been discarded.”** It
-does not redirect to processing or results. No fictional records or metrics are
-introduced. Admin/contact POST requests are not accepted; dashboard, processing,
-and results routes do not exist in Flask. Contact is intentionally more restrictive
-than the reference form's local-validation demonstration: all fields are disabled.
-No JavaScript is needed by the integrated pages.
-
-The existing request-size, file-size, multipart and basic-format checks remain.
-The upload is closed on success, ordinary rejection, and validation exceptions;
-blank filenames now also enter the explicit cleanup block. Werkzeug may spool
-multipart files temporarily, with request cleanup closing those streams. Tests
-cover the existing validation cases plus tracked stream closure, all linked pages
-and static assets, and prevention of simulated admin/contact access.
-
-Rendered desktop/mobile inspection remains pending: no browser was connected.
-Responsive CSS and contrast were inspected, and test-client checks verified routes,
-active-page navigation, logo/CSS loading, and unavailable-feature boundaries.
-
-## Separate design-preview screen and state inventory
-
-Review routes are URL fragments on the static preview. They are not testing
-controls in website navigation. No fictional jobs, scores, or analytics are used.
-
-| Screen or state | Direct route | Design behavior |
-|---|---|---|
-| Home/upload | `#home` | PDF/DOCX picker, 5 MB copy, anonymous flow |
-| Upload errors | `#home?state=missing`, `empty`, `type`, `large`, `format`, `quota` | Specific error and upload action; each state uses its own `state=` value |
-| Processing: reading | `#processing` or `#processing?state=reading` | Reading is marked as current |
-| Processing: identifying | `#processing?state=identifying` | Skills, experience, education stage is current |
-| Processing: matching | `#processing?state=matching` | Matching stage is current |
-| Processing failure | `#processing?state=failed` | Clear failure message and Try again |
-| Results awaiting connection | `#results` | Explicitly says matching is not connected and no search completed |
-| No qualifying matches | `#results?state=none` | No jobs met current threshold; Upload another resume |
-| No active postings | `#results?state=nojobs` | Jobs currently unavailable |
-| Expired results | `#results?state=expired` | Results/session expired; new upload action |
-| Future populated results | Inert `public-results-template` and `match-card-template` | Up to five real qualifying jobs, ordered by raw score; fewer jobs leave no filler cards |
-| Public visual analytics | Part of result-state layouts | Skills/experience/education comparison and overall alignment by job; unavailable surfaces until real results exist |
-| Admin sign-in | `#signin`; `?state=failed` or `?state=denied` | One Microsoft entry, error states, no credential collection |
-| Dashboard | `#dashboard` | Jobs, operations, settings navigation |
-| Job Management | `#jobs` | Honest empty table, search and status filter |
-| Add/edit form | `#jobs?state=add` or `#jobs?state=edit` | Blank fields; no records created or edited |
-| Delete confirmation | `#jobs?state=delete` | Delete removes a posting; deactivation retains it and excludes it from matching; no mutation in preview |
-| Deactivation confirmation | `#jobs?state=deactivate` | Explains retention and matching exclusion |
-| Operational Analytics | `#analytics` | Unavailable metrics, empty charts, date validation; no fabricated statistics |
-| Application Settings | `#settings` | Local validation only; unconfigured daily limit, initial 60% threshold |
-| Information | `#how`, `#privacy` | How it works and retention/access boundaries |
-| About Us | `#about` | Purpose, student authorship, honest project boundaries, Get started |
-| Contact Us | `#contact` | Required-field/email validation only; no sending or persistence |
-| FAQ | `#faq` | Five expandable questions; planned versus current behavior clearly distinguished |
-
-The processing preview does not advance on a timer or claim real processing.
-The current-stage layouts are representations of future status updates. There is
-no separate extracted-information review step. Confirmation dialogs are reviewable
-without inserting fake job records. Full match labels are used throughout.
-
-## Verification and later implementation decisions
-
-- Checked all 13 screen routes, contact required-field/email validation and honest
-  unavailable-send feedback, preserved result states, and presentation boundaries using JavaScript
-  execution with DOM stubs, not a real browser. Inspected desktop/mobile CSS rules,
-  long-text wrapping, labels, focus styles, and retained templates. Primary white
-  on dark-emerald contrast is 5.48:1. No connected browser was available for rendered
-  desktop/mobile screenshots or actual keyboard interaction; those checks remain
-  necessary before further integration or release. No claim of pixel-perfect visual verification.
-- **Production processing limits remain undecided:** daily volume, reset timezone,
-  quotas, retries, concurrency, and permitted settings ranges. The preview's
-  1–1,000 daily limit and 60–100% threshold range are layout constraints, not a
-  production policy. The hard-coded posting-date maximum was removed.
-- **Entra configuration remains future work:** tenant/app registration, app roles,
-  permitted administrators, and server-side enforcement. Website Admin permission
-  does not grant Azure RBAC permissions. The older proposal's website account
-  management description is superseded by Entra-managed accounts/roles.
-- Future implementation must implement extraction,
-  real asynchronous status, session ownership/24-hour expiry, matching, real jobs,
-  persistence, privacy cleanup, and aggregate measurements. A successful request
-  with no qualifying matches counts as completed processing, not failure.
-- Still settle education equivalence and supported experience/skill normalization
-  during matching implementation. The proposal has additional job metadata beyond
-  the UI form; map that data model before persistence work.
-
-No visual-design decision about score precision remains open. The outstanding
-questions concern production limits, identity configuration, matching semantics,
-contact destination/message retention, and rendered browser verification. The public-page Flask integration is complete. No further backend functionality is included.
+The simulated `#signin`, `#dashboard`, `#jobs`, `#analytics` and `#settings` screens,
+job mutation/confirmation forms and website Admin permission assumptions are
+**superseded historical layouts, not implementation requirements**. Their simulated
+sign-in proves no authentication. `#contact` demonstrates older local-only form
+validation, not the Final schema or delivery. Preview operational counters are
+unavailable, not measured zeros. A persistent historical notice now labels the preview HTML. Preview JavaScript is unchanged.
 
 ## References
 
 - [Project README](../README.md)
-- [Prototype notes and viewing instructions](../design-preview/README.md)
-- [Proposal version 0.3](Resume_Scanner_Job_Matcher_Proposal.docx)
-- [Azure architecture submission](Azure_Architecture_Professor_Submission.docx)
+- [Final architecture and source locations](Architecture_Final.md)
+- [Implementation plan and evidence](Implementation_Plan.md)
+- [Static preview viewing instructions](../design-preview/README.md)

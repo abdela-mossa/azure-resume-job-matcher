@@ -1,8 +1,27 @@
-# Emerald design preview
+# Emerald historical design preview
 
 Emerald — Resume Scanner and Job Matcher. This static prototype has no job
 records, match scores, resume profiles, or measured analytics. Resume processing
 and Microsoft sign-in are not connected yet.
+
+## Final design precedence
+
+Updated 20 October 2026: the [Final architecture](../docs/Architecture_Final.md)
+and [current UI notes](../docs/UI_Design.md) supersede conflicting layouts here.
+The public website has no staff sign-in or administrator dashboard. Simulated
+sign-in, jobs, operations and settings screens are historical references, not
+requirements to implement. Staff use Azure tools, SSMS and private Azure Boards.
+Database Admins administer both SQL servers and have broad database access,
+including temporary profiles/results; the older no-profile-access statement is
+superseded. Helpdesk cannot access SQL, resumes or quarantine.
+
+Final Contact Us is a submitted form recorded in SQL and transferred by Functions
+to Boards, with clean-scan-gated attachments and delegated Gmail staff replies.
+The preview's contact fields/local validation do not implement that workflow.
+Public layouts remain useful references. A persistent historical notice is now
+visible above the preview content; the preview JavaScript is unchanged.
+No preview interaction demonstrates extraction, scoring, support integration or
+Azure recovery. The following inventory describes existing historical files.
 
 ## View locally
 
@@ -25,14 +44,15 @@ Visit http://127.0.0.1:5500. Ctrl+C stops the static server. No packages require
   aggregate operational analytics, and application settings. No credentials collected.
 - Jobs: empty table, search/status controls, and add/edit form structure retained.
   Form submission does not create or save records. Status/delete confirmation
-  structure is retained for future connected data; no fake records are seeded.
+  structure remains as historical reference; no fake records are seeded.
 - Analytics: counters show unavailable (—), not measured zero. Daily processing
   and match-category chart areas remain visible as empty surfaces. Date filters
   validate their range but cannot produce metrics without a data connection.
 - Settings: threshold defaults to the agreed 60%; daily limit is unconfigured.
   Local form validation does not save backend settings. Values reset on refresh.
 - Accounts and roles: Microsoft Entra ID. Resources and bills: Azure.
-  Administrators cannot view resumes or individual profiles.
+  Historical restriction superseded: Database Admins have broad SQL access to
+  temporary profiles/results for administration; see the Final reference.
 
 The previous fictional datasets were removed from source. The prototype never
 used browser persistent storage, so there was no stored sample data to clear.

@@ -4,7 +4,7 @@
     <span>Emerald Resume Scanner &amp; Job Matcher<small>Find jobs that fit your skills.</small></span>
   </a>
   <nav aria-label="Main navigation">
-    {% for endpoint, label in [('how_it_works', 'How it works'), ('about', 'About Us'), ('contact', 'Contact Us'), ('admin_signin', 'Admin sign-in')] %}
+    {% for endpoint, label in [('how_it_works', 'How it works'), ('about', 'About Us'), ('contact', 'Contact Us')] %}
     <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
