@@ -1,0 +1,15 @@
+<section class="career-hero" aria-labelledby="banner-title">
+  <figure class="career-hero-media">
+  <img class="career-hero-image" src="{{ url_for('static', filename='graduates-campus.webp') }}"
+       srcset="{{ url_for('static', filename='graduates-campus-small.webp') }} 600w, {{ url_for('static', filename='graduates-campus.webp') }} 1600w"
+       sizes="(max-width: 1000px) 100vw, 68vw" width="1600" height="640" fetchpriority="high" decoding="async"
+       alt="Five graduates celebrating on a campus path, with green lawns and a broad college building behind them."
+       aria-describedby="campus-image-caption">
+  <figcaption class="campus-image-caption" id="campus-image-caption">AI-generated campus illustration</figcaption>
+  </figure>
+  <div class="career-hero-panel">
+    {% if request.endpoint == 'index' %}<h1 id="banner-title">Your next chapter starts here.</h1>{% else %}<h2 id="banner-title">Your next chapter starts here.</h2>{% endif %}
+    <p>Bring your skills, experience and education. Explore your next career opportunity with Emerald.</p>
+    <a class="button" href="{{ url_for('index') }}#resume-upload">Start with your resume</a>
+  </div>
+</section>

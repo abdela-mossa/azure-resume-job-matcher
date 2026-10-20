@@ -101,3 +101,32 @@ billing state is asserted. Do not migrate Render settings blindly to Azure.
 Budget alerts cannot enforce the $200 ceiling; every chargeable test counts toward
 it and the 30 deployed-day maximum. The selected main paid window is 21 days,
 subject to validated costs and dates.
+
+## Proposed Contact Us form limits and shared banner
+
+Local public UI update, 20 October 2026: all public pages include one shared
+`_graduate_banner.html` below navigation. The CTA always links to `/#resume-upload`.
+The existing campus image, disclosure, responsive menu and banner proportions remain.
+
+The disabled Contact Us preview now proposes a required message of at most 2,000
+characters, a linked limit label and polite live character counter. Required category
+choices: General enquiry; Resume upload issue; Job matches or results; Website or
+technical issue; Privacy or data concern; Feedback or suggestion; Other. One optional
+attachment is shown for PDF, DOCX, PNG or JPEG, at most 5 MB (5,242,880 bytes).
+
+These are proposed UI limits, not a change to the Final architecture. In particular,
+the Final proposal specifies up to two PDF/PNG/JPEG support attachments, 5 MB each;
+the proposed single-file DOCX-inclusive preview must be reconciled before enabling
+submission. The Final source and architecture reference remain unchanged.
+
+The entire fieldset stays disabled, no form submits, Contact POST remains 405,
+and no attachment is selected, accepted, stored or scanned. The counter script only
+updates text locally; disabled fields prevent normal input. No support integration
+or successful malware scanning is claimed. Future submission must enforce message,
+category, file count, size, extension, signature and safe structure server-side,
+with consistent character-count semantics, independent of browser hints. The Final
+authenticated exact-file malware-scan gate must block all non-clean/pending/failed/
+timed-out/unscanned states before processing or attachment release. DOCX support
+requires appropriate structure/decompression checks; an accept attribute is not
+validation. Retain the Final support receipt, transfer, permissions and retention
+requirements. Do not enable this preview merely because client limits are present.

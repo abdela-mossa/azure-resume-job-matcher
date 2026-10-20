@@ -1,8 +1,9 @@
 # Homepage campus illustration
 
-The user supplied and approved `Graduates celebrate on college steps4.png` on
+The user supplied and approved `Graduates celebrate on college steps5.png` on
 20 October 2026. It replaces the earlier campus illustrations and shows five
-graduates, including a hijabi graduate raising her right hand toward a tossed
+graduates, with the approved Black African male graduate second from the left
+looking at the camera, and a hijabi graduate raising her right hand toward a tossed
 cap while the man holds her left hand, green lawn and a wider building view.
 
 This is an AI-generated illustration, not an actual college photograph. Lettering
@@ -16,11 +17,11 @@ full-frame WebP variants at quality 82, effort 6; no runtime dependency was adde
 
 | Asset | Dimensions | Bytes |
 |---|---|---|
-| Supplied PNG | 1983 x 793 | 2,692,632 |
-| `static/graduates-campus.webp` | 1600 x 640 | 229,492 |
-| `static/graduates-campus-small.webp` | 600 x 240 | 52,724 |
+| Supplied PNG | 1983 x 793 | 2,642,792 |
+| `static/graduates-campus.webp` | 1600 x 640 | 222,218 |
+| `static/graduates-campus-small.webp` | 600 x 240 | 53,048 |
 
-These are approximately 91.5% and 98.0% smaller than the source. Neither encoded
+These are approximately 91.6% and 98.0% smaller than the source. Neither encoded
 asset is cropped. Responsive srcset/sizes and explicit dimensions support efficient
 loading. The hero image loads eagerly with high fetch priority.
 
@@ -41,3 +42,8 @@ validation notices, navigation and upload behaviour are unchanged.
 No browser was exposed for actual desktop/mobile layout, crop, menu or scroll
 verification. Those checks remain necessary locally, particularly at unusual
 viewport ratios or zoom levels. Static checks cannot guarantee rendered framing.
+
+The approved banner now lives in `templates/_graduate_banner.html` and appears once
+below navigation on every public page. Its CTA uses the homepage upload anchor,
+including from other pages. The banner uses an H1 on Home and an H2 elsewhere so
+other public pages retain their own main heading.

@@ -81,13 +81,13 @@ header .brand{flex:0 1 auto;min-width:0;white-space:normal}header .brand>span{mi
   .public-header .menu-toggle{padding:10px;gap:6px}
 }
 
-/* Compact homepage hero: 32% text and 68% illustration, aligned at their shared edge. */
+/* Shared public-page hero: 32% text and 68% illustration, aligned at their shared edge. */
 main[data-page=home]{max-width:none;padding:0;margin:0 0 64px}
 .career-hero{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);align-items:stretch;width:100%;min-height:clamp(380px,52vh,450px);background:#edf4f0}
 .career-hero-media{position:relative;grid-column:2;grid-row:1;min-width:0;min-height:0;margin:0;overflow:hidden}
 .career-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 70%}
 .career-hero-panel{grid-column:1;grid-row:1;align-self:center;width:100%;margin:16px 0;padding:clamp(20px,2vw,28px);background:#fff;box-shadow:0 4px 20px #18382f0d}
-.career-hero-panel h1{font-size:clamp(1.75rem,2.4vw,2.25rem);margin:0 0 16px;line-height:1.18;text-wrap:initial}
+.career-hero-panel :is(h1,h2){font-size:clamp(1.75rem,2.4vw,2.25rem);margin:0 0 16px;line-height:1.18;text-wrap:initial}
 .career-hero-panel p{font-size:1rem;line-height:1.6;margin-bottom:18px}
 .career-hero-panel .button{max-width:100%;text-align:center}
 .campus-image-caption{position:absolute;right:2px;bottom:2px;max-width:calc(100% - 4px);margin:0;padding:1px 3px;background:#fff;color:#18382f;border-radius:1px;font-size:6px;line-height:1.5}
@@ -99,7 +99,7 @@ main[data-page=home]{max-width:none;padding:0;margin:0 0 64px}
   .career-hero-media{width:100%;overflow:hidden}
   .career-hero-image{position:static;display:block;width:100%;height:auto;aspect-ratio:5/2;object-fit:contain}
   .career-hero-panel{width:100%;max-width:740px;margin:0 auto;padding:22px 24px;box-shadow:none}
-  .career-hero-panel h1{font-size:clamp(1.75rem,4.5vw,2.25rem)}
+  .career-hero-panel :is(h1,h2){font-size:clamp(1.75rem,4.5vw,2.25rem)}
   .home-upload-content{padding-top:28px}
 }
 @media(max-width:540px){

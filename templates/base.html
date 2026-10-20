@@ -11,9 +11,11 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   {% include '_header.html' %}
+  {% include '_graduate_banner.html' %}
   <main id="main" tabindex="-1" data-page="{{ 'home' if request.endpoint == 'index' else request.endpoint }}">
     {% block content %}{% endblock %}
   </main>
   {% include '_footer.html' %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

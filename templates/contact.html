@@ -15,10 +15,11 @@
       <div class="form-grid">
         <label for="contact-name">Name <span class="required-note">(optional)</span><input id="contact-name" type="text" maxlength="120" autocomplete="off"></label>
         <label for="contact-email">Email <span class="required-note">(required)</span><input id="contact-email" type="email" required maxlength="254" autocomplete="off"></label>
-        <label for="contact-category">Category <span class="required-note">(required)</span><select id="contact-category" required><option value="">Unavailable</option></select></label>
+        <label for="contact-category">Category <span class="required-note">(required)</span><select id="contact-category" required><option value="">Choose a category</option><option value="general">General enquiry</option><option value="upload">Resume upload issue</option><option value="results">Job matches or results</option><option value="technical">Website or technical issue</option><option value="privacy">Privacy or data concern</option><option value="feedback">Feedback or suggestion</option><option value="other">Other</option></select></label>
         <label for="contact-reference">Error reference <span class="required-note">(optional)</span><input id="contact-reference" type="text" maxlength="120" autocomplete="off"></label>
         <label class="full" for="contact-subject">Subject <span class="required-note">(required)</span><input id="contact-subject" type="text" required maxlength="160"></label>
-        <label class="full" for="contact-message">Message <span class="required-note">(required)</span><textarea id="contact-message" required maxlength="3000" rows="6"></textarea></label>
+        <label class="full" for="contact-message">Message <span class="required-note">(required)</span><span class="fine" id="contact-message-limit">Maximum 2,000 characters.</span><textarea id="contact-message" required maxlength="2000" rows="6" aria-describedby="contact-message-limit contact-message-count"></textarea><span class="fine" id="contact-message-count" role="status" aria-live="polite" aria-atomic="true">0 of 2,000 characters used</span></label>
+        <label class="full" for="contact-attachment">Attachment <span class="required-note">(optional)</span><input id="contact-attachment" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" aria-describedby="contact-attachment-help"><span class="fine" id="contact-attachment-help">Proposed limit: one PDF, DOCX, PNG or JPEG file, up to 5 MB. File selection and submission are disabled. No attachments are accepted or stored; malware scanning is not connected.</span></label>
       </div>
       <button type="button" disabled>Sending unavailable</button>
     </fieldset>
@@ -26,3 +27,4 @@
   </section>
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='contact.js') }}" defer></script>{% endblock %}
