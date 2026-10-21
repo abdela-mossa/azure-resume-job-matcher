@@ -122,7 +122,12 @@ body{padding-bottom:76px}
 .assistant-heading h2{font-size:1.1rem;margin:0}
 .assistant-controls{display:flex;gap:4px}
 .assistant-controls button{padding:6px 10px;min-height:44px;min-width:44px}
-.assistant-panel textarea{min-height:90px;max-height:180px;margin-bottom:12px}
+.assistant-panel{display:flex;flex-direction:column;height:min(420px,calc(100dvh - 100px));gap:0}
+.assistant-heading{flex-shrink:0}
+.assistant-bottom{margin-top:auto;flex-shrink:0;padding-top:16px}
+.assistant-composer{position:relative;min-width:0}
+.assistant-panel .assistant-composer textarea{display:block;box-sizing:border-box;width:100%;height:54px;min-height:54px;max-height:none;margin:0;padding:14px 62px 14px 16px;line-height:24px;font-size:1rem;border:1px solid #aac9b8;border-radius:26px;resize:none;overflow-y:hidden}
+.assistant-panel .assistant-send{position:absolute;right:5px;bottom:5px;width:44px;height:44px;min-height:44px;padding:10px;border-radius:50%}
 .assistant-panel textarea:focus-visible{outline:3px solid #047857;outline-offset:3px}
 .assistant-panel button:disabled{cursor:not-allowed;background:#e5ece8;border-color:#afc2b7;color:#425c50}
 
@@ -144,7 +149,7 @@ body>.career-hero{width:100%;max-width:none;margin-inline:0;padding:0;box-sizing
 @media(max-width:1000px){.career-hero-image{object-fit:contain;object-position:center}}
 .assistant-launcher{width:48px;height:48px;padding:12px;border-radius:50%}
 .assistant-launcher svg{display:block;flex-shrink:0}
-.assistant-welcome{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.assistant-welcome{display:flex;align-items:center;gap:12px;margin-bottom:16px;min-height:0;overflow-y:auto;flex-shrink:1}
 .assistant-welcome img{flex-shrink:0;border-radius:50%;width:48px;height:48px}
 .assistant-welcome p{margin:0;padding:12px;background:#ecfdf5;border-radius:12px 12px 12px 3px;font-size:1rem;line-height:1.5;color:#18382f}
 .assistant-panel .assistant-availability{font-size:.875rem;line-height:1.5;color:#4b635a;margin-bottom:14px}

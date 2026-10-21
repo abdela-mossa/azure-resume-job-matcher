@@ -13,6 +13,14 @@ Functional chatbot integration is optional and requires a later budget decision.
 Each opening shows one static welcome greeting beside an original local decorative
 SVG avatar. There is no typing animation, conversation history or generated reply;
 the single greeting is existing markup revealed with the panel, never appended.
+The local avatar wears an Emerald suit with lapels and a white blouse. The bottom
+composer starts at one line and measures wrapped input locally, growing to four
+lines before scrolling internally. It has no resize handle or visible email-style
+label; an accessible label remains. Its disabled circular upward-arrow button sits
+inside reserved right-hand space. The exact notice above it reads "Chat is not
+available yet. Messages are not sent." No text is used by the sizing calculation
+outside the existing DOM field, transmitted, logged or persisted. Close/minimise
+also resets the composer height. Keyboard Enter remains prevented.
 No service, dependency or Final Azure architecture change is part of this UI work.
 The $200 total lifecycle budget and maximum 30 deployed days remain unchanged.
 

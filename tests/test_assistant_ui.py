@@ -40,7 +40,7 @@ class AssistantTests(unittest.TestCase):
                     launcher = html.split('id="assistant-toggle"', 1)[1].split('</button>', 1)[0]
                     self.assertIn('<svg', launcher)
                     self.assertNotIn('> Chat', launcher)
-                    self.assertIn('<label for="assistant-message">', html)
+                    self.assertIn('Chat is not available yet. Messages are not sent.', html)
                     panel = Panel(); panel.feed(html)
                     self.assertFalse(any(tag == 'form' for tag, _ in panel.tags))
                     buttons = [attrs for tag, attrs in panel.tags if tag == 'button']
@@ -50,6 +50,10 @@ class AssistantTests(unittest.TestCase):
                     field = next(attrs for tag, attrs in panel.tags if tag == 'textarea')
                     self.assertNotIn('name', field)
                     self.assertEqual(field['autocomplete'], 'off')
+                    self.assertEqual(field['rows'], '1')
+                    self.assertEqual(field['aria-label'], 'Ask EMERALD a question')
+                    self.assertEqual(field['placeholder'], 'Ask EMERALD a question…')
+                    self.assertEqual(buttons[-1]['aria-label'], 'Send message (unavailable)')
 
     def test_script_has_no_transport_or_persistence(self):
         source = Path('static/assistant.js').read_text()
