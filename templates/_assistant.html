@@ -9,7 +9,11 @@
       <button type="button" class="secondary" id="assistant-close" aria-label="Close Emerald Assistant">×</button>
     </div>
   </div>
-  <p id="assistant-availability" role="status">Chat is not available yet.</p>
+  <div class="assistant-welcome">
+    <img src="{{ url_for('static', filename='assistant-avatar.svg') }}" alt="" width="48" height="48">
+    <p>Hi! How can we help you today?</p>
+  </div>
+  <p class="assistant-availability" id="assistant-availability">Chat is not available yet.</p>
   <label for="assistant-message">Your message</label>
   <textarea id="assistant-message" rows="3" autocomplete="off" aria-describedby="assistant-availability"></textarea>
   <button type="button" disabled>Send</button>

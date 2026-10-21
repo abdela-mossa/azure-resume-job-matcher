@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <circle cx="32" cy="32" r="32" fill="#ecfdf5"/>
+  <!-- Original decorative illustration: young adult woman in Emerald colours. -->
+  <path d="M14 46V27C14 14 21 7 32 7s18 7 18 20v19Z" fill="#243f37"/>
+  <path d="M10 64v-8c0-10 10-16 22-16s22 6 22 16v8" fill="#047857"/>
+  <path d="M26 37v8c0 7 12 7 12 0v-8" fill="#c98767"/>
+  <path d="M19 24c0-9 6-13 13-13s13 4 13 13v8c0 9-6 14-13 14s-13-5-13-14Z" fill="#e7ac87"/>
+  <path d="M18 26c-1-13 6-17 14-17 11 0 16 8 14 18-8-2-13-7-15-12-2 6-7 10-13 11Z" fill="#243f37"/>
+  <path d="M25 29h2m10 0h2" stroke="#243f37" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M28 36c2 2 6 2 8 0" stroke="#8f493c" stroke-width="2" stroke-linecap="round"/>
+  <path d="m24 49 8 8 8-8" stroke="#a7f3d0" stroke-width="3" stroke-linejoin="round"/>
+</svg>

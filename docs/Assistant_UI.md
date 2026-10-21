@@ -10,6 +10,9 @@ to the launcher when closed; Escape closes it. Without JavaScript the widget sta
 hidden rather than offering an inoperative control.
 
 Functional chatbot integration is optional and requires a later budget decision.
+Each opening shows one static welcome greeting beside an original local decorative
+SVG avatar. There is no typing animation, conversation history or generated reply;
+the single greeting is existing markup revealed with the panel, never appended.
 No service, dependency or Final Azure architecture change is part of this UI work.
 The $200 total lifecycle budget and maximum 30 deployed days remain unchanged.
 

@@ -32,6 +32,9 @@ class AssistantTests(unittest.TestCase):
                     html = client.get(url).get_data(as_text=True)
                     self.assertEqual(html.count('id="assistant-panel"'), 1)
                     self.assertIn('Chat is not available yet.', html)
+                    self.assertEqual(html.count('Hi! How can we help you today?'), 1)
+                    self.assertLess(html.index('Hi! How can we help you today?'), html.index('id="assistant-message"'))
+                    self.assertIn('src="/static/assistant-avatar.svg" alt=""', html)
                     self.assertIn('aria-controls="assistant-panel"', html)
                     self.assertIn('aria-label="Open Emerald Assistant"', html)
                     launcher = html.split('id="assistant-toggle"', 1)[1].split('</button>', 1)[0]
@@ -55,6 +58,9 @@ class AssistantTests(unittest.TestCase):
         with app.test_client() as client:
             with client.get('/static/assistant.js') as response:
                 self.assertEqual(response.status_code, 200)
+            with client.get('/static/assistant-avatar.svg') as response:
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('image/svg+xml', response.content_type)
 
 
 if __name__ == '__main__':

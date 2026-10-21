@@ -144,6 +144,10 @@ body>.career-hero{width:100%;max-width:none;margin-inline:0;padding:0;box-sizing
 @media(max-width:1000px){.career-hero-image{object-fit:contain;object-position:center}}
 .assistant-launcher{width:48px;height:48px;padding:12px;border-radius:50%}
 .assistant-launcher svg{display:block;flex-shrink:0}
+.assistant-welcome{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.assistant-welcome img{flex-shrink:0;border-radius:50%;width:48px;height:48px}
+.assistant-welcome p{margin:0;padding:12px;background:#ecfdf5;border-radius:12px 12px 12px 3px;font-size:1rem;line-height:1.5;color:#18382f}
+.assistant-panel .assistant-availability{font-size:.875rem;line-height:1.5;color:#4b635a;margin-bottom:14px}
 
 /* Shared banner action; movement is optional and focus never depends on hover. */
 .career-hero-panel .banner-cta{background:#065f46;border-color:#065f46;color:#fff;font-weight:600;border-radius:10px;padding:12px 20px;min-height:48px;gap:12px;box-shadow:0 3px 9px #064e3b24;transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
