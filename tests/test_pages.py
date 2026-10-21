@@ -40,7 +40,7 @@ class PageTests(unittest.TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"Emerald", response.data)
-                self.assertIn(b'class="brand-wordmark">EMERALD</span>', response.data)
+                self.assertIn(b'class="brand-wordmark" src="/static/emerald-wordmark.svg"', response.data)
                 self.assertIn('aria-label="Emerald Resume Scanner &amp; Job Matcher — Home"', response.get_data(as_text=True))
                 self.assertIn(b'<title>Emerald Resume Scanner &amp; Job Matcher', response.data)
                 self.assertEqual(response.data.count(b'class="career-hero"'), 1)

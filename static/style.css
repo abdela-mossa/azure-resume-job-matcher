@@ -131,10 +131,16 @@ body{padding-bottom:76px}
   .career-hero-panel{padding:14px 24px}
 }
 
-/* Original wordmark using ordinary lettering, not a third-party logo or font. */
-.public-header .brand .brand-wordmark{font-family:"Segoe UI",Arial,sans-serif;font-size:clamp(1.25rem,2.4vw,2rem);font-weight:600;letter-spacing:.2em;line-height:1.2;white-space:nowrap;overflow-wrap:normal}
+/* Original disconnected-stroke SVG; full name is supplied by the brand link. */
+.public-header .brand .brand-wordmark{display:block;width:clamp(140px,23vw,260px);height:auto;min-width:0;max-width:100%}
 .public-header .brand-gem{flex-shrink:0}
 @media(max-width:360px){
-  .public-header .brand .brand-wordmark{font-size:1.05rem;letter-spacing:.12em}
+  .public-header .brand .brand-wordmark{width:130px}
   .public-header{gap:8px;padding-inline:12px}
 }
+/* The banner is a direct body child, independent of every main content width. */
+body>.career-hero{width:100%;max-width:none;margin-inline:0;padding:0;box-sizing:border-box}
+.career-hero-image{object-fit:cover;object-position:center 70%}
+@media(max-width:1000px){.career-hero-image{object-fit:contain;object-position:center}}
+.assistant-launcher{width:48px;height:48px;padding:12px;border-radius:50%}
+.assistant-launcher svg{display:block;flex-shrink:0}

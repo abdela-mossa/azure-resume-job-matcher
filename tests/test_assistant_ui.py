@@ -33,6 +33,10 @@ class AssistantTests(unittest.TestCase):
                     self.assertEqual(html.count('id="assistant-panel"'), 1)
                     self.assertIn('Chat is not available yet.', html)
                     self.assertIn('aria-controls="assistant-panel"', html)
+                    self.assertIn('aria-label="Open Emerald Assistant"', html)
+                    launcher = html.split('id="assistant-toggle"', 1)[1].split('</button>', 1)[0]
+                    self.assertIn('<svg', launcher)
+                    self.assertNotIn('> Chat', launcher)
                     self.assertIn('<label for="assistant-message">', html)
                     panel = Panel(); panel.feed(html)
                     self.assertFalse(any(tag == 'form' for tag, _ in panel.tags))

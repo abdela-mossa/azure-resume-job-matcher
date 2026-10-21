@@ -1,6 +1,8 @@
 # Optional assistant presentation
 
-The shared public layout includes a compact local-only assistant disclosure. It
+The shared public layout includes a compact local-only assistant disclosure. Its
+48px icon-only speech-bubble launcher is labelled "Open Emerald Assistant" for
+assistive technology. It
 states "Chat is not available yet." Send is disabled, Enter cannot submit, and
 there is no form, endpoint, transport, logging, reply generation or browser storage.
 Closing, minimising or leaving the page clears the text. Keyboard focus returns
@@ -13,8 +15,9 @@ The $200 total lifecycle budget and maximum 30 deployed days remain unchanged.
 
 The desktop banner target is 254–300px rather than 380–450px. Its height can grow
 for text accessibility. Tablet images use a compact contained image; mobile remains
-content-driven. Containment preserves faces and natural proportions and may expose
-the surrounding banner background on wide screens. Main data content uses a
+content-driven. The banner is a direct body child with an explicit unconstrained
+100% width, independent of the main container. Desktop image cover positioning
+fills its grid area edge to edge; tablet/mobile use containment. Main data content uses a
 1,200px maximum including responsive padding; paragraphs retain existing line limits.
 
 Verification: shared public-page markup, disabled/non-form controls, script asset
@@ -22,3 +25,8 @@ serving and a static no-transport/storage check are automated. Browser inventory
 was empty in this session; rendered desktop/tablet/mobile layouts, JavaScript
 interaction, keyboard behavior and zoom still need a manual browser check. Static
 checks do not substitute for executing those interactions.
+
+The header uses an original lightweight SVG wordmark with separated geometric
+strokes and recognisable EMERALD letters. No third-party lettering, logo, font or
+dependency is used. The existing gemstone and full-product accessible link label
+are retained. Metadata, About content and footer keep the full product name.

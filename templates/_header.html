@@ -5,7 +5,7 @@
   </button>
   <a class="brand" href="{{ url_for('index') }}" aria-label="Emerald Resume Scanner &amp; Job Matcher — Home" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>
     <img class="brand-gem" src="{{ url_for('static', filename='emerald.svg') }}" alt="" width="36" height="36">
-    <span class="brand-wordmark">EMERALD</span>
+    <img class="brand-wordmark" src="{{ url_for('static', filename='emerald-wordmark.svg') }}" alt="" width="390" height="48">
   </a>
   <nav id="public-navigation" aria-label="Main navigation">
     {% for endpoint, label in [('how_it_works', 'How it works'), ('about', 'About Us'), ('contact', 'Contact Us')] %}
