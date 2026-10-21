@@ -1,4 +1,4 @@
-"""Local resume upload validation. No extraction, storage, or matching."""
+"""Public Flask UI backed exclusively by configured Final Azure services."""
 
 from io import BytesIO
 from pathlib import Path
@@ -11,6 +11,8 @@ import os
 import secrets
 import hmac
 import uuid
+import time
+from emerald.telemetry import measurement
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from emerald.errors import Invalid, Denied, Unavailable
 from emerald.runtime import get_backend
@@ -27,6 +29,7 @@ def csrf_signer():
 
 @app.before_request
 def request_context():
+    g.started_at=time.monotonic()
     if request.path=='/contact':
         request.max_content_length=2*MAX_FILE_BYTES+128*1024
     g.cookie=None; g.csrf_cookie=None; g.csrf=''; g.backend=None; g.available=False
@@ -45,6 +48,9 @@ def request_context():
                 if request.method!='GET': raise
                 g.cookie,g.csrf=g.backend.new_session()
             g.csrf_cookie=signer.dumps(g.csrf)
+            if request.path=='/contact':
+                if os.environ.get('EMERALD_SUPPORT_ENABLED')!='true': raise Unavailable('Support unavailable')
+                g.backend.require_component('support')
             g.available=True
     except Exception:
         # Never include SDK details, tokens, file names or personal data in logs/copy.
@@ -270,6 +276,8 @@ def too_large(_error):
 
 @app.after_request
 def response_headers(response):
+    if getattr(g,'started_at',None) and os.environ.get('EMERALD_BACKEND_ENABLED')=='true':
+        measurement('request_duration_ms',int((time.monotonic()-g.started_at)*1000))
     if getattr(g,'csrf_cookie',None):
         response.set_cookie('__Host-emerald-csrf',g.csrf_cookie,secure=True,httponly=True,samesite='Lax',max_age=86400,path='/')
     if getattr(g,'cookie',None):

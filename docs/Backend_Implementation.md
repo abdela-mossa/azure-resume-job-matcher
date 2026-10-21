@@ -36,7 +36,7 @@ Contact validates seven approved categories, 2,000 characters, at most two PDF/P
 
 A released-container copy is a new file: it requires its own scan. Helpdesk reads must be denied until its independently confirmed clean result permits a release tag. Tags are an output access control, never scan evidence. Verify Azure Storage RBAC/ABAC for all access paths before setting EMERALD_RELEASE_ACCESS_READY=true; Helpdesk must have no tag/write permission or alternative broad read grant. If this cannot enforce the Final gate, leave submission disabled and resolve the access-control implementation before release.
 
-Sessions/profiles/results deny access at 24 hours. Cleanup prepares external deletions and only removes dependent metadata after acknowledgments. Support closure must be synchronized to SQL for the 30-day cleanup rule; automatic Boards state synchronization is not implemented. Delegated Gmail replies and permanent mail/Trash deletion remain staff operations requiring a verified runbook. Backups/soft-delete and restored expiry still require verification.
+Sessions/profiles/results deny access at 24 hours. Cleanup prepares external deletions and only removes dependent metadata after acknowledgments. Support closure must be synchronized to SQL for the 30-day cleanup rule; Boards history synchronization is now prepared with first-closure deadlines and reviewed state mappings. Delegated Gmail replies and permanent mail/Trash deletion remain staff operations requiring a verified runbook. Backups/soft-delete and restored expiry still require verification.
 
 ## Configuration and startup
 
@@ -58,6 +58,15 @@ Dependencies: pypdf/Pillow inspect documents/images; Azure Identity supplies man
 
 ## Checks and next Azure milestone
 
-50 automated unittest methods pass, including existing upload limits/stream cleanup, UI contracts, matching, normalization, document bounds, CSRF/ownership/expiry, scan/lease gates, parameterized SQL commit/rollback contracts, receipt idempotency, worker and outbox failures. SQL tests use test doubles, not an emulated database. No real resume, job, result or analytics fixture is loaded into runtime. Browser appearance and live Azure behavior are unverified.
+81 automated unittest methods pass, including existing upload limits/stream cleanup, UI contracts, matching, normalization, document bounds, CSRF/ownership/expiry, scan/lease gates, parameterized SQL commit/rollback contracts, receipt idempotency, worker and outbox failures. SQL tests use test doubles, not an emulated database. No real resume, job, result or analytics fixture is loaded into runtime. Browser appearance and live Azure behavior are unverified.
 
 First proposed Azure milestone, after explicit provisioning approval: validate current costs and shared-B1/identity-based Functions prerequisites against the unchanged budget, then establish the primary secure upload-to-scan path with writable SQL and closed public serving gates. Verify exact-file authenticated clean/blocked/late events, permissions and deletion before enabling extraction or visitor submission. Keep East closed; add and drill controlled recovery before public release. This is a proposal only; no resources have been created.
+
+## Offline correction milestone
+
+See [corrections, evidence and remaining decisions](Offline_Corrections.md) and
+[deployment, recovery and retention procedures](Azure_Runbook.md). These supersede
+earlier missing-script and all-or-nothing configuration notes above. SQL, scan-inbox,
+lease, closure, poison and telemetry corrections are implemented offline. ARM JSON
+and guarded CLI procedures are prepared; they have not been validated by Azure.
+No source document, approved public appearance or selected topology changed.

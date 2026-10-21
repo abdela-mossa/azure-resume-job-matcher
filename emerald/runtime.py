@@ -16,6 +16,12 @@ def get_backend():
     from .repository import SqlRepository
     from .service import Backend
     credential=ManagedIdentityCredential(client_id=settings.client_id or None)
+    class Component:
+        def __init__(self,kind,factory): self.kind=kind; self.factory=factory; self.instance=None
+        def __getattr__(self,name):
+            settings.validate(self.kind)
+            if self.instance is None: self.instance=self.factory(settings,credential)
+            return getattr(self.instance,name)
     policy,rules=settings.policy()
-    return Backend(settings,SqlRepository(ManagedSql(settings,credential)),BlobAdapter(settings,credential),
-                   QueueAdapter(settings,credential),ReadAdapter(settings,credential),BoardsAdapter(settings,credential),policy,rules)
+    return Backend(settings,SqlRepository(ManagedSql(settings,credential)),Component('scan',BlobAdapter),
+                   Component('queue',QueueAdapter),Component('resume',ReadAdapter),Component('boards',BoardsAdapter),policy,rules)

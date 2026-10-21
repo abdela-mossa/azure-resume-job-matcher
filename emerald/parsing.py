@@ -5,7 +5,9 @@ from .documents import bound_extracted_text
 from .matching import normalise_profile, term, completed_months
 
 MONTHS={m.lower():i for i,m in enumerate(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],1)}
-RANGE=re.compile(r'\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})\s*[-–]\s*(?:(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})|(Present))\b',re.I)
+MONTH_PATTERN=r'(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)'
+RANGE=re.compile(r'\b'+MONTH_PATTERN+r'\s+(\d{4})\s*[-\u2013]\s*(?:'+MONTH_PATTERN+r'\s+(\d{4})|(Present))\b',re.I)
+
 
 def phrase_in(text,phrase):
     return re.search(r'(?<![\w+#.])'+re.escape(term(phrase))+r'(?![\w+#.])',term(text)) is not None
@@ -15,13 +17,16 @@ def parse_profile(text,policy,rules,as_of=None):
     skills=[]; occupied=[]
     terms=sorted({s for canonical,spellings in rules.get('skill_terms',{}).items() for s in [canonical,*spellings]},key=len,reverse=True)
     for skill in terms:
-        expression=r'(?<![\w+#.])'+re.escape(skill).replace(r'\ ',r'\s+')+r'(?![\w+#.])'
+        expression=r'(?<![\w+#.])'+re.escape(term(skill)).replace(r'\ ',r'\s+')+r'(?![\w+#.])'
         for match in re.finditer(expression,text,re.I):
+            prefix=text[max(0,match.start()-48):match.start()].split('\n')[-1]
+            if re.search(r'\b(?:no|not|without|never)\b[^,;:.]{0,32}$',prefix,re.I): continue
             if any(match.start()<end and match.end()>start for start,end in occupied): continue
             skills.append(match.group()); occupied.append(match.span())
     education=[]
     # Do not mistake an in-progress program, training course or requirement for completed education.
     for line in text.splitlines():
+        line=line.strip()
         if line.casefold().startswith('completed education:'):
             value=term(line.split(':',1)[1])
             if value in rules.get('completed_qualification_codes',[]): education.append(value)

@@ -1,9 +1,12 @@
-# Temporary Render demo update
+# Manual Render update of the production application
 
 This milestone authorises updating only the existing Free service after the reviewed
 commit is pushed to `origin/main`. No service creation, paid resource or Auto-Deploy
 change is authorised. The repository keeps `plan: free` and `autoDeployTrigger: "off"`.
-Live service/billing settings were not accessible in this session and are unverified.
+Live service/billing settings are unverified. Deploy the same production application
+intended for Azure. Do not add Render-specific feature flags, hide controls or
+substitute local/mock services. Missing Azure configuration must retain the normal
+unavailable/error behavior and all existing security checks.
 
 ## Manual update
 
@@ -18,10 +21,13 @@ Live service/billing settings were not accessible in this session and are unveri
    existing build/start commands and Free configuration. Do not enable Auto-Deploy.
 4. Open the service HTTPS URL. Check Home, How it works, About Us, Contact Us,
    Privacy and FAQ, logo/styles and desktop/mobile navigation. No Admin link should
-   appear; `/admin/sign-in` should return 404. Contact must remain disabled.
-5. Use synthetic PDF/DOCX fixtures only. Verify validation/discard success, unsupported
-   format rejection and the 5 MB boundary. No extraction, results, metrics or sending
-   should be presented as working. Do not upload personal resumes.
+   appear; `/admin/sign-in` should return 404. Preserve all approved controls and
+   normal unavailable states for features whose required services are not configured.
+5. Do not upload artificial records to public routes or the application database.
+   Without configured Azure dependencies, verify upload/support fail safely without
+   successful processing or submission claims. Keep artificial inputs in isolated
+   automated tests. Do not bypass scan authentication, session ownership or readiness
+   gates to make the Render deployment appear functional.
 6. Record the service URL, deployed commit, Free/Auto-Deploy settings, time and
    observed checks. Local test results alone do not establish a successful deployment.
 

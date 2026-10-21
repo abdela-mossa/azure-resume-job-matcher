@@ -20,7 +20,7 @@ Open http://127.0.0.1:5000/. Without Azure configuration, data-dependent actions
 .\.venv\Scripts\python.exe -B -W error::ResourceWarning -m unittest discover -s tests
 ```
 
-50 automated tests pass. Artificial inputs and adapter doubles stay inside automated tests. Live SQL syntax/permissions, SDK delivery, scanning, extraction, Boards, privacy retention and recovery require Azure verification. Browser rendering was not verified in this backend milestone.
+81 automated tests pass. Artificial inputs and adapter doubles stay inside automated tests. Live SQL syntax/permissions, SDK delivery, scanning, extraction, Boards, privacy retention and recovery require Azure verification. Browser rendering was not verified in this backend milestone.
 
 ## Structure
 
@@ -35,3 +35,12 @@ Open http://127.0.0.1:5000/. Without Azure configuration, data-dependent actions
 Read [remaining decisions, configuration and first Azure milestone](docs/Backend_Implementation.md) before enabling services. Existing historical design references are not runtime authentication or recovery evidence.
 
 No license is granted. Reuse, modification or distribution requires prior written permission from the relevant copyright holder(s).
+
+
+## Offline corrections and deployment preparation
+
+See [correction evidence and source comparison](docs/Offline_Corrections.md) and
+[Azure deployment/recovery/retention procedures](docs/Azure_Runbook.md). `infra/`
+contains prepared ARM JSON; `scripts/` defaults to offline preparation. Do not run
+an execution path without separately approved cloud access, prerequisites and costs.
+No Azure resource or Final source document was changed in this milestone.

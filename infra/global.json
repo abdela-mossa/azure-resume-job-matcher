@@ -1,0 +1,260 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "prefix": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "primaryHost": {
+      "type": "string"
+    },
+    "standbyHost": {
+      "type": "string"
+    },
+    "emailReceivers": {
+      "type": "array"
+    },
+    "pushReceivers": {
+      "type": "array"
+    },
+    "rateLimit": {
+      "type": "int",
+      "defaultValue": 60
+    }
+  },
+  "variables": {},
+  "resources": [
+    {
+      "type": "Microsoft.Insights/actionGroups",
+      "apiVersion": "2023-01-01",
+      "name": "[concat(parameters('prefix'),'-operators')]",
+      "properties": {
+        "groupShortName": "EmeraldOps",
+        "enabled": true,
+        "emailReceivers": "[parameters('emailReceivers')]",
+        "azureAppPushReceivers": "[parameters('pushReceivers')]"
+      },
+      "location": "global"
+    },
+    {
+      "type": "Microsoft.Cdn/profiles",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(parameters('prefix'),'-frontdoor')]",
+      "properties": {
+        "originResponseTimeoutSeconds": 30
+      },
+      "location": "global",
+      "sku": {
+        "name": "Standard_AzureFrontDoor"
+      }
+    },
+    {
+      "type": "Microsoft.Network/frontdoorWebApplicationFirewallPolicies",
+      "apiVersion": "2022-05-01",
+      "name": "[concat(parameters('prefix'),'waf')]",
+      "properties": {
+        "policySettings": {
+          "enabledState": "Enabled",
+          "mode": "Prevention"
+        },
+        "customRules": {
+          "rules": [
+            {
+              "name": "RequestRate",
+              "priority": 100,
+              "enabledState": "Enabled",
+              "ruleType": "RateLimitRule",
+              "rateLimitDurationInMinutes": 1,
+              "rateLimitThreshold": "[parameters('rateLimit')]",
+              "matchConditions": [
+                {
+                  "matchVariable": "RemoteAddr",
+                  "operator": "IPMatch",
+                  "matchValue": [
+                    "0.0.0.0/0",
+                    "::/0"
+                  ]
+                }
+              ],
+              "action": "Block"
+            }
+          ]
+        },
+        "managedRules": {
+          "managedRuleSets": []
+        }
+      },
+      "location": "global",
+      "sku": {
+        "name": "Standard_AzureFrontDoor"
+      }
+    },
+    {
+      "type": "Microsoft.Cdn/profiles/afdEndpoints",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(parameters('prefix'),'-frontdoor/',parameters('prefix'),'-public')]",
+      "properties": {
+        "enabledState": "Enabled"
+      },
+      "location": "global",
+      "dependsOn": [
+        "[resourceId('Microsoft.Cdn/profiles',concat(parameters('prefix'),'-frontdoor'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Cdn/profiles/originGroups",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(parameters('prefix'),'-frontdoor/origins')]",
+      "properties": {
+        "healthProbeSettings": {
+          "probePath": "/health/ready",
+          "probeRequestType": "HEAD",
+          "probeProtocol": "Https",
+          "probeIntervalInSeconds": 30
+        },
+        "loadBalancingSettings": {
+          "sampleSize": 4,
+          "successfulSamplesRequired": 3,
+          "additionalLatencyInMilliseconds": 50
+        },
+        "sessionAffinityState": "Disabled"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Cdn/profiles',concat(parameters('prefix'),'-frontdoor'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Cdn/profiles/originGroups/origins",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(parameters('prefix'),'-frontdoor/origins/central')]",
+      "properties": {
+        "hostName": "[parameters('primaryHost')]",
+        "originHostHeader": "[parameters('primaryHost')]",
+        "httpPort": 80,
+        "httpsPort": 443,
+        "priority": 1,
+        "weight": 1000,
+        "enabledState": "Disabled",
+        "enforceCertificateNameCheck": true
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Cdn/profiles/originGroups',concat(parameters('prefix'),'-frontdoor'),'origins')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Cdn/profiles/originGroups/origins",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(parameters('prefix'),'-frontdoor/origins/east')]",
+      "properties": {
+        "hostName": "[parameters('standbyHost')]",
+        "originHostHeader": "[parameters('standbyHost')]",
+        "httpPort": 80,
+        "httpsPort": 443,
+        "priority": 2,
+        "weight": 1000,
+        "enabledState": "Disabled",
+        "enforceCertificateNameCheck": true
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Cdn/profiles/originGroups',concat(parameters('prefix'),'-frontdoor'),'origins')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Cdn/profiles/afdEndpoints/routes",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(parameters('prefix'),'-frontdoor/',parameters('prefix'),'-public/default')]",
+      "properties": {
+        "originGroup": {
+          "id": "[resourceId('Microsoft.Cdn/profiles/originGroups',concat(parameters('prefix'),'-frontdoor'),'origins')]"
+        },
+        "supportedProtocols": [
+          "Http",
+          "Https"
+        ],
+        "patternsToMatch": [
+          "/*"
+        ],
+        "forwardingProtocol": "HttpsOnly",
+        "httpsRedirect": "Enabled",
+        "linkToDefaultDomain": "Enabled",
+        "enabledState": "Enabled"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Cdn/profiles/afdEndpoints',concat(parameters('prefix'),'-frontdoor'),concat(parameters('prefix'),'-public'))]",
+        "[resourceId('Microsoft.Cdn/profiles/originGroups',concat(parameters('prefix'),'-frontdoor'),'origins')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Cdn/profiles/securityPolicies",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(parameters('prefix'),'-frontdoor/waf')]",
+      "properties": {
+        "parameters": {
+          "type": "WebApplicationFirewall",
+          "wafPolicy": {
+            "id": "[resourceId('Microsoft.Network/frontdoorWebApplicationFirewallPolicies',concat(parameters('prefix'),'waf'))]"
+          },
+          "associations": [
+            {
+              "domains": [
+                {
+                  "id": "[resourceId('Microsoft.Cdn/profiles/afdEndpoints',concat(parameters('prefix'),'-frontdoor'),concat(parameters('prefix'),'-public'))]"
+                }
+              ],
+              "patternsToMatch": [
+                "/*"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Cdn/profiles/afdEndpoints',concat(parameters('prefix'),'-frontdoor'),concat(parameters('prefix'),'-public'))]",
+        "[resourceId('Microsoft.Network/frontdoorWebApplicationFirewallPolicies',concat(parameters('prefix'),'waf'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Insights/activityLogAlerts",
+      "apiVersion": "2020-10-01",
+      "name": "[concat(parameters('prefix'),'-service-health')]",
+      "properties": {
+        "enabled": true,
+        "scopes": [
+          "[subscription().id]"
+        ],
+        "condition": {
+          "allOf": [
+            {
+              "field": "category",
+              "equals": "ServiceHealth"
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            {
+              "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
+            }
+          ]
+        }
+      },
+      "location": "global",
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "frontDoorId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Cdn/profiles',concat(parameters('prefix'),'-frontdoor')),'2023-05-01').frontDoorId]"
+    },
+    "actionGroupId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
+    }
+  }
+}

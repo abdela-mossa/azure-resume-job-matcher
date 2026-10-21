@@ -157,9 +157,9 @@ class RepositoryTests(unittest.TestCase):
     def test_scan_correlation_and_late_scan_sql_gate(self):
         c=self.connection(); c.cursor.return_value.fetchone.return_value=None
         repo=SqlRepository(lambda:c)
-        self.assertFalse(repo.scan_result('event','https://example.invalid/a','etag',True))
+        self.assertTrue(repo.scan_result('event','https://example.invalid/a','etag',True))
         calls=str(c.cursor.return_value.execute.call_args_list)
-        self.assertIn("ETag=?",calls); self.assertIn("ScanDeadline>SYSUTCDATETIME()",calls)
+        self.assertIn("COLLATE Latin1_General_100_BIN2=?",calls); self.assertIn("INSERT dbo.ScanInbox",calls)
         self.assertNotIn('INSERT dbo.Outbox',calls)
     def test_processing_cas_requires_clean_expiry_and_lease(self):
         repo=SqlRepository(lambda:None); repo.query=Mock(return_value=[])
@@ -170,23 +170,23 @@ class RepositoryTests(unittest.TestCase):
 
 class WorkflowTests(unittest.TestCase):
     def backend(self):
-        settings=SimpleNamespace(secret='test-only-secret-'*3,region='canadacentral')
+        settings=SimpleNamespace(secret='test-only-secret-'*3,region='canadacentral',validate=Mock())
         self.repo=Mock(); self.blobs=Mock(); self.queue=Mock(); self.read=Mock(); self.boards=Mock()
         b=Backend(settings,self.repo,self.blobs,self.queue,self.read,self.boards,Policy(),{})
         return b
     def test_no_processing_without_claimed_clean_row(self):
         b=self.backend(); self.repo.claim_processing.return_value=None
-        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true'}): self.assertFalse(b.process('id'))
+        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}): self.assertFalse(b.process('id'))
         self.blobs.read_clean.assert_not_called(); self.read.extract.assert_not_called()
     def test_gate_closed_stops_worker(self):
         b=self.backend()
-        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'false'}):
+        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'false','EMERALD_WORKERS_ENABLED':'false'}):
             with self.assertRaises(Unavailable): b.process('id')
         self.repo.claim_processing.assert_not_called()
     def test_changed_file_never_extracts(self):
         b=self.backend(); self.repo.claim_processing.return_value={'name':'a','etag':'e','sha256':'incorrect','extension':'.pdf','lease_token':'lease'}
         self.blobs.read_clean.return_value=pdf()
-        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true'}):
+        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             with self.assertRaises(Denied): b.process('id')
         self.read.extract.assert_not_called(); self.repo.complete.assert_not_called(); self.repo.fail_processing.assert_called_once()
     def test_authenticated_event_topic_and_exact_reference(self):
@@ -195,21 +195,21 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(Denied): adapter.handle_authenticated_trigger(event)
         repo.scan_result.assert_not_called()
         event.topic='expected-topic'; adapter.handle_authenticated_trigger(event)
-        repo.scan_result.assert_called_with('event','uri','etag',True)
+        repo.scan_result.assert_called_with('event','uri','"etag"',True)
         event.get_json=lambda:{'blobUri':'uri','eTag':'etag','scanResultType':'Not scanned'}
-        adapter.handle_authenticated_trigger(event); repo.scan_result.assert_called_with('event','uri','etag',False)
+        adapter.handle_authenticated_trigger(event); repo.scan_result.assert_called_with('event','uri','"etag"',False)
     def test_pending_or_release_copy_does_not_reach_boards(self):
         b=self.backend(); self.repo.support.return_value={'BoardItemId':None}; self.repo.pending_attachments.return_value=True
-        item={'kind':'support','aggregate_id':'id','payload':'{}','attempt':1}
-        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true'}):
+        item={'id':'outbox','lease_token':'lease','kind':'support','aggregate_id':'id','payload':'{}','attempt':1}
+        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             with self.assertRaises(AwaitingScan): b.transfer(item)
         self.boards.ensure_case.assert_not_called()
     def test_outbox_failures_retry_not_ack(self):
-        b=self.backend(); self.repo.claim_outbox.return_value=[{'id':'id'}]
+        b=self.backend(); self.repo.claim_outbox.side_effect=[[{'id':'id','lease_token':'lease'}],[]]
         b.transfer=Mock(side_effect=Unavailable('test-only'))
-        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true'}):
+        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             with self.assertRaises(Unavailable): b.pump()
-        self.repo.retry_outbox.assert_called_once_with('id'); self.repo.ack_outbox.assert_not_called()
+        self.repo.retry_outbox.assert_called_once_with('id','lease'); self.repo.ack_outbox.assert_not_called()
     def test_ambiguous_boards_delivery_never_recreates(self):
         settings=SimpleNamespace(boards_org='org',boards_project='project',boards_marker='Custom.EmeraldId')
         adapter=BoardsAdapter(settings,Mock(),Mock()); adapter._request=Mock(return_value={'workItems':[]})
@@ -231,7 +231,7 @@ class WorkflowTests(unittest.TestCase):
         self.blobs.read_clean.return_value=data
         self.read.extract.return_value='Explicit test-only input'
         self.repo.jobs.return_value=[]
-        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true'}):
+        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             self.assertTrue(b.process('id'))
         self.repo.complete.assert_called_once()
         self.assertEqual(self.repo.complete.call_args.kwargs,{'no_jobs':True})
@@ -241,7 +241,7 @@ class WorkflowTests(unittest.TestCase):
         b=self.backend(); self.repo.claim_outbox.return_value=[]
         self.blobs.orphan_candidates.return_value=[{'uri':'uri','etag':'e','role':'quarantine','name':'a'}]
         self.repo.has_blob.side_effect=Unavailable('test-only failure')
-        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true'}):
+        with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             with self.assertRaises(Unavailable): b.cleanup()
         self.blobs.delete.assert_not_called()
     def test_different_content_cannot_reuse_receipt_key(self):

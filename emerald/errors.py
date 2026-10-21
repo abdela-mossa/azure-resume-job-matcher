@@ -9,3 +9,7 @@ class PolicyRequired(Invalid):
 
 class Denied(Invalid):
     pass
+
+
+class LeaseLost(Denied):
+    """The worker is no longer authorized to mutate an outbox delivery."""

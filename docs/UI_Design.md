@@ -152,6 +152,14 @@ unavailable, not measured zeros. A persistent historical notice now labels the p
 - [Implementation plan and evidence](Implementation_Plan.md)
 - [Static preview viewing instructions](../design-preview/README.md)
 
-## Backend milestone update � 21 October 2026
+## Backend milestone update — 21 October 2026
 
 The earlier validation-only and dependency restrictions above are historical. The user approved offline Azure-targeted backend implementation and necessary dependencies. See [current implementation, policies and evidence](Backend_Implementation.md). Fifty tests pass locally; actual SQL/Azure behavior remains unverified. No spreadsheet dependency or seed records are introduced. The production appearance and architecture are preserved; provisioning/deployment/commit/push remain paused.
+
+## Offline correction status — 21 October 2026
+
+The approved appearance is preserved. Current backend corrections, source comparison,
+licensing/first-closure amendments and deployment preparation are recorded in
+[Offline_Corrections.md](Offline_Corrections.md). Eighty-one tests pass locally; SQL/Azure
+execution, authentication, effective deletion and recovery remain unverified.
+Provisioning, deployment, commit and push are paused for this milestone.

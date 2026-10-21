@@ -1,0 +1,77 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "startDate": {
+      "type": "string"
+    },
+    "endDate": {
+      "type": "string"
+    },
+    "emails": {
+      "type": "array"
+    }
+  },
+  "variables": {},
+  "resources": [
+    {
+      "type": "Microsoft.Consumption/budgets",
+      "apiVersion": "2023-05-01",
+      "name": "emerald-lifecycle",
+      "properties": {
+        "category": "Cost",
+        "amount": 200,
+        "timeGrain": "Annually",
+        "timePeriod": {
+          "startDate": "[parameters('startDate')]",
+          "endDate": "[parameters('endDate')]"
+        },
+        "notifications": {
+          "Actual100": {
+            "enabled": true,
+            "operator": "GreaterThanOrEqualTo",
+            "threshold": 50,
+            "thresholdType": "Actual",
+            "contactEmails": "[parameters('emails')]"
+          },
+          "Actual150": {
+            "enabled": true,
+            "operator": "GreaterThanOrEqualTo",
+            "threshold": 75,
+            "thresholdType": "Actual",
+            "contactEmails": "[parameters('emails')]"
+          },
+          "Actual175": {
+            "enabled": true,
+            "operator": "GreaterThanOrEqualTo",
+            "threshold": 87.5,
+            "thresholdType": "Actual",
+            "contactEmails": "[parameters('emails')]"
+          },
+          "Forecasted100": {
+            "enabled": true,
+            "operator": "GreaterThanOrEqualTo",
+            "threshold": 50,
+            "thresholdType": "Forecasted",
+            "contactEmails": "[parameters('emails')]"
+          },
+          "Forecasted150": {
+            "enabled": true,
+            "operator": "GreaterThanOrEqualTo",
+            "threshold": 75,
+            "thresholdType": "Forecasted",
+            "contactEmails": "[parameters('emails')]"
+          },
+          "Forecasted175": {
+            "enabled": true,
+            "operator": "GreaterThanOrEqualTo",
+            "threshold": 87.5,
+            "thresholdType": "Forecasted",
+            "contactEmails": "[parameters('emails')]"
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {}
+}

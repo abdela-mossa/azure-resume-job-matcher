@@ -1,0 +1,970 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "prefix": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 12
+    },
+    "region": {
+      "type": "string",
+      "allowedValues": [
+        "canadacentral",
+        "canadaeast"
+      ]
+    },
+    "code": {
+      "type": "string",
+      "allowedValues": [
+        "cc",
+        "ce"
+      ]
+    },
+    "tenantId": {
+      "type": "string"
+    },
+    "dbAdminObjectId": {
+      "type": "string"
+    },
+    "dbAdminName": {
+      "type": "string"
+    },
+    "frontDoorId": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "actionGroupId": {
+      "type": "string"
+    },
+    "primaryDatabaseId": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "sqlListener": {
+      "type": "string"
+    },
+    "operatorCidrs": {
+      "type": "array",
+      "defaultValue": []
+    },
+    "sqlFirewallIps": {
+      "type": "array",
+      "defaultValue": []
+    },
+    "owner": {
+      "type": "string"
+    },
+    "readAvailabilityVerified": {
+      "type": "bool",
+      "defaultValue": false
+    }
+  },
+  "variables": {
+    "plan": "[concat(parameters('prefix'),'-',parameters('code'),'-plan')]",
+    "web": "[concat(parameters('prefix'),'-',parameters('code'),'-web')]",
+    "worker": "[concat(parameters('prefix'),'-',parameters('code'),'-worker')]",
+    "sql": "[concat(parameters('prefix'),'-',parameters('code'),'-sql')]",
+    "read": "[concat(parameters('prefix'),'-',parameters('code'),'-read')]",
+    "vault": "[concat(parameters('prefix'),'-',parameters('code'),'-vault')]",
+    "logs": "[concat(parameters('prefix'),'-',parameters('code'),'-logs')]",
+    "insights": "[concat(parameters('prefix'),'-',parameters('code'),'-insights')]",
+    "vnet": "[concat(parameters('prefix'),'-',parameters('code'),'-vnet')]",
+    "nsg": "[concat(parameters('prefix'),'-',parameters('code'),'-nsg')]",
+    "topic": "[concat(parameters('prefix'),'-',parameters('code'),'-scan')]",
+    "storage": "[concat(parameters('prefix'),parameters('code'),'storage')]",
+    "tags": {
+      "company": "Emerald",
+      "workload": "resume-job-matcher",
+      "environment": "project",
+      "owner": "[parameters('owner')]",
+      "region": "[parameters('region')]"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/serverfarms",
+      "apiVersion": "2023-01-01",
+      "name": "[variables('plan')]",
+      "properties": {
+        "reserved": true,
+        "perSiteScaling": false
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "sku": {
+        "name": "B1",
+        "tier": "Basic",
+        "capacity": 1
+      },
+      "kind": "linux"
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('nsg')]",
+      "properties": {
+        "securityRules": [
+          {
+            "name": "HttpsDependencies",
+            "properties": {
+              "priority": 100,
+              "direction": "Outbound",
+              "access": "Allow",
+              "protocol": "Tcp",
+              "sourcePortRange": "*",
+              "destinationPortRange": "443",
+              "sourceAddressPrefix": "*",
+              "destinationAddressPrefix": "Internet"
+            }
+          },
+          {
+            "name": "SqlProxy",
+            "properties": {
+              "priority": 110,
+              "direction": "Outbound",
+              "access": "Allow",
+              "protocol": "Tcp",
+              "sourcePortRange": "*",
+              "destinationPortRange": "1433",
+              "sourceAddressPrefix": "*",
+              "destinationAddressPrefix": "Sql"
+            }
+          },
+          {
+            "name": "AzureDns",
+            "properties": {
+              "priority": 120,
+              "direction": "Outbound",
+              "access": "Allow",
+              "protocol": "*",
+              "sourcePortRange": "*",
+              "destinationPortRange": "53",
+              "sourceAddressPrefix": "*",
+              "destinationAddressPrefix": "AzurePlatformDNS"
+            }
+          },
+          {
+            "name": "DenyOtherOutbound",
+            "properties": {
+              "priority": 4096,
+              "direction": "Outbound",
+              "access": "Deny",
+              "protocol": "*",
+              "sourcePortRange": "*",
+              "destinationPortRange": "*",
+              "sourceAddressPrefix": "*",
+              "destinationAddressPrefix": "*"
+            }
+          }
+        ]
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]"
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('vnet')]",
+      "properties": {
+        "addressSpace": {
+          "addressPrefixes": [
+            "10.42.0.0/16"
+          ]
+        },
+        "subnets": [
+          {
+            "name": "integration",
+            "properties": {
+              "addressPrefix": "10.42.1.0/24",
+              "delegations": [
+                {
+                  "name": "app-service",
+                  "properties": {
+                    "serviceName": "Microsoft.Web/serverFarms"
+                  }
+                }
+              ],
+              "networkSecurityGroup": {
+                "id": "[resourceId('Microsoft.Network/networkSecurityGroups',variables('nsg'))]"
+              },
+              "serviceEndpoints": [
+                {
+                  "service": "Microsoft.Storage"
+                },
+                {
+                  "service": "Microsoft.KeyVault"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups',variables('nsg'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-05-01",
+      "name": "[variables('storage')]",
+      "properties": {
+        "minimumTlsVersion": "TLS1_2",
+        "supportsHttpsTrafficOnly": true,
+        "allowBlobPublicAccess": false,
+        "allowSharedKeyAccess": false,
+        "publicNetworkAccess": "Enabled",
+        "networkAcls": {
+          "defaultAction": "Deny",
+          "bypass": "AzureServices",
+          "ipRules": [],
+          "virtualNetworkRules": [
+            {
+              "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets',variables('vnet'),'integration')]",
+              "action": "Allow"
+            }
+          ]
+        }
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "sku": {
+        "name": "Standard_LRS"
+      },
+      "kind": "StorageV2",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks',variables('vnet'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2023-09-01",
+      "name": "[variables('logs')]",
+      "properties": {
+        "sku": {
+          "name": "PerGB2018"
+        },
+        "retentionInDays": 30,
+        "workspaceCapping": {
+          "dailyQuotaGb": 0.1
+        }
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]"
+    },
+    {
+      "type": "Microsoft.Insights/components",
+      "apiVersion": "2020-02-02",
+      "name": "[variables('insights')]",
+      "properties": {
+        "Application_Type": "web",
+        "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces',variables('logs'))]",
+        "DisableLocalAuth": true
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "kind": "web",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces',variables('logs'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.KeyVault/vaults",
+      "apiVersion": "2023-07-01",
+      "name": "[variables('vault')]",
+      "properties": {
+        "tenantId": "[parameters('tenantId')]",
+        "sku": {
+          "family": "A",
+          "name": "standard"
+        },
+        "enableRbacAuthorization": true,
+        "enableSoftDelete": true,
+        "softDeleteRetentionInDays": 7,
+        "publicNetworkAccess": "Enabled",
+        "networkAcls": {
+          "defaultAction": "Deny",
+          "bypass": "AzureServices",
+          "ipRules": [],
+          "virtualNetworkRules": [
+            {
+              "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets',variables('vnet'),'integration')]"
+            }
+          ]
+        }
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks',variables('vnet'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Sql/servers",
+      "apiVersion": "2023-08-01",
+      "name": "[variables('sql')]",
+      "properties": {
+        "version": "12.0",
+        "minimalTlsVersion": "1.2",
+        "publicNetworkAccess": "Enabled",
+        "administrators": {
+          "administratorType": "ActiveDirectory",
+          "principalType": "Group",
+          "login": "[parameters('dbAdminName')]",
+          "sid": "[parameters('dbAdminObjectId')]",
+          "tenantId": "[parameters('tenantId')]",
+          "azureADOnlyAuthentication": true
+        }
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]"
+    },
+    {
+      "type": "Microsoft.Sql/servers/databases",
+      "apiVersion": "2023-08-01",
+      "name": "[concat(variables('sql'),'/emerald')]",
+      "properties": {
+        "collation": "SQL_Latin1_General_CP1_CI_AS",
+        "maxSizeBytes": 268435456000,
+        "createMode": "[if(empty(parameters('primaryDatabaseId')),'Default','Secondary')]",
+        "sourceDatabaseId": "[if(empty(parameters('primaryDatabaseId')),json('null'),parameters('primaryDatabaseId'))]",
+        "requestedBackupStorageRedundancy": "Local"
+      },
+      "location": "[parameters('region')]",
+      "sku": {
+        "name": "S0",
+        "tier": "Standard",
+        "capacity": 10
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Sql/servers',variables('sql'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.EventGrid/topics",
+      "apiVersion": "2022-06-15",
+      "name": "[variables('topic')]",
+      "properties": {
+        "inputSchema": "EventGridSchema",
+        "disableLocalAuth": true
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "identity": {
+        "type": "SystemAssigned"
+      }
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts",
+      "apiVersion": "2023-05-01",
+      "name": "[variables('read')]",
+      "properties": {
+        "customSubDomainName": "[variables('read')]",
+        "disableLocalAuth": true,
+        "publicNetworkAccess": "Enabled"
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "kind": "FormRecognizer",
+      "sku": {
+        "name": "S0"
+      },
+      "condition": "[parameters('readAvailabilityVerified')]"
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(variables('storage'),'/default/quarantine')]",
+      "properties": {
+        "publicAccess": "None"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(variables('storage'),'/default/released')]",
+      "properties": {
+        "publicAccess": "None"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(variables('storage'),'/default/scan-deadletters')]",
+      "properties": {
+        "publicAccess": "None"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(variables('storage'),'/default/ops-locks')]",
+      "properties": {
+        "publicAccess": "None"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/queueServices/queues",
+      "apiVersion": "2023-05-01",
+      "name": "[concat(variables('storage'),'/default/resumes')]",
+      "properties": {},
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Sql/servers/firewallRules",
+      "apiVersion": "2023-08-01",
+      "name": "[concat(variables('sql'),'/approved-',copyIndex())]",
+      "properties": {
+        "startIpAddress": "[parameters('sqlFirewallIps')[copyIndex()]]",
+        "endIpAddress": "[parameters('sqlFirewallIps')[copyIndex()]]"
+      },
+      "copy": {
+        "name": "sqlAddresses",
+        "count": "[length(parameters('sqlFirewallIps'))]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Sql/servers',variables('sql'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Web/sites",
+      "apiVersion": "2023-01-01",
+      "name": "[variables('web')]",
+      "properties": {
+        "serverFarmId": "[resourceId('Microsoft.Web/serverfarms',variables('plan'))]",
+        "httpsOnly": true,
+        "clientAffinityEnabled": false,
+        "virtualNetworkSubnetId": "[resourceId('Microsoft.Network/virtualNetworks/subnets',variables('vnet'),'integration')]",
+        "vnetRouteAllEnabled": true,
+        "siteConfig": {
+          "alwaysOn": true,
+          "linuxFxVersion": "PYTHON|3.13",
+          "minTlsVersion": "1.2",
+          "ftpsState": "Disabled",
+          "remoteDebuggingEnabled": false,
+          "http20Enabled": true,
+          "ipSecurityRestrictions": [
+            {
+              "name": "ThisFrontDoor",
+              "ipAddress": "AzureFrontDoor.Backend",
+              "tag": "ServiceTag",
+              "action": "Allow",
+              "priority": 100,
+              "headers": {
+                "x-azure-fdid": [
+                  "[parameters('frontDoorId')]"
+                ]
+              }
+            }
+          ],
+          "ipSecurityRestrictionsDefaultAction": "Deny",
+          "scmIpSecurityRestrictionsDefaultAction": "Deny",
+          "scmIpSecurityRestrictions": "[parameters('operatorCidrs')]",
+          "appSettings": [
+            {
+              "name": "EMERALD_BACKEND_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_SERVING_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_WORKERS_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_SUPPORT_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_RELEASE_ACCESS_READY",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_REGION",
+              "value": "[parameters('region')]"
+            },
+            {
+              "name": "EMERALD_SQL_SERVER",
+              "value": "[parameters('sqlListener')]"
+            },
+            {
+              "name": "EMERALD_SQL_DATABASE",
+              "value": "emerald"
+            },
+            {
+              "name": "EMERALD_BLOB_ENDPOINT",
+              "value": "[concat('https://',variables('storage'),'.blob.core.windows.net')]"
+            },
+            {
+              "name": "EMERALD_QUEUE_ENDPOINT",
+              "value": "[concat('https://',variables('storage'),'.queue.core.windows.net')]"
+            },
+            {
+              "name": "EMERALD_QUARANTINE",
+              "value": "quarantine"
+            },
+            {
+              "name": "EMERALD_RELEASED_CONTAINER",
+              "value": "released"
+            },
+            {
+              "name": "EMERALD_QUEUE",
+              "value": "resumes"
+            },
+            {
+              "name": "EMERALD_READ_ENDPOINT",
+              "value": "[concat('https://',variables('read'),'.cognitiveservices.azure.com')]"
+            },
+            {
+              "name": "EMERALD_SCAN_TOPIC",
+              "value": "[resourceId('Microsoft.EventGrid/topics',variables('topic'))]"
+            },
+            {
+              "name": "EMERALD_SECRET",
+              "value": "[concat('@Microsoft.KeyVault(SecretUri=https://',variables('vault'),'.vault.azure.net/secrets/session-signing/)')]"
+            },
+            {
+              "name": "APPLICATIONINSIGHTS_CONNECTION_STRING",
+              "value": "[reference(resourceId('Microsoft.Insights/components',variables('insights')),'2020-02-02').ConnectionString]"
+            },
+            {
+              "name": "APPLICATIONINSIGHTS_AUTHENTICATION_STRING",
+              "value": "Authorization=AAD"
+            },
+            {
+              "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",
+              "value": "true"
+            }
+          ],
+          "appCommandLine": "gunicorn --config gunicorn.azure.conf.py app:app"
+        }
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "kind": "app,linux",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/serverfarms',variables('plan'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks',variables('vnet'))]",
+        "[resourceId('Microsoft.Insights/components',variables('insights'))]",
+        "[resourceId('Microsoft.KeyVault/vaults',variables('vault'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Web/sites",
+      "apiVersion": "2023-01-01",
+      "name": "[variables('worker')]",
+      "properties": {
+        "serverFarmId": "[resourceId('Microsoft.Web/serverfarms',variables('plan'))]",
+        "httpsOnly": true,
+        "clientAffinityEnabled": false,
+        "virtualNetworkSubnetId": "[resourceId('Microsoft.Network/virtualNetworks/subnets',variables('vnet'),'integration')]",
+        "vnetRouteAllEnabled": true,
+        "siteConfig": {
+          "alwaysOn": true,
+          "linuxFxVersion": "PYTHON|3.13",
+          "minTlsVersion": "1.2",
+          "ftpsState": "Disabled",
+          "remoteDebuggingEnabled": false,
+          "http20Enabled": true,
+          "ipSecurityRestrictions": [
+            {
+              "name": "EventGrid",
+              "ipAddress": "AzureEventGrid",
+              "tag": "ServiceTag",
+              "action": "Allow",
+              "priority": 100
+            }
+          ],
+          "ipSecurityRestrictionsDefaultAction": "Deny",
+          "scmIpSecurityRestrictionsDefaultAction": "Deny",
+          "scmIpSecurityRestrictions": "[parameters('operatorCidrs')]",
+          "appSettings": [
+            {
+              "name": "EMERALD_BACKEND_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_SERVING_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_WORKERS_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_SUPPORT_ENABLED",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_RELEASE_ACCESS_READY",
+              "value": "false"
+            },
+            {
+              "name": "EMERALD_REGION",
+              "value": "[parameters('region')]"
+            },
+            {
+              "name": "EMERALD_SQL_SERVER",
+              "value": "[parameters('sqlListener')]"
+            },
+            {
+              "name": "EMERALD_SQL_DATABASE",
+              "value": "emerald"
+            },
+            {
+              "name": "EMERALD_BLOB_ENDPOINT",
+              "value": "[concat('https://',variables('storage'),'.blob.core.windows.net')]"
+            },
+            {
+              "name": "EMERALD_QUEUE_ENDPOINT",
+              "value": "[concat('https://',variables('storage'),'.queue.core.windows.net')]"
+            },
+            {
+              "name": "EMERALD_QUARANTINE",
+              "value": "quarantine"
+            },
+            {
+              "name": "EMERALD_RELEASED_CONTAINER",
+              "value": "released"
+            },
+            {
+              "name": "EMERALD_QUEUE",
+              "value": "resumes"
+            },
+            {
+              "name": "EMERALD_READ_ENDPOINT",
+              "value": "[concat('https://',variables('read'),'.cognitiveservices.azure.com')]"
+            },
+            {
+              "name": "EMERALD_SCAN_TOPIC",
+              "value": "[resourceId('Microsoft.EventGrid/topics',variables('topic'))]"
+            },
+            {
+              "name": "EMERALD_SECRET",
+              "value": "[concat('@Microsoft.KeyVault(SecretUri=https://',variables('vault'),'.vault.azure.net/secrets/session-signing/)')]"
+            },
+            {
+              "name": "APPLICATIONINSIGHTS_CONNECTION_STRING",
+              "value": "[reference(resourceId('Microsoft.Insights/components',variables('insights')),'2020-02-02').ConnectionString]"
+            },
+            {
+              "name": "APPLICATIONINSIGHTS_AUTHENTICATION_STRING",
+              "value": "Authorization=AAD"
+            },
+            {
+              "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",
+              "value": "true"
+            },
+            {
+              "name": "FUNCTIONS_WORKER_RUNTIME",
+              "value": "python"
+            },
+            {
+              "name": "FUNCTIONS_EXTENSION_VERSION",
+              "value": "~4"
+            },
+            {
+              "name": "AzureWebJobsStorage__accountName",
+              "value": "[variables('storage')]"
+            },
+            {
+              "name": "AzureWebJobsStorage__credential",
+              "value": "managedidentity"
+            },
+            {
+              "name": "ProcessingQueue__queueServiceUri",
+              "value": "[concat('https://',variables('storage'),'.queue.core.windows.net')]"
+            },
+            {
+              "name": "ProcessingQueue__credential",
+              "value": "managedidentity"
+            },
+            {
+              "name": "AzureWebJobs.resume_worker.Disabled",
+              "value": "true"
+            },
+            {
+              "name": "AzureWebJobs.poison_alert.Disabled",
+              "value": "true"
+            },
+            {
+              "name": "PYTHON_ENABLE_WORKER_EXTENSIONS",
+              "value": "0"
+            }
+          ]
+        }
+      },
+      "location": "[parameters('region')]",
+      "tags": "[variables('tags')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "kind": "functionapp,linux",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/serverfarms',variables('plan'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks',variables('vnet'))]",
+        "[resourceId('Microsoft.Insights/components',variables('insights'))]",
+        "[resourceId('Microsoft.KeyVault/vaults',variables('vault'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Insights/diagnosticSettings",
+      "apiVersion": "2021-05-01-preview",
+      "name": "emerald-web-console",
+      "properties": {
+        "workspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces',variables('logs'))]",
+        "logs": [
+          {
+            "category": "AppServiceConsoleLogs",
+            "enabled": true
+          }
+        ]
+      },
+      "scope": "[resourceId('Microsoft.Web/sites',variables('web'))]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('web'))]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces',variables('logs'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Sql/servers/connectionPolicies",
+      "apiVersion": "2023-08-01",
+      "name": "[concat(variables('sql'),'/default')]",
+      "properties": {
+        "connectionType": "Proxy"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Sql/servers',variables('sql'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/locks",
+      "apiVersion": "2016-09-01",
+      "name": "emerald-sql-protection",
+      "properties": {
+        "level": "CanNotDelete",
+        "notes": "Remove only during authorized project teardown"
+      },
+      "scope": "[resourceId('Microsoft.Sql/servers/databases',variables('sql'),'emerald')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Sql/servers/databases',variables('sql'),'emerald')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'webstorageblobContributor')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','ba92f5b4-2d11-453d-a403-e96b0029c9fe')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('web')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers',variables('storage'),'default','quarantine')]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('web'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers',variables('storage'),'default','quarantine')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'workerstorageblobOwner')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','b7e6dc6d-f1e8-4753-8033-0f276bb0955b')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('worker')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('worker'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'workerstoragequeueContributor')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','974c5e8b-45b9-4653-ba55-5f855dd0fb88')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('worker')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('worker'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'workerstoragetableContributor')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('worker')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('worker'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'workerreadreadUser')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','a97b65f3-24c7-4388-baec-2e87135dc908')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('worker')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.CognitiveServices/accounts',variables('read'))]",
+      "condition": "[parameters('readAvailabilityVerified')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('worker'))]",
+        "[resourceId('Microsoft.CognitiveServices/accounts',variables('read'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'webvaultvaultReader')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','4633458b-17de-408a-b874-0445c86b69e6')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('web')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.KeyVault/vaults',variables('vault'))]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('web'))]",
+        "[resourceId('Microsoft.KeyVault/vaults',variables('vault'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'workervaultvaultReader')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','4633458b-17de-408a-b874-0445c86b69e6')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('worker')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.KeyVault/vaults',variables('vault'))]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('worker'))]",
+        "[resourceId('Microsoft.KeyVault/vaults',variables('vault'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'webinsightsmetricsPublisher')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','3913510d-42f4-4e42-8a64-420c390055eb')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('web')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.Insights/components',variables('insights'))]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('web'))]",
+        "[resourceId('Microsoft.Insights/components',variables('insights'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id,'workerinsightsmetricsPublisher')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','3913510d-42f4-4e42-8a64-420c390055eb')]",
+        "principalId": "[reference(resourceId('Microsoft.Web/sites',variables('worker')),'2023-01-01','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[resourceId('Microsoft.Insights/components',variables('insights'))]",
+      "condition": true,
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites',variables('worker'))]",
+        "[resourceId('Microsoft.Insights/components',variables('insights'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Security/defenderForStorageSettings",
+      "apiVersion": "2025-06-01",
+      "name": "current",
+      "properties": {
+        "isEnabled": true,
+        "overrideSubscriptionLevelSettings": true,
+        "malwareScanning": {
+          "onUpload": {
+            "isEnabled": true,
+            "capGBPerMonth": 5
+          },
+          "scanResultsEventGridTopicResourceId": "[resourceId('Microsoft.EventGrid/topics',variables('topic'))]"
+        },
+        "sensitiveDataDiscovery": {
+          "isEnabled": false
+        }
+      },
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts',variables('storage'))]",
+        "[resourceId('Microsoft.EventGrid/topics',variables('topic'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "web": {
+      "type": "string",
+      "value": "[variables('web')]"
+    },
+    "worker": {
+      "type": "string",
+      "value": "[variables('worker')]"
+    },
+    "sql": {
+      "type": "string",
+      "value": "[variables('sql')]"
+    },
+    "vault": {
+      "type": "string",
+      "value": "[variables('vault')]"
+    },
+    "storage": {
+      "type": "string",
+      "value": "[variables('storage')]"
+    },
+    "topic": {
+      "type": "string",
+      "value": "[variables('topic')]"
+    }
+  }
+}

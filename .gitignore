@@ -231,3 +231,9 @@ resumes/
 private-resumes/
 *.pdf
 *.docx
+
+# Offline Azure packaging and private operator evidence
+.artifacts/
+*.approval.json
+*.evidence.json
+*.parameters.private.json

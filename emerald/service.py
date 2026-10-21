@@ -5,8 +5,11 @@ import json
 import re
 import secrets
 import uuid
+import time
+import logging
+from .telemetry import measurement
 from .documents import validate_document
-from .errors import Denied, Invalid, Unavailable
+from .errors import Denied, Invalid, Unavailable, LeaseLost
 from .security import SessionTokens, digest, owns, check_csrf, utcnow
 from .matching import match_jobs
 from .parsing import parse_profile
@@ -23,6 +26,12 @@ class Backend:
         import os
         if os.environ.get('EMERALD_SERVING_ENABLED')!='true' or not self.repo.serving(self.settings.region):
             raise Unavailable('Service is unavailable')
+    def require_worker(self):
+        import os
+        if os.environ.get('EMERALD_WORKERS_ENABLED')!='true' or not self.repo.serving(self.settings.region):
+            raise Unavailable('Worker is inactive')
+    def require_component(self,kind):
+        self.settings.validate(kind)
     def session(self,cookie):
         sid=self.tokens.read(cookie)
         row=self.repo.session(digest(sid))
@@ -36,9 +45,10 @@ class Backend:
     def upload(self,cookie,csrf,data,filename):
         self.require_serving()
         sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
+        self.require_component('resume')
         validate_document(data,filename)
         self.repo.reserve_quota('resumes',400)
-        self.repo.reserve_bytes('scanned-bytes',len(data),5*1024**3)
+        self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
         extension='.'+filename.rsplit('.',1)[-1].lower()
         uid=str(uuid.uuid4()); record=self.blobs.put(uid+extension,data)
         record.update(id=uid,session_hash=digest(sid),kind='resume',extension=extension)
@@ -62,6 +72,7 @@ class Backend:
         self.require_serving()
         sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
         if not re.fullmatch(r'[A-Za-z0-9_-]{16,100}',key or ''): raise Invalid('Invalid request reference.')
+        self.require_component('support')
         fields=validate_support(fields,files)
         fields['_request_hash']=hashlib.sha256(json.dumps({'fields':fields,'files':[{'hash':hashlib.sha256(data).hexdigest(),'extension':name.rsplit('.',1)[-1].lower()} for data,name in files]},sort_keys=True).encode()).hexdigest()
         existing=self.repo.existing_receipt(digest(sid),key,fields['_request_hash'])
@@ -71,7 +82,7 @@ class Backend:
         staged=[]
         try:
             for data,name in files:
-                self.repo.reserve_bytes('scanned-bytes',len(data),5*1024**3)
+                self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
                 uid=str(uuid.uuid4()); extension='.'+name.rsplit('.',1)[-1].lower()
                 record=self.blobs.put(uid+extension,data)
                 record.update(id=uid,session_hash=digest(sid),kind='support',extension=extension)
@@ -83,11 +94,16 @@ class Backend:
                 except Exception: pass
             raise
     def process(self,uid):
-        self.require_serving()
+        self.require_worker()
+        self.require_component('resume')
+        started=time.monotonic()
         row=self.repo.claim_processing(uid)
         if not row: return False
+        if row.get('queued_at'):
+            measurement('queue_delay_ms',max(0,int((utcnow()-row['queued_at']).total_seconds()*1000)))
         token=str(row['lease_token'])
         try:
+            if row.get('blob_uri'): self.blobs.require_local(row['blob_uri'],row['name'],'quarantine')
             data=self.blobs.read_clean(row['name'],row['etag'])
             if hashlib.sha256(data).hexdigest()!=row['sha256']: raise Denied('File changed')
             info=validate_document(data,'resume'+row['extension'])
@@ -103,51 +119,91 @@ class Backend:
             del text; del data
             matches=match_jobs(profile,jobs,self.policy)
             self.repo.complete(uid,token,profile,matches,no_jobs=not jobs)
-            self.blobs.delete(row['name'],row['etag'])
+            measurement('processing_completed',1)
+            measurement('processing_duration_ms',int((time.monotonic()-started)*1000))
+            try: self.blobs.delete(row['name'],row['etag'])
+            except Exception: measurement('cleanup_failed',1)  # completed record survives; cleanup retries
             return True
         except Exception:
+            measurement('processing_failed',1)
             self.repo.fail_processing(uid,token,str(uuid.uuid4()))
             raise
     def transfer(self,item):
-        self.require_serving()
+        self.require_worker()
+        self.repo.renew_outbox(str(item['id']),str(item['lease_token']))
         reference=str(item['aggregate_id']); body=json.loads(item['payload'])
         if item['kind']=='process': self.queue.send(reference)
         elif item['kind']=='support':
+            self.require_component('support')
             record=self.repo.support(reference)
             if not record: return
             if self.repo.pending_attachments(reference): raise AwaitingScan('Security checks pending')
             links=[]; staged=False
             for r in self.repo.released_attachments(reference):
+                self.repo.renew_outbox(str(item['id']),str(item['lease_token']))
+                self.blobs.require_local(r['BlobUri'],r['BlobName'],'released' if r['IsReleaseCopy'] else 'quarantine')
                 if r['IsReleaseCopy']:
                     links.append(self.blobs.publish(r['BlobName'],r['ETag']))  # SQL-confirmed clean copy; ABAC denies untagged copies
                 elif not r['ReleasedUri']:
-                    self.repo.reserve_bytes('scanned-bytes',r['ContentBytes'],5*1024**3)
+                    self.repo.reserve_bytes('scanned-bytes',r['ContentBytes'],5_000_000_000)
                     copy=self.blobs.release(r['BlobName'],r['ETag'])
                     copy.update(id=str(uuid.uuid4()),session_hash=r['SessionHash'],kind='support',extension=r['Extension'],container_role='released',released_copy=True)
-                    self.repo.add_release_copy(r,copy)
+                    self.repo.add_release_copy(r,copy,str(item['id']),str(item['lease_token']))
                     staged=True
             if staged: raise AwaitingScan('Released copies require their own clean scan result')
             if not record['BoardItemId']:
+                self.repo.renew_outbox(str(item['id']),str(item['lease_token']))
                 bid=self.boards.ensure_case(reference,record,links,allow_create=item['attempt']==1)
-                self.repo.set_board_id(reference,bid)
+                self.repo.set_board_id(reference,bid,str(item['id']),str(item['lease_token']))
         elif item['kind']=='delete-blob':
+            if not body.get('blob_uri'): raise Unavailable('Deletion provenance needs reconciliation')
+            self.blobs.require_local(body['blob_uri'],body['name'],body.get('container_role','quarantine'))
             if body.get('container_role')=='released': self.blobs.delete_released(body['name'],body['etag'])
             else: self.blobs.delete(body['name'],body['etag'])
         elif item['kind']=='delete-board': self.boards.delete_case(body['board_id'])
         else: raise Invalid('Unknown outbox operation')
     def pump(self):
-        self.require_serving()
+        self.require_worker()
+        self.repo.reconcile_scans()
         failures=0
-        for item in self.repo.claim_outbox():
+        for _ in range(10):
+            batch=self.repo.claim_outbox()
+            if not batch: break
+            item=batch[0]; oid=str(item['id']); token=str(item['lease_token'])
             try:
-                self.transfer(item); self.repo.ack_outbox(str(item['id']))
+                self.transfer(item); self.repo.ack_outbox(oid,token)
             except AwaitingScan:
-                self.repo.defer_outbox(str(item['id']))
+                self.repo.defer_outbox(oid,token)
+            except LeaseLost:
+                # A superseded worker must not acknowledge, reschedule or mutate a new lease.
+                measurement('outbox_lease_lost',1); failures+=1
             except Exception:
-                self.repo.retry_outbox(str(item['id'])); failures+=1
+                try: self.repo.retry_outbox(oid,token)
+                except LeaseLost: measurement('outbox_lease_lost',1)
+                failures+=1
         if failures: raise Unavailable('Outbox operations require retry or reconciliation')
+    def sync_support(self):
+        self.require_worker(); self.require_component('boards')
+        from .support_states import state_updates
+        failures=0
+        for case in self.repo.cases_to_sync():
+            rid=str(case['RequestId'])
+            try:
+                changes,last=self.boards.state_changes(case['BoardItemId'],case['BoardRevision'],rid)
+                for change in state_updates(changes,self.rules.get('boards_state_map',{})):
+                    self.repo.support_state(rid,**change)
+                self.repo.synced_revision(rid,last)
+            except Exception:
+                # One unmapped workflow must not block unrelated cases or discard its history.
+                failures+=1
+                try: self.repo.note_sync_attempt(rid)
+                except Exception: pass
+        if failures: raise Unavailable('Some support states require reconciliation')
+    def observe(self):
+        self.require_worker()
+        for name,value in self.repo.operational_counts().items(): measurement(name,int(value))
     def cleanup(self):
-        self.require_serving(); self.repo.prepare_cleanup(); self.pump()
+        self.require_worker(); self.repo.prepare_cleanup(); self.pump()
         # Recover failed staging/SQL writes without deleting accepted records. A
         # database failure aborts reconciliation; there is no deletion on lookup error.
         for record in self.blobs.orphan_candidates(utcnow()-timedelta(hours=24)):

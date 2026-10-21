@@ -1,0 +1,23 @@
+param([string]$SubscriptionId,[string]$ApprovalFile,[switch]$Execute)
+. "$PSScriptRoot/azure-common.ps1"
+$groups=@('rg-emerald-resume-job-matcher-global','rg-emerald-resume-job-matcher-canadacentral','rg-emerald-resume-job-matcher-canadaeast')
+if(-not $Execute) { Write-Output ('PREPARATION ONLY: authorized teardown would remove '+($groups -join ', ')); return }
+# Teardown must remain possible at/after the budget/day limit; use its own scoped approval.
+$approval=Get-Content -LiteralPath $ApprovalFile -Raw | ConvertFrom-Json
+if($approval.operation -ne 'teardown' -or $approval.approved -ne $true -or $approval.subscriptionId -ne $SubscriptionId -or $approval.evidenceExported -ne $true) { throw 'Explicit teardown approval and exported evidence required.' }
+Invoke-Azure @('account','set','--subscription',$SubscriptionId)
+foreach($group in $groups) {
+    $resources=& az resource list --resource-group $group --query '[].{id:id,tags:tags}' --output json
+    if($LASTEXITCODE -ne 0) { throw 'Resource inventory failed; no deletion attempted for this group.' }
+    foreach($item in ($resources | ConvertFrom-Json)) {
+        if($item.id -notin $approval.approvedResourceIds) { throw 'Unrecognized resource found; review scope before deletion.' }
+    }
+    $locks=& az lock list --resource-group $group --output json
+    if($LASTEXITCODE -ne 0) { throw 'Lock inventory failed.' }
+    foreach($lock in ($locks | ConvertFrom-Json)) {
+        if($lock.name -ne 'emerald-sql-protection') { throw 'Unapproved lock found; stop for review.' }
+        Invoke-Azure @('lock','delete','--ids',$lock.id,'--output','none')
+    }
+    Invoke-Azure @('group','delete','--name',$group,'--yes','--output','none')
+}
+Write-Output 'Verify group deletion and residual costs/retention. Boards cases, delegated Gmail/Trash, subscription budgets and Entra assignments require separately scoped cleanup; never delete the tenant or shared Boards organization.'

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "topicName": {
+      "type": "string"
+    },
+    "functionId": {
+      "type": "string"
+    },
+    "deadLetterStorageId": {
+      "type": "string"
+    },
+    "blobEndpoint": {
+      "type": "string"
+    }
+  },
+  "variables": {},
+  "resources": [
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(parameters('deadLetterStorageId'),parameters('topicName'),'deadletter')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions','ba92f5b4-2d11-453d-a403-e96b0029c9fe')]",
+        "principalId": "[reference(resourceId('Microsoft.EventGrid/topics',parameters('topicName')),'2022-06-15','Full').identity.principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "scope": "[parameters('deadLetterStorageId')]"
+    },
+    {
+      "type": "Microsoft.EventGrid/eventSubscriptions",
+      "apiVersion": "2022-06-15",
+      "name": "scan-results",
+      "properties": {
+        "destination": {
+          "endpointType": "AzureFunction",
+          "properties": {
+            "resourceId": "[parameters('functionId')]",
+            "maxEventsPerBatch": 1
+          }
+        },
+        "deadLetterWithResourceIdentity": {
+          "identity": {
+            "type": "SystemAssigned"
+          },
+          "deadLetterDestination": {
+            "endpointType": "StorageBlob",
+            "properties": {
+              "resourceId": "[parameters('deadLetterStorageId')]",
+              "blobContainerName": "scan-deadletters"
+            }
+          }
+        },
+        "filter": {
+          "includedEventTypes": [
+            "Microsoft.Security.MalwareScanningResult"
+          ],
+          "advancedFilters": [
+            {
+              "operatorType": "StringBeginsWith",
+              "key": "data.blobUri",
+              "values": [
+                "[concat(parameters('blobEndpoint'),'/quarantine/')]",
+                "[concat(parameters('blobEndpoint'),'/released/')]"
+              ]
+            }
+          ]
+        },
+        "retryPolicy": {
+          "maxDeliveryAttempts": 30,
+          "eventTimeToLiveInMinutes": 1440
+        }
+      },
+      "scope": "[resourceId('Microsoft.EventGrid/topics',parameters('topicName'))]",
+      "dependsOn": [
+        "[extensionResourceId(parameters('deadLetterStorageId'),'Microsoft.Authorization/roleAssignments',guid(parameters('deadLetterStorageId'),parameters('topicName'),'deadletter'))]"
+      ]
+    }
+  ],
+  "outputs": {}
+}

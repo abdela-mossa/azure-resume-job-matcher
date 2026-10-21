@@ -7,11 +7,11 @@ This is a repository reference, not evidence of deployed or tested Azure service
 
 Read the supplied `Emerald_Project_Proposal_Final.docx` (October 2026), including
 its body text, tables and delivery criteria, and both pages of
-`Emerald_Architecture_Final_Corrected.pdf` (diagram and architecture description).
+`Emerald_Professor_Submission_Final.pdf` and matching Final DOCX (diagram and architecture description).
 Source locations supplied by the user, outside this repository:
 
 - `D:/GBP/WIP/Resume Scanner/Proposal/Final/Emerald_Project_Proposal_Final.docx`
-- `D:/GBP/WIP/Resume Scanner/Prof Ali/Final/Emerald_Architecture_Final_Corrected.pdf`
+- `D:/GBP/WIP/Resume Scanner/Prof Ali/Final/Emerald_Professor_Submission_Final.pdf`
 
 These Final sources supersede v06, older proposals and conflicting UI/prototype
 notes. Their operational instructions describe future requirements, not permission
@@ -185,3 +185,21 @@ The existing local validation demo is the only runtime capability checked here:
 malware scanning, Boards/Gmail integration, Azure readiness or recovery is verified.
 No live Render/Azure account state was inspected. See the
 [implementation plan](Implementation_Plan.md) for staged acceptance evidence.
+
+## Approved offline corrections and amendments — 21 October 2026
+
+The source comparison is recorded in [Offline corrections](Offline_Corrections.md),
+including the authoritative Final submission DOCX/PDF paths and source hashes. The
+previous corrected-PDF filename is superseded. No source document was edited.
+
+Explicit user amendment: the two regional Functions integration identities may use
+the two remaining free Basic slots, subject to availability, preserving three staff
+Basic assignments. The source proposal's integration Stakeholder wording needs a
+later approved update. Narrow private-project deletion rights must be verified;
+Basic licensing alone is insufficient. No license or live access was changed.
+
+Explicit user policy: retain the original first-closure deadline after reopening.
+Use a new linked case for follow-up without automatic content/attachment copying.
+Cleanup starts on day 27, with retries before the 30-day maximum. See the current
+[deployment/retention/recovery preparation](Azure_Runbook.md). The earlier evidence
+boundary above is historical; no live Azure verification is claimed by offline tests.

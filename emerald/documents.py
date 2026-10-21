@@ -32,11 +32,14 @@ def validate_document(data, filename, *, resume=True):
                     raise Invalid("Unsafe document structure.")
                 if any('vba' in n.lower() or n.startswith(('word/embeddings/','word/activeX/')) for n in names): raise Invalid("Active document content is not supported.")
                 if not {'[Content_Types].xml','word/document.xml'}.issubset(names): raise Invalid("Invalid DOCX.")
+                characters=0
                 for n in names:
                     if n.endswith(('.xml','.rels')):
                         xml=z.read(n)
                         if b'<!DOCTYPE' in xml.upper() or b'<!ENTITY' in xml.upper(): raise Invalid("Unsafe XML.")
                         node=ET.fromstring(xml)
+                        if n.startswith('word/'):
+                            characters+=sum(len(e.text or '') for e in node.iter('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t'))
                         if n.endswith('.rels') and any(e.get('TargetMode')=='External' for e in node): raise Invalid("External document content is not supported.")
                 types=ET.fromstring(z.read('[Content_Types].xml'))
                 if types.tag!='{http://schemas.openxmlformats.org/package/2006/content-types}Types' or not any(e.get('PartName')=='/word/document.xml' and e.get('ContentType')=='application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml' for e in types): raise Invalid('Invalid DOCX content type.')
@@ -44,8 +47,8 @@ def validate_document(data, filename, *, resume=True):
                 ns='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
                 if node.tag!=ns+'document': raise Invalid('Invalid DOCX structure.')
                 text=''.join(e.text or '' for e in node.iter(ns+'t'))
-                if len(text)>15000: raise Invalid("DOCX resumes must have at most 15,000 text characters.")
-                return {"type":"docx","characters":len(text)}
+                if characters>15000: raise Invalid("DOCX resumes must have at most 15,000 text characters.")
+                return {"type":"docx","characters":characters}
         from PIL import Image
         with Image.open(BytesIO(data)) as image:
             if image.format not in {'PNG','JPEG'} or image.width*image.height>25_000_000 or image.n_frames!=1:

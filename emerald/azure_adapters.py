@@ -5,6 +5,7 @@ import json
 import struct
 from urllib.parse import urlsplit
 from .errors import Denied, Invalid, Unavailable
+from .scan import canonical_etag
 
 class ManagedSql:
     def __init__(self,settings,credential): self.settings=settings; self.credential=credential
@@ -20,11 +21,14 @@ class BlobAdapter:
         from azure.storage.blob import BlobServiceClient
         self.settings=settings
         self.client=BlobServiceClient(settings.blob_endpoint,credential=credential,retry_total=2,logging_enable=False)
+    def require_local(self,uri,name,role):
+        container=self.settings.released_container if role=='released' else self.settings.quarantine
+        expected=self.settings.blob_endpoint.rstrip('/')+'/'+container+'/'+name
+        if uri!=expected: raise Denied('Original-region storage requires operator reconciliation')
     def put(self,name,data):
         blob=self.client.get_blob_client(self.settings.quarantine,name)
-        blob.upload_blob(data,overwrite=False,logging_enable=False)
-        props=blob.get_blob_properties()
-        return {'name':name,'uri':blob.url,'etag':props.etag,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data)}
+        props=blob.upload_blob(data,overwrite=False,logging_enable=False)
+        return {'name':name,'uri':blob.url,'etag':canonical_etag(props['etag']),'sha256':hashlib.sha256(data).hexdigest(),'size':len(data)}
     def read_clean(self,name,etag):
         from azure.core import MatchConditions
         data=self.client.get_blob_client(self.settings.quarantine,name).download_blob(etag=etag,match_condition=MatchConditions.IfNotModified,max_concurrency=1).readall()
@@ -40,11 +44,13 @@ class BlobAdapter:
         data=self.read_clean(name,etag)
         blob=self.client.get_blob_client(self.settings.released_container,name)
         from azure.core.exceptions import ResourceExistsError
-        try: blob.upload_blob(data,overwrite=False)
+        try: result=blob.upload_blob(data,overwrite=False); copied_etag=canonical_etag(result['etag'])
         except ResourceExistsError:
-            existing=blob.download_blob(max_concurrency=1).readall()
+            from azure.core import MatchConditions
+            copied_etag=canonical_etag(blob.get_blob_properties().etag)
+            existing=blob.download_blob(etag=copied_etag,match_condition=MatchConditions.IfNotModified,max_concurrency=1).readall()
             if hashlib.sha256(existing).digest()!=hashlib.sha256(data).digest(): raise Denied('Released file identity conflict')
-        return {'uri':blob.url,'etag':blob.get_blob_properties().etag,'name':name,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data)}
+        return {'uri':blob.url,'etag':copied_etag,'name':name,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data)}
 
     def orphan_candidates(self,older_than,limit=500):
         import re
@@ -75,6 +81,8 @@ class QueueAdapter:
     def __init__(self,settings,credential):
         from azure.storage.queue import QueueClient
         self.client=QueueClient(settings.queue_endpoint,settings.queue,credential=credential,retry_total=2)
+    def get_properties(self):
+        return self.client.get_queue_properties()
     def send(self,reference):
         # Function host default queue encoding is none (host.json).
         self.client.send_message(json.dumps({'id':reference}))
@@ -82,7 +90,7 @@ class QueueAdapter:
 class ReadAdapter:
     def __init__(self,settings,credential):
         from azure.ai.documentintelligence import DocumentIntelligenceClient
-        self.client=DocumentIntelligenceClient(settings.read_endpoint,credential,retry_total=2,logging_enable=False)
+        self.client=DocumentIntelligenceClient(settings.read_endpoint,credential,retry_total=0,logging_enable=False)
     def extract(self,data):
         import io
         from .documents import bound_extracted_text
@@ -95,13 +103,18 @@ class EventGridAdapter:
     The host must validate its system key and restrict Event Grid delivery. Topic,
     event type and exact blob/ETag are additional checks, not substitutes for auth.
     """
-    def __init__(self,topic,repository): self.topic=topic; self.repository=repository
+    def __init__(self,topic,repository,settings=None): self.topic=topic; self.repository=repository; self.settings=settings
     def handle_authenticated_trigger(self,event):
         if event.topic!=self.topic or event.event_type!='Microsoft.Security.MalwareScanningResult': raise Denied('Unexpected scan origin')
         data=event.get_json()
         if not all(isinstance(data.get(k),str) and data[k] for k in ('blobUri','eTag','scanResultType')): raise Invalid('Invalid scan event')
-        if len(event.id)>200: raise Invalid('Invalid event identity')
-        return self.repository.scan_result(event.id,data['blobUri'],data['eTag'],data['scanResultType']=='No threats found')
+        if not isinstance(event.id,str) or not 1<=len(event.id)<=200: raise Invalid('Invalid event identity')
+        if self.settings:
+            import re
+            allowed=[self.settings.blob_endpoint.rstrip('/')+'/'+c+'/' for c in (self.settings.quarantine,self.settings.released_container) if c]
+            prefix=next((p for p in allowed if data['blobUri'].startswith(p)),None)
+            if not prefix or not re.fullmatch(r'[0-9a-f-]{36}\.(pdf|docx|png|jpg|jpeg)',data['blobUri'][len(prefix):]): raise Denied('Unexpected scanned file')
+        return self.repository.scan_result(event.id,data['blobUri'],canonical_etag(data['eTag']),data['scanResultType']=='No threats found')
 
 class BoardsAdapter:
     def __init__(self,settings,credential,transport=None):
@@ -138,3 +151,25 @@ class BoardsAdapter:
         return self._request('POST','wit/workitems/$'+quote(self.settings.boards_type,safe='')+'?api-version=7.1',json=patch)['id']
     def delete_case(self,bid):
         self._request('DELETE','wit/workitems/'+str(int(bid))+'?destroy=true&api-version=7.1')
+
+    def state_changes(self,bid,after_revision,reference):
+        bid=int(bid)
+        from urllib.parse import quote
+        fields='System.State,System.Rev,'+self.settings.boards_marker
+        current=self._request('GET','wit/workitems/'+str(bid)+'?fields='+quote(fields,safe=',.')+'&api-version=7.1')
+        if current['fields'].get(self.settings.boards_marker)!=reference: raise Denied('Case reference mismatch')
+        target=int(current['rev']); changes=[]
+        if target<=after_revision: return [],after_revision
+        skip=after_revision
+        for _ in range(10):
+            page=self._request('GET','wit/workitems/'+str(bid)+'/updates?$top=100&$skip='+str(skip)+'&api-version=7.1')['value']
+            if not page: break
+            for update in page:
+                rev=int(update['rev'])
+                if not after_revision<rev<=target: continue
+                changed=update.get('fields',{})
+                if 'System.State' in changed:
+                    changes.append({'revision':rev,'state':changed['System.State']['newValue'],'changed_at':changed['System.ChangedDate']['newValue']})
+            skip+=len(page)
+            if skip>=target: return changes,target
+        raise Unavailable('Case history requires operator reconciliation')

@@ -17,3 +17,11 @@ Reusable partials under templates/presentation receive server-owned data; browse
 Privacy wording describes the intended secure processing lifecycle. Before public release verify exact-file scanning, source deletion, raw-text disposal, 24-hour ownership/expiry, hourly cleanup, support closure/30-day deletion including Boards and delegated Gmail, broad Database Admin access, Helpdesk denials, telemetry exclusions, provider backups and restored expiry. The deployed service must prove these controls; preparation and tests are not production evidence.
 
 Fifty local automated tests pass. Browser rendering, Linux hosting, SQL execution, Azure scanning/extraction, Boards delivery, live retention and regional recovery remain unverified. No provisioning, deployment, commit or push was performed.
+
+## Offline correction status — 21 October 2026
+
+The approved appearance is preserved. Current backend corrections, source comparison,
+licensing/first-closure amendments and deployment preparation are recorded in
+[Offline_Corrections.md](Offline_Corrections.md). Eighty-one tests pass locally; SQL/Azure
+execution, authentication, effective deletion and recovery remain unverified.
+Provisioning, deployment, commit and push are paused for this milestone.

@@ -28,15 +28,29 @@ class Settings:
     @classmethod
     def load(cls):
         mapping={k:os.environ.get('EMERALD_'+k.upper(),'') for k in cls.__dataclass_fields__}
-        missing=[k for k,v in mapping.items() if not v and k not in {'client_id','policy_file'}]
-        if missing: raise Unavailable('Missing configuration: '+','.join(missing))
-        if mapping['release_access_ready']!='true': raise Unavailable('Released attachment access controls must be verified')
-        if mapping['region'] not in {'canadacentral','canadaeast'} or len(mapping['secret'])<32: raise Unavailable('Invalid region or secret')
-        if not mapping['sql_server'].endswith('.database.windows.net') or ';' in mapping['sql_database'] or ';' in mapping['sql_server']: raise Unavailable('Azure SQL listener required')
+        value=cls(**mapping)
+        value.validate('web')
+        return value
+    def validate(self,component):
+        required={'web':{'region','sql_server','sql_database','secret'},
+                  'queue':{'queue_endpoint','queue'},
+                  'scan':{'blob_endpoint','quarantine','scan_topic'},
+                  'resume':{'blob_endpoint','quarantine','scan_topic','queue_endpoint','queue','read_endpoint'},
+                  'support':{'blob_endpoint','quarantine','scan_topic','released_container','release_access_ready','boards_org','boards_project','boards_type','boards_marker'},
+                  'boards':{'boards_org','boards_project','boards_type','boards_marker'}}
+        if component not in required: raise Unavailable('Unknown component')
+        keys=required['web'] | required[component]
+        if any(not getattr(self,k) for k in keys): raise Unavailable('Component configuration is incomplete')
+        if self.region not in {'canadacentral','canadaeast'} or len(self.secret)<32: raise Unavailable('Invalid region or secret')
+        import re
+        if not re.fullmatch(r'[a-z0-9-]+\.database\.windows\.net',self.sql_server) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',self.sql_database): raise Unavailable('Azure SQL listener required')
+        if component=='support' and self.release_access_ready!='true': raise Unavailable('Released attachment access controls must be verified')
         for key,suffix in [('blob_endpoint','.blob.core.windows.net'),('queue_endpoint','.queue.core.windows.net'),('read_endpoint','.cognitiveservices.azure.com')]:
-            u=urlsplit(mapping[key])
-            if u.scheme!='https' or not u.hostname or not u.hostname.endswith(suffix) or u.query or u.username: raise Unavailable('Invalid Azure endpoint')
-        return cls(**mapping)
+            if key not in keys: continue
+            u=urlsplit(getattr(self,key))
+            if u.scheme!='https' or not u.hostname or not u.hostname.endswith(suffix) or u.query or u.username or u.port or u.path not in {'','/'}: raise Unavailable('Invalid Azure endpoint')
+        if component in {'boards','support'} and not re.fullmatch(r'Custom\.[A-Za-z0-9]+',self.boards_marker): raise Unavailable('Reviewed Boards reference field required')
+        return self
     def policy(self):
         if not self.policy_file:
             return Policy(), {'skill_terms':{},'experience_relevance_terms':{},'completed_qualification_codes':list(initial_education())}

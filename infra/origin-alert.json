@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "profileId": {
+      "type": "string"
+    },
+    "actionGroupId": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "activeOriginUrl": {
+      "type": "string"
+    }
+  },
+  "variables": {},
+  "resources": [
+    {
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "emerald-active-origin-health",
+      "properties": {
+        "enabled": "[parameters('enabled')]",
+        "severity": 1,
+        "evaluationFrequency": "PT1M",
+        "windowSize": "PT5M",
+        "scopes": [
+          "[parameters('profileId')]"
+        ],
+        "targetResourceType": "Microsoft.Cdn/profiles",
+        "targetResourceRegion": "global",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "ActiveOriginHealth",
+              "metricNamespace": "Microsoft.Cdn/profiles",
+              "metricName": "OriginHealthPercentage",
+              "timeAggregation": "Average",
+              "operator": "LessThan",
+              "threshold": 75,
+              "dimensions": [
+                {
+                  "name": "Origin",
+                  "operator": "Include",
+                  "values": [
+                    "[parameters('activeOriginUrl')]"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "[parameters('actionGroupId')]"
+          }
+        ]
+      },
+      "location": "global"
+    }
+  ],
+  "outputs": {}
+}
