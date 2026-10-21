@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='emerald.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='navigation.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='assistant.js') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -16,6 +17,7 @@
     {% block content %}{% endblock %}
   </main>
   {% include '_footer.html' %}
+  {% include '_assistant.html' %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

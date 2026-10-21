@@ -83,15 +83,15 @@ header .brand{flex:0 1 auto;min-width:0;white-space:normal}header .brand>span{mi
 
 /* Shared public-page hero: 32% text and 68% illustration, aligned at their shared edge. */
 main[data-page=home]{max-width:none;padding:0;margin:0 0 64px}
-.career-hero{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);align-items:stretch;width:100%;min-height:clamp(380px,52vh,450px);background:#edf4f0}
+.career-hero{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);align-items:stretch;width:100%;min-height:clamp(254px,35vh,300px);background:#edf4f0}
 .career-hero-media{position:relative;grid-column:2;grid-row:1;min-width:0;min-height:0;margin:0;overflow:hidden}
-.career-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 70%}
-.career-hero-panel{grid-column:1;grid-row:1;align-self:center;width:100%;margin:16px 0;padding:clamp(20px,2vw,28px);background:#fff;box-shadow:0 4px 20px #18382f0d}
-.career-hero-panel :is(h1,h2){font-size:clamp(1.75rem,2.4vw,2.25rem);margin:0 0 16px;line-height:1.18;text-wrap:initial}
-.career-hero-panel p{font-size:1rem;line-height:1.6;margin-bottom:18px}
+.career-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:right center}
+.career-hero-panel{grid-column:1;grid-row:1;align-self:center;width:100%;margin:8px 0;padding:clamp(12px,1.3vw,18px);background:#fff;box-shadow:0 4px 20px #18382f0d}
+.career-hero-panel :is(h1,h2){font-size:clamp(1.5rem,2vw,1.9rem);margin:0 0 10px;line-height:1.18;text-wrap:initial}
+.career-hero-panel p{font-size:1rem;line-height:1.5;margin-bottom:12px}
 .career-hero-panel .button{max-width:100%;text-align:center}
 .campus-image-caption{position:absolute;right:2px;bottom:2px;max-width:calc(100% - 4px);margin:0;padding:1px 3px;background:#fff;color:#18382f;border-radius:1px;font-size:6px;line-height:1.5}
-.home-upload-content{max-width:1140px;padding:36px 24px 0;margin:0 auto}
+.home-upload-content{max-width:1200px;padding:36px 24px 0;margin:0 auto}
 .home-upload-content .upload-card{width:100%;max-width:620px;margin:0 auto;scroll-margin-top:24px}
 #resume-upload:focus-visible{outline:3px solid #047857;outline-offset:5px}
 @media(max-width:1000px){
@@ -110,3 +110,23 @@ main[data-page=home]{max-width:none;padding:0;margin:0 0 64px}
 /* Public data presentation uses the approved Emerald card and spacing system. */
 .match-results{display:grid;gap:22px}.match-percentage{font-size:1.4rem;color:#065f46}.match-components dd{margin:6px 0 14px}.match-components meter{width:min(100%,240px);height:16px;vertical-align:middle}.aggregate-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.aggregate-metrics dd{margin:10px 0 0;font-size:1.5rem;font-weight:750}.table-card{max-width:100%;overflow-x:auto}table caption{text-align:left;padding:14px;font-weight:650}
 @media(max-width:650px){.aggregate-metrics{grid-template-columns:minmax(0,1fr)}}
+
+/* Wider data layouts; prose retains its readable line length. */
+main:not([data-page=home]){max-width:1200px;padding-inline:clamp(16px,2vw,24px)}
+/* Reserve space below page controls for the compact assistant launcher. */
+body{padding-bottom:76px}
+.assistant-launcher{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:30;box-shadow:0 3px 14px #18382f30;padding:10px 14px;min-height:44px}
+.assistant-panel{position:fixed;right:16px;bottom:76px;z-index:31;width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 100px);overflow:auto;background:#fff;border:1px solid #afcebe;border-radius:12px;padding:18px;box-shadow:0 8px 32px #18382f30}
+.assistant-panel[hidden],.assistant-launcher[hidden]{display:none}
+.assistant-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.assistant-heading h2{font-size:1.1rem;margin:0}
+.assistant-controls{display:flex;gap:4px}
+.assistant-controls button{padding:6px 10px;min-height:44px;min-width:44px}
+.assistant-panel textarea{min-height:90px;max-height:180px;margin-bottom:12px}
+.assistant-panel textarea:focus-visible{outline:3px solid #047857;outline-offset:3px}
+.assistant-panel button:disabled{cursor:not-allowed;background:#e5ece8;border-color:#afc2b7;color:#425c50}
+
+@media(min-width:651px) and (max-width:1000px){
+  .career-hero-image{height:clamp(170px,26vw,260px);aspect-ratio:auto;object-fit:contain}
+  .career-hero-panel{padding:14px 24px}
+}
