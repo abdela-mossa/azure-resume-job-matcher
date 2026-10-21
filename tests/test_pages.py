@@ -40,6 +40,9 @@ class PageTests(unittest.TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"Emerald", response.data)
+                self.assertIn(b'class="brand-wordmark">EMERALD</span>', response.data)
+                self.assertIn('aria-label="Emerald Resume Scanner &amp; Job Matcher — Home"', response.get_data(as_text=True))
+                self.assertIn(b'<title>Emerald Resume Scanner &amp; Job Matcher', response.data)
                 self.assertEqual(response.data.count(b'class="career-hero"'), 1)
                 self.assertIn(b'href="/#resume-upload"', response.data)
                 self.assertIn(b'aria-current="page"', response.data)
@@ -59,6 +62,7 @@ class PageTests(unittest.TestCase):
         with self.client.get("/static/style.css") as response:
             self.assertIn("text/css", response.content_type)
         self.assertNotIn(b"No account needed for job seekers", self.client.get("/").data)
+        self.assertIn(b'Emerald Resume Scanner &amp; Job Matcher helps', self.client.get('/about').data)
         home = self.client.get("/").get_data(as_text=True)
         self.assertIn("Job matching is currently unavailable", home)
         self.assertIn("five PDF pages", home)
