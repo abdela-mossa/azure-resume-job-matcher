@@ -60,9 +60,10 @@ class PageTests(unittest.TestCase):
             self.assertIn("text/css", response.content_type)
         self.assertNotIn(b"No account needed for job seekers", self.client.get("/").data)
         home = self.client.get("/").get_data(as_text=True)
-        self.assertIn("Validation-only demo", home)
-        self.assertIn("not a personal resume", home)
-        self.assertIn("demo-guidance", home)
+        self.assertIn("Job matching is currently unavailable", home)
+        self.assertIn("five PDF pages", home)
+        self.assertIn("15,000 DOCX text characters", home)
+        self.assertIn("file-requirements", home)
 
     def test_unfinished_features_cannot_submit_or_open_admin(self):
         contact = self.client.get("/contact").get_data(as_text=True)
@@ -70,10 +71,10 @@ class PageTests(unittest.TestCase):
         self.assertNotIn("<form", contact)
         self.assertNotIn("<script>", contact)
         self.assertIn('src="/static/navigation.js" defer', contact)
-        self.assertIn("Sending unavailable", contact)
-        self.assertEqual(self.client.post("/contact", data={"message": "test"}).status_code, 405)
+        self.assertIn("Contact submission is currently unavailable", contact)
+        self.assertEqual(self.client.post("/contact", data={"message": "test"}).status_code, 503)
         self.assertEqual(self.client.post("/admin/sign-in").status_code, 404)
-        for url in ("/admin/sign-in", "/dashboard", "/admin", "/results", "/processing", "/design-preview/index.html"):
+        for url in ("/admin/sign-in", "/dashboard", "/admin", "/design-preview/index.html"):
             self.assertEqual(self.client.get(url).status_code, 404)
         self.assertIn("(optional)", contact)
         self.assertIn('id="contact-category"', contact)
@@ -82,13 +83,13 @@ class PageTests(unittest.TestCase):
         self.assertIn('maxlength="2000"', contact)
         self.assertIn('aria-describedby="contact-message-limit contact-message-count"', contact)
         self.assertIn('0 of 2,000 characters used', contact)
-        self.assertIn('accept=".pdf,.docx,.png,.jpg,.jpeg"', contact)
+        self.assertIn('accept=".pdf,.png,.jpg,.jpeg" multiple', contact)
         for category in ("General enquiry", "Resume upload issue", "Job matches or results", "Website or technical issue", "Privacy or data concern", "Feedback or suggestion", "Other"):
             self.assertIn(category, contact)
-        self.assertEqual(self.client.post("/contact", data={"attachment": (BytesIO(b"synthetic"), "test.pdf")}).status_code, 405)
+        self.assertEqual(self.client.post("/contact", data={"attachment": (BytesIO(b"synthetic"), "test.pdf")}).status_code, 503)
         privacy = self.client.get("/privacy").get_data(as_text=True)
         self.assertIn("including temporary profiles and results", privacy)
-        self.assertIn("Canada Central and Canada East", privacy)
+        self.assertIn("hourly cleanup", privacy)
         self.assertNotIn("They cannot view resumes or individual profiles", privacy)
 
     def test_upload_stream_closed_for_success_and_rejections(self):

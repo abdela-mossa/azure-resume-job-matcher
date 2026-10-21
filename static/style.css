@@ -106,3 +106,7 @@ main[data-page=home]{max-width:none;padding:0;margin:0 0 64px}
   .career-hero-panel{padding:20px 16px}
   .home-upload-content{padding:24px 16px 0}
 }
+
+/* Public data presentation uses the approved Emerald card and spacing system. */
+.match-results{display:grid;gap:22px}.match-percentage{font-size:1.4rem;color:#065f46}.match-components dd{margin:6px 0 14px}.match-components meter{width:min(100%,240px);height:16px;vertical-align:middle}.aggregate-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.aggregate-metrics dd{margin:10px 0 0;font-size:1.5rem;font-weight:750}.table-card{max-width:100%;overflow-x:auto}table caption{text-align:left;padding:14px;font-weight:650}
+@media(max-width:650px){.aggregate-metrics{grid-template-columns:minmax(0,1fr)}}

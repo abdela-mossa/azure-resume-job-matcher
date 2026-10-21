@@ -1,25 +1,10 @@
-{% extends 'base.html' %}
-{% block content %}
-<article class="narrow">
-  <p class="eyebrow">Privacy · Current demo and planned application</p>
-  <h1>How your test file is handled.</h1>
-  <div class="notice" role="status">Today, uploads are read only for basic file validation and discarded afterward. No extraction, candidate profiles, matching results, or analytics are created. Contact submission is disabled.</div>
-  <section class="notice">
-    <h2>Temporary demonstration</h2>
-    <p>Use synthetic files only, not personal resumes. The temporary Render configuration selects Ohio, USA. This is separate from the planned Azure application in Canada Central and Canada East. When hosted on Render, uploaded test files pass through Render for validation; larger files may use temporary operating-system storage until request cleanup.</p>
-    <p>The application does not deliberately log file contents. Hosting infrastructure may record request metadata, such as IP addresses and request times, under its own policies. Application cleanup does not guarantee erasure from hosting-provider systems or backups. Basic file validation is not malware scanning.</p>
-  </section>
-  <h2>Planned application privacy</h2>
-  <p>The following controls are planned and are not implemented in this demo.</p>
-  <ul class="privacy-list">
-    <li><strong>Source files:</strong> resumes will remain blocked until a clean scan permits processing. Source resumes will be deleted after successful extraction and profile storage, and raw text discarded after parsing. Failed processing will require cleanup and retried deletion.</li>
-    <li><strong>Temporary records:</strong> anonymous sessions, profiles, and results will become inaccessible after 24 hours. Hourly cleanup will delete expired data and retry failures.</li>
-    <li><strong>Staff access:</strong> there will be no staff sign-in or administrator dashboard on this website. Database Admins will administer both regional SQL servers and have access to all database data, including temporary profiles and results, for administration. Helpdesk staff will have no access to SQL data, resumes, or quarantine files; only released support attachments will be available to them.</li>
-    <li><strong>Support:</strong> requests will be recorded and transferred to a private staff support workspace. Attachments will remain blocked until a clean scan permits release. Closed support records, attachments, and emails will be deleted within 30 days, including permanent case deletion and email Trash.</li>
-    <li><strong>Backups:</strong> deleting live data will not immediately erase retained backups or soft-deleted copies. Copies may remain recoverable for a limited retention period. Restored data must enforce original expiry times.</li>
-    <li><strong>Logs and analytics:</strong> operational logs and aggregate analytics must exclude resume content, profiles, personal details, session cookies, passwords, and secrets. These exclusions still need implementation and testing.</li>
-    <li><strong>Job seekers:</strong> no account will be required. Future results will belong to a secure anonymous session. Job posting data will persist independently of temporary resume data.</li>
-  </ul>
-  <a class="button secondary" href="{{ url_for('index') }}">Back to upload</a>
-</article>
+{% extends 'base.html' %}{% block content %}
+<article class="narrow"><p class="eyebrow">Privacy</p><h1>Your information and your choices</h1>
+<section><h2>File and security checks</h2><p>Resume uploads are limited to PDF or DOCX files, up to 5 MB, with up to five PDF pages or 15,000 DOCX text characters. Accepted files are placed in private storage for security checks before processing. A clean scan reduces risk but does not guarantee that a file is harmless.</p><p>When submission is unavailable, no successful receipt or processing confirmation is issued. Larger uploads may use operating-system temporary storage until request cleanup.</p></section>
+<section><h2>Resume processing and results</h2><p>When matching is available, source resumes must pass security checks before processing. Source files are deleted after extraction and profile storage; raw extracted text is discarded after parsing. Anonymous sessions, profiles and results become inaccessible after 24 hours, with hourly cleanup and retries for failed deletion.</p></section>
+<section><h2>Support requests</h2><p>Contact requests contain your email, category, subject and message, with optional name, error reference and attachments. Requests are recorded before receipt is confirmed. Only attachments released after a clean security result may be shared with support staff. Closed records, attachments and emails are deleted within 30 days, including permanent case deletion and email Trash.</p></section>
+<section><h2>Staff access</h2><p>There is no website administrator dashboard. Staff use separate authorised tools. Database Admins administer both regional SQL servers and have access to all database data, including temporary profiles and results, for administration. Helpdesk staff have no access to SQL data, resumes or quarantine files; they can access only released support attachments.</p></section>
+<section><h2>Backups and service records</h2><p>Live deletion does not immediately erase retained backups or soft-deleted copies. Copies may remain recoverable for their configured retention period. Restored records must keep original expiry times. Operational logs and aggregate analytics must exclude resume content, profiles, personal details, session cookies, passwords and secrets.</p><p>Hosting providers may record request metadata such as IP addresses and request times under their own policies. Application cleanup does not guarantee deletion from provider records.</p></section>
+<section><h2>Before you share</h2><p>Include only information needed for your request and that you are authorised to share. Do not include sensitive personal information in support attachments. Use <a href="{{ url_for('contact') }}">Contact Us</a> for privacy or data concerns when submission is available.</p></section>
+<a class="button secondary" href="{{ url_for('index') }}#resume-upload">Back to upload</a></article>
 {% endblock %}

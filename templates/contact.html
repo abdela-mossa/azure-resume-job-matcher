@@ -4,26 +4,30 @@
   <div class="page-intro">
     <p class="eyebrow">Contact Us</p>
     <h1>Share a question or feedback.</h1>
-    <p class="lead">Contact submission is not available in this temporary demo. Please do not enter personal information.</p>
+    <p class="lead">Have a question or feedback? Choose a category and describe what you need help with.</p>
   </div>
   <section class="card contact-card" aria-labelledby="contact-title">
     <h2 id="contact-title">Your message</h2>
-    <p class="availability-note" id="contact-availability">This form is disabled. Nothing can be submitted, sent, or saved.</p>
-    <p class="muted" id="contact-guidance">The planned support form will ask for email, category, subject, and message. Name and error reference will be optional. Attachments are unavailable in this demo.</p>
-    <fieldset disabled aria-describedby="contact-guidance contact-availability">
-      <legend class="fine">Contact form — unavailable</legend>
+    {% if receipt|default(none) and receipt.confirmed and receipt.reference %}<div class="notice success" role="status"><h3>Your request has been received</h3><p>Reference: <strong>{{ receipt.reference }}</strong>. Keep this reference if you contact us again.</p></div>{% endif %}
+    {% if contact_error|default(none) %}<div class="notice error" role="alert">{{ contact_error }}</div>{% endif %}
+    {% if not service_available %}<p class="availability-note" id="contact-availability">Contact submission is currently unavailable. Please try again later.</p>{% endif %}
+    <p class="muted" id="contact-guidance">Email, category, subject and message are required. Name, error reference and attachments are optional.</p>
+    {% if service_available %}<form method="post" action="{{ url_for('contact') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">{% endif %}
+    <fieldset {% if not service_available %}disabled{% endif %} aria-describedby="contact-guidance{% if not service_available %} contact-availability{% endif %}">
+      <legend class="fine">Contact request</legend>
       <div class="form-grid">
-        <label for="contact-name">Name <span class="required-note">(optional)</span><input id="contact-name" type="text" maxlength="120" autocomplete="off"></label>
-        <label for="contact-email">Email <span class="required-note">(required)</span><input id="contact-email" type="email" required maxlength="254" autocomplete="off"></label>
-        <label for="contact-category">Category <span class="required-note">(required)</span><select id="contact-category" required><option value="">Choose a category</option><option value="general">General enquiry</option><option value="upload">Resume upload issue</option><option value="results">Job matches or results</option><option value="technical">Website or technical issue</option><option value="privacy">Privacy or data concern</option><option value="feedback">Feedback or suggestion</option><option value="other">Other</option></select></label>
-        <label for="contact-reference">Error reference <span class="required-note">(optional)</span><input id="contact-reference" type="text" maxlength="120" autocomplete="off"></label>
-        <label class="full" for="contact-subject">Subject <span class="required-note">(required)</span><input id="contact-subject" type="text" required maxlength="160"></label>
-        <label class="full" for="contact-message">Message <span class="required-note">(required)</span><span class="fine" id="contact-message-limit">Maximum 2,000 characters.</span><textarea id="contact-message" required maxlength="2000" rows="6" aria-describedby="contact-message-limit contact-message-count"></textarea><span class="fine" id="contact-message-count" role="status" aria-live="polite" aria-atomic="true">0 of 2,000 characters used</span></label>
-        <label class="full" for="contact-attachment">Attachment <span class="required-note">(optional)</span><input id="contact-attachment" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" aria-describedby="contact-attachment-help"><span class="fine" id="contact-attachment-help">Proposed limit: one PDF, DOCX, PNG or JPEG file, up to 5 MB. File selection and submission are disabled. No attachments are accepted or stored; malware scanning is not connected.</span></label>
+        <label for="contact-name">Name <span class="required-note">(optional)</span><input id="contact-name" name="name" type="text" maxlength="120" autocomplete="off"></label>
+        <label for="contact-email">Email <span class="required-note">(required)</span><input id="contact-email" name="email" type="email" required maxlength="254" autocomplete="off"></label>
+        <label for="contact-category">Category <span class="required-note">(required)</span><select id="contact-category" name="category" required><option value="">Choose a category</option><option value="general">General enquiry</option><option value="upload">Resume upload issue</option><option value="results">Job matches or results</option><option value="technical">Website or technical issue</option><option value="privacy">Privacy or data concern</option><option value="feedback">Feedback or suggestion</option><option value="other">Other</option></select></label>
+        <label for="contact-reference">Error reference <span class="required-note">(optional)</span><input id="contact-reference" name="error_reference" type="text" maxlength="120" autocomplete="off"></label>
+        <label class="full" for="contact-subject">Subject <span class="required-note">(required)</span><input id="contact-subject" name="subject" type="text" required maxlength="160"></label>
+        <label class="full" for="contact-message">Message <span class="required-note">(required)</span><span class="fine" id="contact-message-limit">Maximum 2,000 characters.</span><textarea id="contact-message" name="message" required maxlength="2000" rows="6" aria-describedby="contact-message-limit contact-message-count"></textarea><span class="fine" id="contact-message-count" role="status" aria-live="polite" aria-atomic="true">0 of 2,000 characters used</span></label>
+        <label class="full" for="contact-attachment">Attachments <span class="required-note">(optional)</span><input id="contact-attachment" name="attachments" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple aria-describedby="contact-attachment-help"><span class="fine" id="contact-attachment-help">Up to two optional PDF, PNG or JPEG files, maximum 5 MB per file. Do not attach resumes or sensitive personal information.</span></label>
       </div>
-      <button type="button" disabled>Sending unavailable</button>
+      <button type="submit" {% if not service_available %}disabled{% endif %}>Send request</button>
     </fieldset>
-    <p class="fine">In the planned application, requests will be recorded before receipt is confirmed and passed to a private staff support workspace. Staff will reply through a dedicated support mailbox. None of these connections is available yet. Do not include resumes or sensitive personal information.</p>
+    {% if service_available %}</form>{% endif %}
+    <p class="fine">A receipt confirms that your request has been recorded; it does not mean the issue has been resolved. You will only see a receipt after a request is accepted. Read our <a href="{{ url_for('privacy') }}">Privacy information</a>.</p>
   </section>
 </section>
 {% endblock %}

@@ -1,0 +1,156 @@
+"""Application orchestration; only real Azure-backed repositories/adapters in runtime."""
+from datetime import timedelta
+import hashlib
+import json
+import re
+import secrets
+import uuid
+from .documents import validate_document
+from .errors import Denied, Invalid, Unavailable
+from .security import SessionTokens, digest, owns, check_csrf, utcnow
+from .matching import match_jobs
+from .parsing import parse_profile
+from .support import validate_support
+
+class AwaitingScan(Unavailable): pass
+
+class Backend:
+    def __init__(self,settings,repo,blobs,queue,read,boards,policy,rules):
+        self.settings=settings; self.repo=repo; self.blobs=blobs; self.queue=queue
+        self.read=read; self.boards=boards; self.policy=policy; self.rules=rules
+        self.tokens=SessionTokens(settings.secret)
+    def require_serving(self):
+        import os
+        if os.environ.get('EMERALD_SERVING_ENABLED')!='true' or not self.repo.serving(self.settings.region):
+            raise Unavailable('Service is unavailable')
+    def session(self,cookie):
+        sid=self.tokens.read(cookie)
+        row=self.repo.session(digest(sid))
+        owns(row,sid)
+        return sid,row
+    def new_session(self):
+        self.require_serving()
+        sid,cookie=self.tokens.issue(); csrf=secrets.token_urlsafe(32)
+        self.repo.create_session(digest(sid),csrf)
+        return cookie,csrf
+    def upload(self,cookie,csrf,data,filename):
+        self.require_serving()
+        sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
+        validate_document(data,filename)
+        self.repo.reserve_quota('resumes',400)
+        self.repo.reserve_bytes('scanned-bytes',len(data),5*1024**3)
+        extension='.'+filename.rsplit('.',1)[-1].lower()
+        uid=str(uuid.uuid4()); record=self.blobs.put(uid+extension,data)
+        record.update(id=uid,session_hash=digest(sid),kind='resume',extension=extension)
+        try: self.repo.create_upload(record)
+        except Exception:
+            try: self.blobs.delete(record['name'],record['etag'])
+            except Exception: pass  # lifecycle cleanup independently removes orphaned quarantine files
+            raise
+        return uid
+    def status(self,cookie):
+        sid,_=self.session(cookie)
+        row=self.repo.latest(digest(sid))
+        if row: owns(row,sid)
+        return row
+    def results(self,cookie):
+        row=self.status(cookie)
+        if not row or row['state']!='completed': return row,[]
+        sid=self.tokens.read(cookie)
+        return row,self.repo.results(str(row['id']),digest(sid))
+    def contact(self,cookie,csrf,key,fields,files):
+        self.require_serving()
+        sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
+        if not re.fullmatch(r'[A-Za-z0-9_-]{16,100}',key or ''): raise Invalid('Invalid request reference.')
+        fields=validate_support(fields,files)
+        fields['_request_hash']=hashlib.sha256(json.dumps({'fields':fields,'files':[{'hash':hashlib.sha256(data).hexdigest(),'extension':name.rsplit('.',1)[-1].lower()} for data,name in files]},sort_keys=True).encode()).hexdigest()
+        existing=self.repo.existing_receipt(digest(sid),key,fields['_request_hash'])
+        if existing: return existing
+        for data,name in files: validate_document(data,name,resume=False)
+        self.repo.reserve_quota('support-requests',100)
+        staged=[]
+        try:
+            for data,name in files:
+                self.repo.reserve_bytes('scanned-bytes',len(data),5*1024**3)
+                uid=str(uuid.uuid4()); extension='.'+name.rsplit('.',1)[-1].lower()
+                record=self.blobs.put(uid+extension,data)
+                record.update(id=uid,session_hash=digest(sid),kind='support',extension=extension)
+                staged.append(record)
+            return self.repo.support_receipt(digest(sid),key,fields,staged)
+        except Exception:
+            for record in staged:
+                try: self.blobs.delete(record['name'],record['etag'])
+                except Exception: pass
+            raise
+    def process(self,uid):
+        self.require_serving()
+        row=self.repo.claim_processing(uid)
+        if not row: return False
+        token=str(row['lease_token'])
+        try:
+            data=self.blobs.read_clean(row['name'],row['etag'])
+            if hashlib.sha256(data).hexdigest()!=row['sha256']: raise Denied('File changed')
+            info=validate_document(data,'resume'+row['extension'])
+            self.repo.reserve_bytes('read-pages',info.get('pages',5),1000)
+            text=self.read.extract(data)
+            # Job-required terms are exact spellings, not semantic inferences.
+            jobs=self.repo.jobs()
+            rules=dict(self.rules)
+            rules['skill_terms']=dict(rules.get('skill_terms',{}))
+            for job in jobs:
+                for skill in job.get('required_skills') or []: rules['skill_terms'].setdefault(skill,[])
+            profile=parse_profile(text,self.policy,rules)
+            del text; del data
+            matches=match_jobs(profile,jobs,self.policy)
+            self.repo.complete(uid,token,profile,matches,no_jobs=not jobs)
+            self.blobs.delete(row['name'],row['etag'])
+            return True
+        except Exception:
+            self.repo.fail_processing(uid,token,str(uuid.uuid4()))
+            raise
+    def transfer(self,item):
+        self.require_serving()
+        reference=str(item['aggregate_id']); body=json.loads(item['payload'])
+        if item['kind']=='process': self.queue.send(reference)
+        elif item['kind']=='support':
+            record=self.repo.support(reference)
+            if not record: return
+            if self.repo.pending_attachments(reference): raise AwaitingScan('Security checks pending')
+            links=[]; staged=False
+            for r in self.repo.released_attachments(reference):
+                if r['IsReleaseCopy']:
+                    links.append(self.blobs.publish(r['BlobName'],r['ETag']))  # SQL-confirmed clean copy; ABAC denies untagged copies
+                elif not r['ReleasedUri']:
+                    self.repo.reserve_bytes('scanned-bytes',r['ContentBytes'],5*1024**3)
+                    copy=self.blobs.release(r['BlobName'],r['ETag'])
+                    copy.update(id=str(uuid.uuid4()),session_hash=r['SessionHash'],kind='support',extension=r['Extension'],container_role='released',released_copy=True)
+                    self.repo.add_release_copy(r,copy)
+                    staged=True
+            if staged: raise AwaitingScan('Released copies require their own clean scan result')
+            if not record['BoardItemId']:
+                bid=self.boards.ensure_case(reference,record,links,allow_create=item['attempt']==1)
+                self.repo.set_board_id(reference,bid)
+        elif item['kind']=='delete-blob':
+            if body.get('container_role')=='released': self.blobs.delete_released(body['name'],body['etag'])
+            else: self.blobs.delete(body['name'],body['etag'])
+        elif item['kind']=='delete-board': self.boards.delete_case(body['board_id'])
+        else: raise Invalid('Unknown outbox operation')
+    def pump(self):
+        self.require_serving()
+        failures=0
+        for item in self.repo.claim_outbox():
+            try:
+                self.transfer(item); self.repo.ack_outbox(str(item['id']))
+            except AwaitingScan:
+                self.repo.defer_outbox(str(item['id']))
+            except Exception:
+                self.repo.retry_outbox(str(item['id'])); failures+=1
+        if failures: raise Unavailable('Outbox operations require retry or reconciliation')
+    def cleanup(self):
+        self.require_serving(); self.repo.prepare_cleanup(); self.pump()
+        # Recover failed staging/SQL writes without deleting accepted records. A
+        # database failure aborts reconciliation; there is no deletion on lookup error.
+        for record in self.blobs.orphan_candidates(utcnow()-timedelta(hours=24)):
+            if not self.repo.has_blob(record['uri'],record['etag']):
+                if record['role']=='released': self.blobs.delete_released(record['name'],record['etag'])
+                else: self.blobs.delete(record['name'],record['etag'])

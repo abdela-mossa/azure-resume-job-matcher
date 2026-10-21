@@ -1,0 +1,14 @@
+{% set confirmed = analytics_confirmed|default(false) %}
+{% set current = state if confirmed else 'unavailable' %}
+<p>Overall service activity, without individual resumes or profiles.</p>
+{% if current in ['ready','zero'] %}
+{% if period_label|default(none) %}<p>{{ period_label }}</p>{% endif %}
+<dl class="aggregate-metrics">{% for metric in metrics|default([]) %}<div class="card"><dt>{{ metric.label }}</dt><dd>{% if metric.value is defined and metric.value is not none %}{{ metric.value }}{% else %}Unavailable{% endif %}</dd></div>{% else %}<div><dt>Activity</dt><dd>Unavailable</dd></div>{% endfor %}</dl>
+{% if current == 'zero' %}<p role="status">No activity was recorded for this period.</p>{% endif %}
+{% if daily|default([]) %}<div class="table-card"><table><caption>Daily processing totals</caption><thead><tr><th scope="col">Date</th><th scope="col">Completed</th><th scope="col">Failed</th></tr></thead><tbody>{% for row in daily %}<tr><th scope="row">{{ row.date }}</th><td>{{ row.completed }}</td><td>{{ row.failed }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% else %}<div class="notice" role="status">
+{% if current == 'empty' %}<h2>No activity records</h2><p>There are no observations for the selected period.</p>
+{% elif current == 'loading' %}<h2>Loading activity</h2><p>Please wait while activity information is retrieved.</p>
+{% elif current == 'failed' %}<h2>Activity could not be loaded</h2><p>Please try again later.</p>
+{% else %}<h2>Activity unavailable</h2><p>Activity information cannot be displayed right now. Please try again later.</p>{% endif %}
+</div>{% endif %}

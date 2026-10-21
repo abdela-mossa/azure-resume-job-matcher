@@ -111,13 +111,13 @@ The existing campus image, disclosure, responsive menu and banner proportions re
 The disabled Contact Us preview now proposes a required message of at most 2,000
 characters, a linked limit label and polite live character counter. Required category
 choices: General enquiry; Resume upload issue; Job matches or results; Website or
-technical issue; Privacy or data concern; Feedback or suggestion; Other. One optional
-attachment is shown for PDF, DOCX, PNG or JPEG, at most 5 MB (5,242,880 bytes).
+technical issue; Privacy or data concern; Feedback or suggestion; Other. Up to two optional
+PDF/PNG/JPEG attachments are shown, at most 5 MB (5,242,880 bytes) per file.
 
-These are proposed UI limits, not a change to the Final architecture. In particular,
-the Final proposal specifies up to two PDF/PNG/JPEG support attachments, 5 MB each;
-the proposed single-file DOCX-inclusive preview must be reconciled before enabling
-submission. The Final source and architecture reference remain unchanged.
+Attachment count/types now match the Final proposal: two PDF/PNG/JPEG files,
+5 MB each. The earlier single-file DOCX-inclusive layout is superseded. Categories
+and message length remain approved UI limits. The Final source and architecture
+reference remain unchanged.
 
 The entire fieldset stays disabled, no form submits, Contact POST remains 405,
 and no attachment is selected, accepted, stored or scanned. The counter script only
@@ -126,7 +126,26 @@ or successful malware scanning is claimed. Future submission must enforce messag
 category, file count, size, extension, signature and safe structure server-side,
 with consistent character-count semantics, independent of browser hints. The Final
 authenticated exact-file malware-scan gate must block all non-clean/pending/failed/
-timed-out/unscanned states before processing or attachment release. DOCX support
-requires appropriate structure/decompression checks; an accept attribute is not
+timed-out/unscanned states before processing or attachment release. Attachment signatures and content must be checked; an accept attribute is not
 validation. Retain the Final support receipt, transfer, permissions and retention
 requirements. Do not enable this preview merely because client limits are present.
+
+## Production UI milestone
+
+Public production templates replace the previous local-preview-only layouts.
+The uncommitted preview runner/fixtures were removed. `/processing`, `/results`
+and `/analytics` are now wired with unavailable defaults; no backend state or
+fictional data is inferred. Contact remains disabled and uploads remain file-format
+checks with cleanup, without redirecting to a fake processing flow. Public wording
+now addresses users; development/provider limitations live in documentation.
+
+See [production data contracts and privacy release gates](Production_UI.md).
+The original regression suite plus presentation/data-gate tests pass (20 methods).
+Scoring, extraction, SQL/session persistence, worker/polling, support submission,
+malware scanning, privacy enforcement, aggregate measurements and Azure verification
+remain outstanding. The approved appearance and Final architecture are preserved.
+No dependency installation, provisioning, deployment, commit or push is authorised.
+
+## Backend milestone update — 21 October 2026
+
+The earlier validation-only and dependency restrictions above are historical. The user approved offline Azure-targeted backend implementation and necessary dependencies. See [current implementation, policies and evidence](Backend_Implementation.md). Fifty tests pass locally; actual SQL/Azure behavior remains unverified. No spreadsheet dependency or seed records are introduced. The production appearance and architecture are preserved; provisioning/deployment/commit/push remain paused.

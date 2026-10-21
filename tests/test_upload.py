@@ -32,15 +32,14 @@ class UploadTests(unittest.TestCase):
     def test_page(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Find Matching Jobs", response.data)
+        self.assertIn(b"Find matching jobs", response.data)
 
     def test_valid_pdf_and_docx(self):
         for data, filename in ((b"%PDF-1.4\nexample\n%%EOF", "resume.PDF"), (docx_bytes(), "resume.docx")):
             with self.subTest(filename=filename):
                 response = self.upload(data, filename)
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(b"File validation passed. Resume extraction and job matching are not implemented yet. Your uploaded file has been discarded.", response.data)
-                self.assertIn(b"discarded", response.data)
+                self.assertEqual(response.status_code, 503)
+                self.assertIn(b"could not be completed", response.data)
 
     def test_rejections(self):
         cases = [(b"", "resume.pdf", b"empty"), (b"hello", "resume.txt", b"Only PDF"),
@@ -68,7 +67,7 @@ class UploadTests(unittest.TestCase):
     def test_size_boundary(self):
         data = b"%PDF-1.4\n" + b" " * (MAX_FILE_BYTES - 15) + b"\n%%EOF"
         self.assertEqual(len(data), MAX_FILE_BYTES)
-        self.assertEqual(self.upload(data, "resume.pdf").status_code, 200)
+        self.assertEqual(self.upload(data, "resume.pdf").status_code, 503)
         self.assertEqual(self.upload(data + b" ", "resume.pdf").status_code, 413)
         self.assertEqual(self.upload(data + b" " * 100000, "resume.pdf").status_code, 413)
 
@@ -106,8 +105,8 @@ class UploadTests(unittest.TestCase):
                             environment["wsgi.input_terminated"] = True
                         try:
                             response = self.client.open(environment)
-                            self.assertEqual(response.status_code, 200 if size <= MAX_FILE_BYTES else 413)
-                            self.assertIn(b"File validation passed" if size <= MAX_FILE_BYTES else b"The file is too large", response.data)
+                            self.assertEqual(response.status_code, 503 if size <= MAX_FILE_BYTES else 413)
+                            self.assertIn(b"could not be completed" if size <= MAX_FILE_BYTES else b"The file is too large", response.data)
                         finally:
                             environment["wsgi.input"].close()
                             builder.close()

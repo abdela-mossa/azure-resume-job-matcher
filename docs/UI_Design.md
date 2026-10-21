@@ -13,12 +13,14 @@ and Michael Zewde. Keep the faceted emerald gemstone, white backgrounds, dark em
 (`#047857`) actions/header, pale-green surfaces, readable dark text and visible
 keyboard focus. Do not imply an established recruitment business or endorsement.
 
-The full-width header places the brand left and navigation right with 40px desktop
-padding; it stacks at 1,000px with 20px padding, then uses 16px padding and an always
-visible two-column navigation at 540px. Keep current-page `aria-current`, 16px body
-text, restrained content widths, wrapping text and stacked mobile cards/forms.
-Home retains its reduced header-to-hero gap. Rendered browser/keyboard verification
-is still pending; inspected CSS and route tests do not establish visual correctness.
+The approved full-width header keeps the gemstone and full company name. Desktop
+links remain visible at the right. At 1,000px or below, a labelled Menu button and
+hamburger toggle a vertical panel with aria-expanded/aria-controls, visible focus
+and Escape-to-close. Hidden links are not focusable. A shared compact graduate
+banner appears below navigation on every public page; its CTA targets the homepage
+upload section. The 32/68 desktop split stacks image then text at narrow widths.
+Branding, image, disclosure and responsive appearance are the final visual baseline.
+Actual browser/zoom/keyboard verification remains pending.
 
 Final public navigation: Home via logo, How it works, About Us, Contact Us; footer
 Privacy and FAQ. **No website staff sign-in or administrator dashboard.** The obsolete
@@ -91,7 +93,8 @@ Privacy template now explains this planned access and the current discard-only d
 
 ## Verified current application
 
-All 13 existing local unittest methods passed on 20 October 2026 with ResourceWarning
+Twenty current local checks passed on
+20 October 2026 with ResourceWarning
 treated as an error. Tests cover routes/assets, disabled features, upload validation,
 size/multipart regressions and cleanup; no live cloud or browser test was performed.
 
@@ -102,17 +105,30 @@ size/multipart regressions and cleanup; no live cloud or browser test was perfor
 | `/contact` | Disabled Final-aligned field layout/copy, no sending handler; POST 405; no support integration |
 | `/privacy` | Current discard-only notice, two-region plan, broad Database Admin access and planned retention |
 | `/admin/sign-in` | Removed; GET and POST return 404 |
-| `/dashboard`, `/admin`, `/processing`, `/results` | Absent (404) |
+| `/dashboard`, `/admin`, `/admin/sign-in` | Absent (404) |
+| `/processing`, `/results`, `/analytics` | Public production presentation with unavailable defaults; confirmed backend data required for other states |
 | Uploads | Basic signatures/package/XML/size checks; bounded decompression; explicit stream closure, including exceptions |
 | Hosting | Render-specific YAML and Linux Gunicorn preparation; no live host verified here |
 
-Success copy: **"File validation passed. Resume extraction and job matching are not
-implemented yet. Your uploaded file has been discarded."** Larger multipart files
+Format-check copy: **"Your file passed the format check. Job matching is currently
+unavailable. Your file was not retained."** Larger multipart files
 may use OS temporary storage cleaned up with the request. Basic checks do not prove
 safe content or a genuine resume. Preserve the multipart buffer fix and tests.
 
 No extraction, profile storage, scoring, results, measured analytics, SQL, scan gate,
 Entra service integration, support transfer or Azure recovery is verified.
+
+## Production public presentation
+
+The current public templates and routes are documented in
+[Production UI](Production_UI.md). Processing/results/analytics use unavailable
+defaults until real backend status/data is supplied. Their reusable partials support
+loading, empty, failure, expiry and confirmed records without fixture data.
+The previous local-only launcher has been retired. The approved branding, menu,
+banner and responsive layout remain. Contact retains seven categories and a 2,000-
+character limit plus two optional PDF/PNG/JPEG attachments, 5 MB each, with submission
+disabled. All development/temporary-hosting notices are kept in project documentation.
+`/processing`, `/results` and `/analytics` serve user-facing unavailable states.
 
 ## Historical static preview
 
@@ -135,3 +151,7 @@ unavailable, not measured zeros. A persistent historical notice now labels the p
 - [Final architecture and source locations](Architecture_Final.md)
 - [Implementation plan and evidence](Implementation_Plan.md)
 - [Static preview viewing instructions](../design-preview/README.md)
+
+## Backend milestone update — 21 October 2026
+
+The earlier validation-only and dependency restrictions above are historical. The user approved offline Azure-targeted backend implementation and necessary dependencies. See [current implementation, policies and evidence](Backend_Implementation.md). Fifty tests pass locally; actual SQL/Azure behavior remains unverified. No spreadsheet dependency or seed records are introduced. The production appearance and architecture are preserved; provisioning/deployment/commit/push remain paused.
