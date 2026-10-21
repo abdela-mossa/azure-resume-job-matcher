@@ -3,7 +3,7 @@
 The shared public layout includes a compact local-only assistant disclosure. Its
 48px icon-only speech-bubble launcher is labelled "Open Emerald Assistant" for
 assistive technology. It
-states "Chat is not available yet." Send is disabled, Enter cannot submit, and
+states "This is an AI assistant, mistakes may occur." Send is disabled, Enter cannot submit, and
 there is no form, endpoint, transport, logging, reply generation or browser storage.
 Closing, minimising or leaving the page clears the text. Keyboard focus returns
 to the launcher when closed; Escape closes it. Without JavaScript the widget stays
@@ -17,8 +17,8 @@ The local avatar wears an Emerald suit with lapels and a white blouse. The botto
 composer starts at one line and measures wrapped input locally, growing to four
 lines before scrolling internally. It has no resize handle or visible email-style
 label; an accessible label remains. Its disabled circular upward-arrow button sits
-inside reserved right-hand space. The exact notice above it reads "Chat is not
-available yet. Messages are not sent." No text is used by the sizing calculation
+inside reserved right-hand space. The exact notice above it reads "This is an AI
+assistant, mistakes may occur." This copy does not enable or connect an AI service. No text is used by the sizing calculation
 outside the existing DOM field, transmitted, logged or persisted. Close/minimise
 also resets the composer height. Keyboard Enter remains prevented.
 No service, dependency or Final Azure architecture change is part of this UI work.

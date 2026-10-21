@@ -31,7 +31,7 @@ class AssistantTests(unittest.TestCase):
                 with self.subTest(url=url):
                     html = client.get(url).get_data(as_text=True)
                     self.assertEqual(html.count('id="assistant-panel"'), 1)
-                    self.assertIn('Chat is not available yet.', html)
+                    self.assertIn('This is an AI assistant, mistakes may occur.', html)
                     self.assertEqual(html.count('Hi! How can we help you today?'), 1)
                     self.assertLess(html.index('Hi! How can we help you today?'), html.index('id="assistant-message"'))
                     self.assertIn('src="/static/assistant-avatar.svg" alt=""', html)
@@ -40,7 +40,6 @@ class AssistantTests(unittest.TestCase):
                     launcher = html.split('id="assistant-toggle"', 1)[1].split('</button>', 1)[0]
                     self.assertIn('<svg', launcher)
                     self.assertNotIn('> Chat', launcher)
-                    self.assertIn('Chat is not available yet. Messages are not sent.', html)
                     panel = Panel(); panel.feed(html)
                     self.assertFalse(any(tag == 'form' for tag, _ in panel.tags))
                     buttons = [attrs for tag, attrs in panel.tags if tag == 'button']
