@@ -48,8 +48,10 @@ class MatchingTests(unittest.TestCase):
         self.assertFalse(phrase_in('C++ Azure SQL','C'))
         self.assertFalse(phrase_in('Python 3.11','Python 3.10'))
     def test_weights_renormalisation_unknown_and_zero(self):
-        p=normalise_profile({'skills':['SQL'],'experience_months':{'data':12},'education':['master']},self.policy)
-        j={'required_skills':['SQL','Python'],'required_months':24,'experience_key':'data','education_requirement':'bachelor'}
+        from emerald.experience_rules import job_experience_key
+        j={'job_id':'isolated-reviewed','required_skills':['SQL','Python'],'required_months':24,
+           'experience_rule':{'reviewed':True,'accepted_title_phrases':['Recorded title'],'duty_rules':[]},'education_requirement':'bachelor'}
+        p=normalise_profile({'skills':['SQL'],'experience_months':{job_experience_key(j):12},'education':['master']},self.policy)
         self.assertEqual(score_job(p,j,self.policy)['raw_score'],Fraction(115,2))
         self.assertEqual(score_job(p,{'required_months':0},self.policy)['raw_score'],100)
         self.assertEqual(score_job(p,{'education_requirement':'bachelor'},self.policy)['raw_score'],100)
@@ -79,9 +81,11 @@ class MatchingTests(unittest.TestCase):
         self.assertLess(r['raw_score'],60); self.assertEqual(match_jobs(p,[j],self.policy),[])
     def test_nonoverlapping_completed_months_and_unknowns(self):
         self.assertEqual(completed_months([(0,12),(6,18),(20,22)]),20)
-        rules={'skill_terms':{'C++':[]},'experience_relevance_terms':{'data':['data analyst']}}
-        profile=parse_profile('C++\n\nData Analyst Jan 2020 - Jan 2022',self.policy,rules,date(2023,1,1))
-        self.assertEqual(profile['experience_months']['data'],24)
+        from emerald.experience_rules import job_experience_key
+        job={'job_id':'isolated-reviewed','required_months':24,'experience_rule':{'reviewed':True,'accepted_title_phrases':['data analyst'],'duty_rules':[]}}
+        rules={'skill_terms':{'C++':[]}}
+        profile=parse_profile('C++\n\nData Analyst Jan 2020 - Jan 2022',self.policy,rules,date(2023,1,1),jobs=[job])
+        self.assertEqual(profile['experience_months'][job_experience_key(job)],24)
         self.assertIsNone(profile['education'])
     def test_job_validation_does_not_invent_requirements(self):
         j=validate_job({'job_id':'reviewed','title':'Senior engineer','company':'Employer','location':'CA','source_url':'https://example.invalid/source','url':'https://example.invalid/apply'})
@@ -155,9 +159,9 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(result,'existing-receipt'); c.commit.assert_called_once()
         self.assertFalse(any('INSERT dbo.SupportRequests' in str(call) for call in c.cursor.return_value.execute.call_args_list))
     def test_scan_correlation_and_late_scan_sql_gate(self):
-        c=self.connection(); c.cursor.return_value.fetchone.return_value=None
+        c=self.connection(); c.cursor.return_value.fetchone.side_effect=[None,('event',),None]
         repo=SqlRepository(lambda:c)
-        self.assertTrue(repo.scan_result('event','https://example.invalid/a','etag',True))
+        self.assertTrue(repo.scan_result('event','https://example.invalid/a','etag',True,datetime.now(timezone.utc)+timedelta(minutes=5)))
         calls=str(c.cursor.return_value.execute.call_args_list)
         self.assertIn("COLLATE Latin1_General_100_BIN2=?",calls); self.assertIn("INSERT dbo.ScanInbox",calls)
         self.assertNotIn('INSERT dbo.Outbox',calls)
@@ -190,14 +194,16 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(Denied): b.process('id')
         self.read.extract.assert_not_called(); self.repo.complete.assert_not_called(); self.repo.fail_processing.assert_called_once()
     def test_authenticated_event_topic_and_exact_reference(self):
-        repo=Mock(); adapter=EventGridAdapter('expected-topic',repo)
+        repo=Mock(); blobs=Mock(); deadline=datetime.now(timezone.utc)+timedelta(minutes=5)
+        blobs.scan_lifecycle.return_value={'scan_deadline':deadline}
+        adapter=EventGridAdapter('expected-topic',repo,None,blobs)
         event=SimpleNamespace(topic='wrong',event_type='Microsoft.Security.MalwareScanningResult',id='event',get_json=lambda:{'blobUri':'uri','eTag':'etag','scanResultType':'No threats found'})
         with self.assertRaises(Denied): adapter.handle_authenticated_trigger(event)
         repo.scan_result.assert_not_called()
         event.topic='expected-topic'; adapter.handle_authenticated_trigger(event)
-        repo.scan_result.assert_called_with('event','uri','"etag"',True)
+        repo.scan_result.assert_called_with('event','uri','"etag"',True,deadline)
         event.get_json=lambda:{'blobUri':'uri','eTag':'etag','scanResultType':'Not scanned'}
-        adapter.handle_authenticated_trigger(event); repo.scan_result.assert_called_with('event','uri','"etag"',False)
+        adapter.handle_authenticated_trigger(event); repo.scan_result.assert_called_with('event','uri','"etag"',False,deadline)
     def test_pending_or_release_copy_does_not_reach_boards(self):
         b=self.backend(); self.repo.support.return_value={'BoardItemId':None}; self.repo.pending_attachments.return_value=True
         item={'id':'outbox','lease_token':'lease','kind':'support','aggregate_id':'id','payload':'{}','attempt':1}

@@ -1,11 +1,12 @@
 """Parameterized Azure SQL repository. Every write commits or rolls back; no local storage."""
 from contextlib import contextmanager
-from datetime import timezone
+from datetime import datetime,timezone
 import json
 import uuid
 import hashlib
 from .scan import canonical_etag
-from .errors import Denied, Unavailable, Invalid, LeaseLost
+from .errors import Denied, Unavailable, Invalid, LeaseLost, PolicyRequired
+from .support_states import STATES,reconcile
 
 
 def payload(value): return json.dumps(value,ensure_ascii=False,separators=(",",":"))
@@ -56,8 +57,15 @@ class SqlRepository:
             if row: c.execute("UPDATE dbo.UsageCounters SET Used=Used+1 WHERE CounterDate='20000101' AND Meter=?",meter)
             else: c.execute("INSERT dbo.UsageCounters(CounterDate,Meter,Used) VALUES('20000101',?,1)",meter)
     def add_upload(self,c,record,support_id=None):
-        c.execute("INSERT dbo.Uploads(UploadId,SessionHash,SupportId,Kind,BlobUri,BlobName,ETag,ContentHash,ContentBytes,Extension,ContainerRole,IsReleaseCopy,CreatedAt,ScanDeadline,ExpiresAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,SYSUTCDATETIME(),DATEADD(minute,10,SYSUTCDATETIME()),CASE WHEN ?='support' THEN NULL ELSE DATEADD(hour,24,SYSUTCDATETIME()) END)",
-                  (record['id'],record['session_hash'],support_id,record['kind'],record['uri'],record['name'],canonical_etag(record['etag']),record['sha256'],record['size'],record['extension'],record.get('container_role','quarantine'),bool(record.get('released_copy')),record['kind']))
+        created=record.get('created_at'); deadline=record.get('scan_deadline'); expiry=record.get('expires_at')
+        if not isinstance(created,datetime) or not isinstance(deadline,datetime) or created.tzinfo is None or deadline.tzinfo is None:
+            raise Invalid('Original signed file lifecycle required')
+        if not created<deadline or deadline<=datetime.now(timezone.utc): raise Denied('Original scan window expired')
+        if record['kind']=='resume' and (not isinstance(expiry,datetime) or expiry.tzinfo is None or deadline>expiry):
+            raise Invalid('Original session expiry required')
+        if record['kind']=='support' and expiry is not None: raise Invalid('Support retention is case-bound')
+        c.execute("INSERT dbo.Uploads(UploadId,SessionHash,SupportId,Kind,BlobUri,BlobName,ETag,ContentHash,ContentBytes,Extension,ContainerRole,IsReleaseCopy,CreatedAt,ScanDeadline,ExpiresAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (record['id'],record['session_hash'],support_id,record['kind'],record['uri'],record['name'],canonical_etag(record['etag']),record['sha256'],record['size'],record['extension'],record.get('container_role','quarantine'),bool(record.get('released_copy')),created,deadline,expiry))
     def create_upload(self,record):
         with self.transaction() as c: self.add_upload(c,record)
     def request(self,request_id,owner):
@@ -77,23 +85,30 @@ class SqlRepository:
             job['active']=True
             jobs.append(job)
         return jobs
-    def add_reviewed_jobs(self,jobs):
+    def job_analytics(self):
+        from .analytics import JOB_COUNTS_SQL,job_count_report
+        aggregates=self.query(JOB_COUNTS_SQL)
+        return job_count_report(aggregates,datetime.now(timezone.utc))
+    def add_reviewed_jobs(self,jobs,*,active=None,requirements_reviewed=False,availability_verified=False):
+        from .jobs import validate_maintenance
+        checked=[validate_maintenance(j,active,requirements_reviewed,availability_verified) for j in jobs]
         with self.transaction() as c:
-            from .jobs import validate_job
-            for j in jobs:
-                j=validate_job(j)
-                c.execute("IF NOT EXISTS(SELECT 1 FROM dbo.Jobs WITH(UPDLOCK,HOLDLOCK) WHERE JobId=?) INSERT dbo.Jobs(JobId,EmployerJobId,Title,Company,Location,SourceUrl,ApplicationUrl,PostingDate,Payload) VALUES(?,?,?,?,?,?,?,?,?)",
-                          (j['job_id'],j['job_id'],j.get('employer_job_id'),j['title'],j['company'],j['location'],j['source_url'],j['url'],j.get('posting_date'),payload(j)))
-    def scan_result(self,event_id,uri,etag,clean):
-        # Durable authenticated inbox has no FK to Uploads: early delivery is safe.
+            for j in checked:
+                c.execute('EXEC dbo.SaveReviewedJob @RecordId=?,@Payload=?,@Active=?,@RequirementsReviewed=?,@AvailabilityVerified=?',
+                          (j['job_id'],payload(j),active,requirements_reviewed,availability_verified))
+    def scan_result(self,event_id,uri,etag,clean,expires_at):
+        # Caller verified signed, exact-file lifecycle; no receipt-time fallback.
+        if not isinstance(expires_at,datetime) or expires_at.tzinfo is None: raise Invalid('Trusted scan expiry required')
+        if expires_at<=datetime.now(timezone.utc): return False
         etag=canonical_etag(etag)
-        fingerprint=hashlib.sha256(payload([uri,etag,bool(clean)]).encode()).hexdigest()
+        fingerprint=hashlib.sha256(payload([uri,etag,bool(clean),expires_at.astimezone(timezone.utc).isoformat()]).encode()).hexdigest()
         with self.transaction() as c:
             c.execute("SELECT EventHash FROM dbo.ScanInbox WITH(UPDLOCK,HOLDLOCK) WHERE EventId=?",(event_id,))
             old=c.fetchone()
             if old and old[0]!=fingerprint: raise Denied('Conflicting event identity')
             if not old:
-                c.execute("INSERT dbo.ScanInbox(EventId,EventHash,BlobUri,ETag,Clean) VALUES(?,?,?,?,?)",(event_id,fingerprint,uri,etag,bool(clean)))
+                c.execute("DECLARE @accepted TABLE(EventId nvarchar(200)); INSERT dbo.ScanInbox(EventId,EventHash,BlobUri,ETag,Clean,ExpiresAt) OUTPUT inserted.EventId INTO @accepted SELECT ?,?,?,?,?,? WHERE ?>SYSUTCDATETIME(); SELECT EventId FROM @accepted",(event_id,fingerprint,uri,etag,bool(clean),expires_at,expires_at))
+                if c.fetchone() is None: return False
             c.execute("SELECT UploadId FROM dbo.Uploads WHERE BlobUri COLLATE Latin1_General_100_BIN2=? AND ETag COLLATE Latin1_General_100_BIN2=?",(uri,etag))
             row=c.fetchone()
             if row: self._apply_scan(c,str(row[0]))
@@ -102,7 +117,7 @@ class SqlRepository:
         c.execute("SELECT u.UploadId,u.Kind FROM dbo.Uploads u WITH(UPDLOCK,HOLDLOCK) WHERE u.UploadId=? AND u.ScanState='Pending' AND u.State='waiting' AND u.ScanDeadline>SYSUTCDATETIME() AND (u.ExpiresAt IS NULL OR u.ExpiresAt>SYSUTCDATETIME())",(uid,))
         row=c.fetchone()
         if not row: return False
-        c.execute("SELECT MIN(CAST(i.Clean AS int)) FROM dbo.ScanInbox i JOIN dbo.Uploads u ON i.BlobUri=u.BlobUri COLLATE Latin1_General_100_BIN2 AND i.ETag=u.ETag COLLATE Latin1_General_100_BIN2 WHERE u.UploadId=? AND i.ReceivedAt<u.ScanDeadline",(uid,))
+        c.execute("SELECT MIN(CAST(i.Clean AS int)) FROM dbo.ScanInbox i JOIN dbo.Uploads u ON i.BlobUri=u.BlobUri COLLATE Latin1_General_100_BIN2 AND i.ETag=u.ETag COLLATE Latin1_General_100_BIN2 WHERE u.UploadId=? AND i.ReceivedAt<u.ScanDeadline AND i.ExpiresAt=u.ScanDeadline AND i.ExpiresAt>SYSUTCDATETIME()",(uid,))
         evidence=c.fetchone()
         if not evidence or evidence[0] is None: return False
         clean=bool(evidence[0]); kind=row[1]
@@ -189,11 +204,18 @@ class SqlRepository:
             c.execute("INSERT dbo.Outbox(OutboxId,Kind,AggregateId,Payload) SELECT NEWID(),'delete-board',s.RequestId,(SELECT s.BoardItemId AS board_id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) FROM dbo.SupportRequests s WHERE s.ClosedAt<=DATEADD(day,-27,SYSUTCDATETIME()) AND s.BoardItemId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.Outbox o WHERE o.Kind='delete-board' AND o.AggregateId=s.RequestId);")
             c.execute("DELETE r FROM dbo.Results r JOIN dbo.Uploads u ON u.UploadId=r.UploadId WHERE u.State='expired'; DELETE p FROM dbo.Profiles p JOIN dbo.Uploads u ON u.UploadId=p.UploadId WHERE u.State='expired';")
             c.execute("UPDATE dbo.SupportRequests SET DeletionStartedAt=COALESCE(DeletionStartedAt,SYSUTCDATETIME()) WHERE ClosedAt<=DATEADD(day,-27,SYSUTCDATETIME())")
-            c.execute("DELETE FROM dbo.ScanInbox WHERE ReceivedAt<DATEADD(day,-2,SYSUTCDATETIME())")
+            # Immutable original scan bound, never a new period measured from receipt.
+            c.execute("DELETE i FROM dbo.ScanInbox i LEFT JOIN dbo.Uploads u ON i.BlobUri=u.BlobUri COLLATE Latin1_General_100_BIN2 AND i.ETag=u.ETag COLLATE Latin1_General_100_BIN2 WHERE i.ExpiresAt<=SYSUTCDATETIME() OR (u.Kind='resume' AND u.ExpiresAt<=SYSUTCDATETIME()) OR EXISTS(SELECT 1 FROM dbo.Outbox o WHERE o.Kind='delete-blob' AND o.AggregateId=u.UploadId AND o.CompletedAt IS NOT NULL)")
             # Metadata/PII removed only after external cleanup acknowledgements. Failures retry next hour.
-            c.execute("DELETE e FROM dbo.ScanEvents e JOIN dbo.Uploads u ON u.UploadId=e.UploadId WHERE EXISTS(SELECT 1 FROM dbo.Outbox o WHERE o.Kind='delete-blob' AND o.AggregateId=u.UploadId AND o.CompletedAt IS NOT NULL);")
             c.execute("DELETE u FROM dbo.Uploads u WHERE NOT EXISTS(SELECT 1 FROM dbo.Profiles p WHERE p.UploadId=u.UploadId) AND NOT EXISTS(SELECT 1 FROM dbo.Results r WHERE r.UploadId=u.UploadId) AND EXISTS(SELECT 1 FROM dbo.Outbox o WHERE o.Kind='delete-blob' AND o.AggregateId=u.UploadId AND o.CompletedAt IS NOT NULL);")
             c.execute("DELETE s FROM dbo.SupportRequests s WHERE s.ClosedAt<=DATEADD(day,-27,SYSUTCDATETIME()) AND s.MailDeletionConfirmedAt IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.SupportId=s.RequestId) AND (s.BoardItemId IS NULL OR EXISTS(SELECT 1 FROM dbo.Outbox o WHERE o.Kind='delete-board' AND o.AggregateId=s.RequestId AND o.CompletedAt IS NOT NULL));")
+            # Detach incident identifiers at expiry/deletion even if external cleanup needs retries.
+            c.execute("UPDATE f SET UploadId=NULL FROM dbo.WorkerFailures f LEFT JOIN dbo.Uploads u ON u.UploadId=f.UploadId LEFT JOIN dbo.SupportRequests s ON s.RequestId=u.SupportId WHERE f.UploadId IS NOT NULL AND (u.UploadId IS NULL OR (u.Kind='resume' AND u.ExpiresAt<=SYSUTCDATETIME()) OR s.ClosedAt<=DATEADD(day,-30,SYSUTCDATETIME()))")
+            c.execute("DELETE FROM dbo.WorkerFailures WHERE AcknowledgedAt IS NOT NULL AND AcknowledgedAt<=DATEADD(day,-7,SYSUTCDATETIME())")
+            # Parent deletion consumed required acknowledgments above. Never erase live work,
+            # or completed evidence still needed alongside unfinished work for the same parent.
+            c.execute("DELETE o FROM dbo.Outbox o WHERE o.CompletedAt IS NOT NULL AND o.LeaseUntil IS NULL AND NOT EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.UploadId=o.AggregateId) AND NOT EXISTS(SELECT 1 FROM dbo.SupportRequests s WHERE s.RequestId=o.AggregateId) AND NOT EXISTS(SELECT 1 FROM dbo.Outbox pending WITH(UPDLOCK,HOLDLOCK) WHERE pending.AggregateId=o.AggregateId AND pending.CompletedAt IS NULL)")
+            c.execute("UPDATE dbo.Sessions SET CsrfToken='' WHERE ExpiresAt<=SYSUTCDATETIME() AND CsrfToken<>''")
             c.execute("DELETE s FROM dbo.Sessions s WHERE s.ExpiresAt<=SYSUTCDATETIME() AND NOT EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.SessionHash=s.SessionHash) AND NOT EXISTS(SELECT 1 FROM dbo.SupportRequests r WHERE r.SessionHash=s.SessionHash);")
     def alertable_failures(self):
         return self.query("SELECT COUNT_BIG(*) AS count FROM dbo.Outbox WHERE CompletedAt IS NULL AND Attempts>=3")
@@ -216,13 +238,44 @@ class SqlRepository:
             c.execute("UPDATE dbo.Uploads SET ReleasedUri=?,ReleasedETag=? WHERE UploadId=?",(record['uri'],record['etag'],str(source['UploadId'])))
 
     def cases_to_sync(self):
-        return self.query("SELECT TOP(10) RequestId,BoardItemId,BoardRevision FROM dbo.SupportRequests WHERE BoardItemId IS NOT NULL AND DeletionStartedAt IS NULL ORDER BY BoardSyncAt,CreatedAt")
-    def support_state(self,rid,state,revision,changed_at):
-        if state not in {'New','In Progress','Waiting for User','Resolved','Closed'}: raise Invalid('Unspecified Boards state mapping')
+        return self.query("SELECT TOP(10) RequestId,BoardItemId,BoardHistoryRevision AS BoardRevision FROM dbo.SupportRequests WHERE BoardItemId IS NOT NULL AND DeletionStartedAt IS NULL ORDER BY BoardSyncAt,CreatedAt")
+    def support_state(self,rid,state,revision,changed_at,source_state=None):
+        if state not in STATES or type(revision) is not int or revision<1:
+            raise Invalid('Unspecified Boards state mapping or revision')
+        if changed_at.tzinfo is None or changed_at>datetime.now(timezone.utc):
+            raise Invalid('Invalid state transition time')
+        source_state=source_state or state
+        if not isinstance(source_state,str) or len(source_state)>128 or (source_state=='Resolved' and state!='In progress'):
+            raise Invalid('Invalid source state')
+        changed_at=changed_at.astimezone(timezone.utc)
+        digest=hashlib.sha256(payload([state,source_state,changed_at.isoformat()]).encode()).hexdigest()
+        columns=('State','BoardRevision','ClosedAt','ValidClosedAt','BoardStateChangedAt',
+                 'GmailReplyConfirmedAt','HandlingCompletedAt','ReplyEvidenceRecordedAt',
+                 'ReconciliationRequired','PrematureClosure','HistoryIssue','RetentionHold','DeletionStartedAt')
         with self.transaction() as c:
-            c.execute("UPDATE dbo.SupportRequests SET RetentionHold=CASE WHEN ClosedAt IS NOT NULL AND ?<>'Closed' THEN 1 ELSE RetentionHold END,ClosedAt=CASE WHEN ?='Closed' THEN COALESCE(ClosedAt,?) ELSE ClosedAt END,State=?,BoardRevision=?,BoardSyncAt=SYSUTCDATETIME() WHERE RequestId=? AND BoardRevision<? AND DeletionStartedAt IS NULL",(state,state,changed_at,state,revision,rid,revision))
+            # Serializes event receipts, evidence recording and cleanup for this case.
+            c.execute('SELECT '+','.join(columns)+' FROM dbo.SupportRequests WITH(UPDLOCK,HOLDLOCK) WHERE RequestId=?',(rid,))
+            record=c.fetchone()
+            if record is None: return 'missing'
+            current=dict(zip(columns,record))
+            for name,value in current.items():
+                if isinstance(value,datetime) and value.tzinfo is None:
+                    current[name]=value.replace(tzinfo=timezone.utc)
+            c.execute('SELECT EventHash FROM dbo.SupportStateEvents WHERE RequestId=? AND BoardRevision=?',(rid,revision))
+            hashes=[row[0] for row in c.fetchall()]
+            if digest in hashes: return 'duplicate'  # Never reevaluate old evidence.
+            updated,eligible=reconcile(current,state,revision,changed_at,conflict=bool(hashes))
+            c.execute('INSERT dbo.SupportStateEvents(RequestId,BoardRevision,EventHash,ObservedState,SourceState,ChangedAt,ClosureEligible) VALUES(?,?,?,?,?,?,?)',
+                      (rid,revision,digest,state,source_state,changed_at,eligible))
+            fields=('State','BoardRevision','ClosedAt','ValidClosedAt','BoardStateChangedAt',
+                    'ReconciliationRequired','PrematureClosure','HistoryIssue','RetentionHold')
+            c.execute('UPDATE dbo.SupportRequests SET '+','.join(name+'=?' for name in fields)+',BoardSyncAt=SYSUTCDATETIME() WHERE RequestId=?',
+                      tuple(updated[name] for name in fields)+(rid,))
+            return 'reconciliation' if updated['ReconciliationRequired'] else 'applied'
+    def flag_support_reconciliation(self,rid):
+        self.query_write('UPDATE dbo.SupportRequests SET ReconciliationRequired=1,HistoryIssue=1,BoardSyncAt=SYSUTCDATETIME() WHERE RequestId=?',rid)
     def synced_revision(self,rid,revision):
-        self.query_write("UPDATE dbo.SupportRequests SET BoardRevision=?,BoardSyncAt=SYSUTCDATETIME() WHERE RequestId=? AND BoardRevision<=? AND DeletionStartedAt IS NULL",revision,rid,revision)
+        self.query_write("UPDATE dbo.SupportRequests SET BoardHistoryRevision=?,BoardSyncAt=SYSUTCDATETIME() WHERE RequestId=? AND BoardHistoryRevision<=? AND DeletionStartedAt IS NULL",revision,rid,revision)
     def note_sync_attempt(self,rid):
         self.query_write("UPDATE dbo.SupportRequests SET BoardSyncAt=SYSUTCDATETIME() WHERE RequestId=?",rid)
     def confirm_mail_cleanup(self,rid):
@@ -234,7 +287,7 @@ class SqlRepository:
             if uid:
                 c.execute("UPDATE dbo.Uploads SET State='failed',ErrorReference=?,LeaseUntil=NULL WHERE UploadId=? AND State NOT IN ('completed','expired')",(reference,uid))
     def operational_counts(self):
-        return self.query("SELECT (SELECT COUNT_BIG(*) FROM dbo.Uploads WHERE State IN ('waiting','queued','processing') AND CreatedAt<DATEADD(minute,-10,SYSUTCDATETIME())) AS waiting_count,(SELECT COUNT_BIG(*) FROM dbo.Outbox WHERE CompletedAt IS NULL AND Attempts>=3) AS outbox_failures,(SELECT COUNT_BIG(*) FROM dbo.SupportRequests WHERE ClosedAt<=DATEADD(day,-29,SYSUTCDATETIME())) AS retention_due,(SELECT COUNT_BIG(*) FROM dbo.SupportRequests WHERE RetentionHold=1) AS retention_holds,(SELECT COUNT_BIG(*) FROM dbo.WorkerFailures WHERE AcknowledgedAt IS NULL) AS poison_count")[0]
+        return self.query("SELECT (SELECT COUNT_BIG(*) FROM dbo.Uploads WHERE State IN ('waiting','queued','processing') AND CreatedAt<DATEADD(minute,-10,SYSUTCDATETIME())) AS waiting_count,(SELECT COUNT_BIG(*) FROM dbo.Outbox WHERE CompletedAt IS NULL AND (Attempts>=3 OR EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.UploadId=dbo.Outbox.AggregateId AND u.Kind='resume' AND u.ExpiresAt<=SYSUTCDATETIME()) OR (CreatedAt<DATEADD(hour,-24,SYSUTCDATETIME()) AND NOT EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.UploadId=dbo.Outbox.AggregateId) AND NOT EXISTS(SELECT 1 FROM dbo.SupportRequests s WHERE s.RequestId=dbo.Outbox.AggregateId)))) AS outbox_failures,(SELECT COUNT_BIG(*) FROM dbo.SupportRequests WHERE ClosedAt<=DATEADD(day,-29,SYSUTCDATETIME())) AS retention_due,(SELECT COUNT_BIG(*) FROM dbo.SupportRequests WHERE RetentionHold=1 OR ReconciliationRequired=1) AS retention_holds,(SELECT COUNT_BIG(*) FROM dbo.WorkerFailures WHERE AcknowledgedAt IS NULL) AS poison_count")[0]
 
     @contextmanager
     def recovery_lock(self):

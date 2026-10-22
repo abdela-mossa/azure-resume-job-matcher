@@ -30,6 +30,9 @@ class Backend:
         import os
         if os.environ.get('EMERALD_WORKERS_ENABLED')!='true' or not self.repo.serving(self.settings.region):
             raise Unavailable('Worker is inactive')
+    def job_analytics(self):
+        self.require_serving()
+        return self.repo.job_analytics()
     def require_component(self,kind):
         self.settings.validate(kind)
     def session(self,cookie):
@@ -50,7 +53,7 @@ class Backend:
         self.repo.reserve_quota('resumes',400)
         self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
         extension='.'+filename.rsplit('.',1)[-1].lower()
-        uid=str(uuid.uuid4()); record=self.blobs.put(uid+extension,data)
+        uid=str(uuid.uuid4()); record=self.blobs.put(uid+extension,data,kind='resume',owner_expires_at=session['expires_at'])
         record.update(id=uid,session_hash=digest(sid),kind='resume',extension=extension)
         try: self.repo.create_upload(record)
         except Exception:
@@ -84,7 +87,7 @@ class Backend:
             for data,name in files:
                 self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
                 uid=str(uuid.uuid4()); extension='.'+name.rsplit('.',1)[-1].lower()
-                record=self.blobs.put(uid+extension,data)
+                record=self.blobs.put(uid+extension,data,kind='support',owner_expires_at=session['expires_at'])
                 record.update(id=uid,session_hash=digest(sid),kind='support',extension=extension)
                 staged.append(record)
             return self.repo.support_receipt(digest(sid),key,fields,staged)
@@ -115,7 +118,7 @@ class Backend:
             rules['skill_terms']=dict(rules.get('skill_terms',{}))
             for job in jobs:
                 for skill in job.get('required_skills') or []: rules['skill_terms'].setdefault(skill,[])
-            profile=parse_profile(text,self.policy,rules)
+            profile=parse_profile(text,self.policy,rules,jobs=jobs)
             del text; del data
             matches=match_jobs(profile,jobs,self.policy)
             self.repo.complete(uid,token,profile,matches,no_jobs=not jobs)
@@ -146,7 +149,7 @@ class Backend:
                     links.append(self.blobs.publish(r['BlobName'],r['ETag']))  # SQL-confirmed clean copy; ABAC denies untagged copies
                 elif not r['ReleasedUri']:
                     self.repo.reserve_bytes('scanned-bytes',r['ContentBytes'],5_000_000_000)
-                    copy=self.blobs.release(r['BlobName'],r['ETag'])
+                    copy=self.blobs.release(r['BlobName'],r['ETag'],owner_expires_at=record['ClosedAt']+timedelta(days=30) if record.get('ClosedAt') else None)
                     copy.update(id=str(uuid.uuid4()),session_hash=r['SessionHash'],kind='support',extension=r['Extension'],container_role='released',released_copy=True)
                     self.repo.add_release_copy(r,copy,str(item['id']),str(item['lease_token']))
                     staged=True
@@ -160,7 +163,7 @@ class Backend:
             self.blobs.require_local(body['blob_uri'],body['name'],body.get('container_role','quarantine'))
             if body.get('container_role')=='released': self.blobs.delete_released(body['name'],body['etag'])
             else: self.blobs.delete(body['name'],body['etag'])
-        elif item['kind']=='delete-board': self.boards.delete_case(body['board_id'])
+        elif item['kind']=='delete-board': self.boards.delete_case(body['board_id'],reference)
         else: raise Invalid('Unknown outbox operation')
     def pump(self):
         self.require_worker()
@@ -190,13 +193,25 @@ class Backend:
             rid=str(case['RequestId'])
             try:
                 changes,last=self.boards.state_changes(case['BoardItemId'],case['BoardRevision'],rid)
-                for change in state_updates(changes,self.rules.get('boards_state_map',{})):
-                    self.repo.support_state(rid,**change)
-                self.repo.synced_revision(rid,last)
+                history_failed=False
+                for raw in sorted(changes,key=lambda event:event.get('revision')
+                                  if isinstance(event,dict) and type(event.get('revision')) is int else 0):
+                    try:
+                        change=state_updates([raw],self.rules.get('boards_state_map',{}))[0]
+                        if self.repo.support_state(rid,**change)=='reconciliation': failures+=1
+                    except Exception:
+                        # Preserve other known closures/deadlines even if one state is unmapped.
+                        history_failed=True
+                        failures+=1
+                        self.repo.flag_support_reconciliation(rid)
+                if not history_failed: self.repo.synced_revision(rid,last)
+                else: self.repo.note_sync_attempt(rid)
             except Exception:
                 # One unmapped workflow must not block unrelated cases or discard its history.
                 failures+=1
-                try: self.repo.note_sync_attempt(rid)
+                try:
+                    self.repo.flag_support_reconciliation(rid)
+                    self.repo.note_sync_attempt(rid)
                 except Exception: pass
         if failures: raise Unavailable('Some support states require reconciliation')
     def observe(self):

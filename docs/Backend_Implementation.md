@@ -18,7 +18,7 @@ Compare explicit completed education only. Bachelor < Master < Doctorate/PhD; hi
 
 Month-level elapsed experience is (end year-start year)*12 + end month-start month, without an extra end month. Same month is zero; Jan 2020–Jan 2022 is 24. Present uses the UTC processing month, excluding its partial month. Merge overlaps. Preserve source date strings and mark month-derived values. Invalid/ambiguous dates stay unknown.
 
-The conservative parser recognizes recorded job skill spellings and explicitly labelled completed education. It does not yet understand arbitrary resume prose. Relevant experience requires reviewed relevance-term mappings; none are invented by default. Unrecognized information stays unknown. This limitation must be tested with reviewed representative resumes before release; it can reduce match recall substantially.
+The bounded parser separates factual extraction, reviewed relevance and scoring. It supports common section headings and clear month/year ranges while ambiguous information stays unknown. The 20-category catalogue remains paused/inactive. A representative-resume evaluation set is a later improvement, explicitly not a deployment prerequisite. See [Bounded parser](Bounded_Parser.md) for supported patterns and limitations.
 
 ## Database preparation
 
@@ -44,21 +44,21 @@ See config/azure.env.example. Backend and serving gates default closed. Use the 
 
 Deploy Flask with gunicorn --config gunicorn.azure.conf.py app:app after reviewing B1 memory/concurrency. Functions discovery uses root function_app.py and host.json on the same regional B1 plan with Always On. Install Microsoft ODBC Driver 18 in the selected runtime image; pyodbc alone is insufficient. Identity-based Functions host storage and queue settings need Azure permission validation. Keep standby queue processing disabled, serving gate closed and readiness 503 until authorized controlled recovery. Front Door uses HEAD /health/ready, 30-second probes and three of the last four successful responses; configure in Azure, not inferred from unit tests. Readiness checks writable SQL/region without paid scans/extraction.
 
-Render YAML and gunicorn.conf.py remain Render-specific. No deployment was made. Do not enable this Azure backend through temporary Render configuration.
+Render YAML and gunicorn.conf.py remain Render-specific. No deployment was made. Use the same production application; no Render-only feature disabling or security bypass is permitted. Missing Azure dependencies return normal unavailable states.
 
 Dependencies: pypdf/Pillow inspect documents/images; Azure Identity supplies managed identity; Blob/Queue/Read/Functions SDKs implement existing Final services; pyodbc connects SQL with parameters; requests calls Boards; itsdangerous signs sessions/CSRF. Existing Flask/Linux Gunicorn remain. openpyxl was used only for read-only inspection and is not a runtime requirement.
 
 ## Remaining decisions and release gates
 
-- Approve experience relevance mappings and representative completed-education extraction examples; no semantic policy is guessed.
-- Agree aggregate analytics public scope, reporting window, suppression and refresh. Only explicit completed/failed count calculations are prepared; the public analytics route remains unavailable.
+- Job-specific relevance remains unknown without approved mappings; the 20-category catalogue stays paused. Representative-resume evaluation is optional later improvement, not a deployment prerequisite.
+- Public job analytics conventions are approved and the SQL/data-access/route mechanism is implemented. Controlled category values and posting metadata need review; live SQL snapshot/permission verification remains. See [Job analytics](Job_Analytics.md).
 - Configure Boards work-item type/reference field and closure synchronization; verify unique/double-delivery behavior and reconcile ambiguous remote writes.
 - Validate DOCX Read billing units/page reservation, scan quotas including copies/retries and cross-region recovery accounting. Conservative local reservations do not prove provider billing limits.
 - Verify privacy contacts, all retention/deletion claims, telemetry exclusions and provider backups before release. Recovery locks/gates are prepared; an approved operator runbook/CLI orchestration, alerts and failover drills still require implementation/verification. No recovery capability is claimed.
 
 ## Checks and next Azure milestone
 
-81 automated unittest methods pass, including existing upload limits/stream cleanup, UI contracts, matching, normalization, document bounds, CSRF/ownership/expiry, scan/lease gates, parameterized SQL commit/rollback contracts, receipt idempotency, worker and outbox failures. SQL tests use test doubles, not an emulated database. No real resume, job, result or analytics fixture is loaded into runtime. Browser appearance and live Azure behavior are unverified.
+127 automated unittest methods pass, including existing upload limits/stream cleanup, UI contracts, matching, normalization, document bounds, CSRF/ownership/expiry, scan/lease gates, parameterized SQL commit/rollback contracts, receipt idempotency, worker and outbox failures. SQL tests use test doubles, not an emulated database. No real resume, job, result or analytics fixture is loaded into runtime. Browser appearance and live Azure behavior are unverified.
 
 First proposed Azure milestone, after explicit provisioning approval: validate current costs and shared-B1/identity-based Functions prerequisites against the unchanged budget, then establish the primary secure upload-to-scan path with writable SQL and closed public serving gates. Verify exact-file authenticated clean/blocked/late events, permissions and deletion before enabling extraction or visitor submission. Keep East closed; add and drill controlled recovery before public release. This is a proposal only; no resources have been created.
 
@@ -70,3 +70,60 @@ earlier missing-script and all-or-nothing configuration notes above. SQL, scan-i
 lease, closure, poison and telemetry corrections are implemented offline. ARM JSON
 and guarded CLI procedures are prepared; they have not been validated by Azure.
 No source document, approved public appearance or selected topology changed.
+
+## Latest approved policy amendments
+
+See [Approved policy decisions](Approved_Policy_Decisions.md) for inactive relevance
+mappings, approved analytics conventions, four support stages, explicit
+Boards mappings and manual Gmail reply/completed-handling evidence. Migration 006
+follows 001–005; the operator reply-evidence SQL reference is not a migration. New
+tests cover relevant academic duties, overlap, skills-only exclusion and closure
+evidence. SQL checks remain static/test doubles, never live SQL verification.
+
+Current dataset location: the [Drive evidence review](Dataset_Relevance_Review.md)
+corrects the earlier local-template-only observation. Twenty posting-backed
+category/phrase proposals are documented and remain inactive. The reference is
+not imported; runtime continues to read actual reviewed jobs from Azure SQL.
+
+## Per-job relevance mechanism — 22 October 2026
+
+Implemented [reviewed per-job rules](Job_Experience_Rules.md), an empty configuration
+fragment and SSMS review instructions. Known required months remain in scoring
+when a rule is missing/draft: candidate experience is unknown, scored zero and
+flagged, not an omitted component. Explicit zero required months is unchanged.
+The worker ignores the global catalogue. Real rules and posting activation remain
+data-preparation tasks for the 30–50 reviewed launch postings; complex records stay
+collected but outside active matching pending representation approval. No SQL
+migration or new service is required for the existing job JSON payload field.
+
+## Job analytics completion — 22 October 2026
+
+[Job analytics](Job_Analytics.md) records migration 007, per-request consistent
+SQL aggregation, Unknown/combined-country buckets and the UTC retrieval label.
+No category values or posting records are seeded or activated. SQL migration 007
+is independent of support migrations. Approved reconciliation is implemented
+offline in [Support reconciliation](Support_Reconciliation.md); live SQL, identity
+and Boards/Gmail operations remain unverified. No live SQL execution
+is claimed by the isolated test doubles/static checks.
+
+## Support reconciliation — 22 October 2026
+
+Migration 008 prepares immutable-by-application event receipts, separate history
+acknowledgments and the Database Admin evidence procedure. Premature closure now
+commits its first-closure retention anchor and review flag instead of rolling
+back the event. Subsequent valid closure cannot reset retention. Reconciliation
+never gates day-27 cleanup. See [Support reconciliation](Support_Reconciliation.md)
+for operator steps, concurrency design, tests and live verification requirements.
+
+## Approved database corrections — 22 October 2026
+
+[Database_Corrections.md](Database_Corrections.md) records explicit job-ID validation,
+inactive defaults/reviewed activation, completed-outbox cleanup, approved seven-day
+acknowledged-incident retention, expired upload-link detachment, manual Boards
+follow-up links and the complete fresh/upgrade SQL checklist through 009. Final
+schema is 14 application/operational tables plus SchemaVersions (15 total), with
+legacy ScanEvents removed only when empty/dependency-free. ScanInbox/authentication
+remain; expired resume profiles/results are distinct from support ownership hashes.
+Late uncorrelated scan receipts and failed external cleanup remain explicit retention
+risks. No live SQL execution, provisioning, deployment, commit or push occurred.
+Final topology, approved UI, $200 lifecycle budget and 30-day maximum are unchanged.

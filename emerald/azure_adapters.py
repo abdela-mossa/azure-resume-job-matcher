@@ -5,7 +5,7 @@ import json
 import struct
 from urllib.parse import urlsplit
 from .errors import Denied, Invalid, Unavailable
-from .scan import canonical_etag
+from .scan import canonical_etag,issue_lifecycle,read_lifecycle
 
 class ManagedSql:
     def __init__(self,settings,credential): self.settings=settings; self.credential=credential
@@ -25,10 +25,32 @@ class BlobAdapter:
         container=self.settings.released_container if role=='released' else self.settings.quarantine
         expected=self.settings.blob_endpoint.rstrip('/')+'/'+container+'/'+name
         if uri!=expected: raise Denied('Original-region storage requires operator reconciliation')
-    def put(self,name,data):
+    def put(self,name,data,*,kind,owner_expires_at):
         blob=self.client.get_blob_client(self.settings.quarantine,name)
-        props=blob.upload_blob(data,overwrite=False,logging_enable=False)
-        return {'name':name,'uri':blob.url,'etag':canonical_etag(props['etag']),'sha256':hashlib.sha256(data).hexdigest(),'size':len(data)}
+        sha=hashlib.sha256(data).hexdigest()
+        token,_=issue_lifecycle(self.settings.secret,blob.url,kind,sha,owner_expires_at)
+        props=blob.upload_blob(data,overwrite=False,metadata={'emerald_scan_lifecycle':token},logging_enable=False)
+        lifecycle=read_lifecycle(self.settings.secret,token,blob.url)
+        if lifecycle is None: raise Unavailable('Original scan window expired during upload')
+        return {'name':name,'uri':blob.url,'etag':canonical_etag(props['etag']),'sha256':sha,'size':len(data),
+                **{k:lifecycle[k] for k in ('created_at','scan_deadline','expires_at')}}
+    def scan_lifecycle(self,uri,etag):
+        # A conditional properties request binds signed proof to the event's exact file version.
+        from azure.core import MatchConditions
+        from azure.core.exceptions import ResourceNotFoundError,ResourceModifiedError
+        from urllib.parse import urlsplit
+        parsed=urlsplit(uri); path=parsed.path.lstrip('/').split('/',1)
+        if len(path)!=2: raise Denied('Unexpected scanned file')
+        container,name=path
+        role='released' if container==self.settings.released_container else 'quarantine'
+        self.require_local(uri,name,role)
+        blob=self.client.get_blob_client(container,name)
+        try: props=blob.get_blob_properties(etag=canonical_etag(etag),match_condition=MatchConditions.IfNotModified,logging_enable=False)
+        except (ResourceNotFoundError,ResourceModifiedError): return None
+        if canonical_etag(props.etag)!=canonical_etag(etag): return None
+        value=read_lifecycle(self.settings.secret,(props.metadata or {}).get('emerald_scan_lifecycle'),uri)
+        if value is not None and role=='released' and value['kind']!='support': return None
+        return value
     def read_clean(self,name,etag):
         from azure.core import MatchConditions
         data=self.client.get_blob_client(self.settings.quarantine,name).download_blob(etag=etag,match_condition=MatchConditions.IfNotModified,max_concurrency=1).readall()
@@ -39,18 +61,24 @@ class BlobAdapter:
         from azure.core.exceptions import ResourceNotFoundError
         try: self.client.get_blob_client(self.settings.quarantine,name).delete_blob(etag=etag,match_condition=MatchConditions.IfNotModified)
         except ResourceNotFoundError: pass
-    def release(self,name,etag):
+    def release(self,name,etag,*,owner_expires_at=None):
         # Only called from a SQL-confirmed Clean row. Download is conditional on immutable ETag.
         data=self.read_clean(name,etag)
         blob=self.client.get_blob_client(self.settings.released_container,name)
         from azure.core.exceptions import ResourceExistsError
-        try: result=blob.upload_blob(data,overwrite=False); copied_etag=canonical_etag(result['etag'])
+        token,_=issue_lifecycle(self.settings.secret,blob.url,'support',hashlib.sha256(data).hexdigest(),owner_expires_at)
+        try: result=blob.upload_blob(data,overwrite=False,metadata={'emerald_scan_lifecycle':token},logging_enable=False); copied_etag=canonical_etag(result['etag'])
         except ResourceExistsError:
             from azure.core import MatchConditions
-            copied_etag=canonical_etag(blob.get_blob_properties().etag)
+            existing_props=blob.get_blob_properties(logging_enable=False)
+            copied_etag=canonical_etag(existing_props.etag)
+            token=(existing_props.metadata or {}).get('emerald_scan_lifecycle')
             existing=blob.download_blob(etag=copied_etag,match_condition=MatchConditions.IfNotModified,max_concurrency=1).readall()
             if hashlib.sha256(existing).digest()!=hashlib.sha256(data).digest(): raise Denied('Released file identity conflict')
-        return {'uri':blob.url,'etag':copied_etag,'name':name,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data)}
+        lifecycle=read_lifecycle(self.settings.secret,token,blob.url)
+        if lifecycle is None or lifecycle['sha256']!=hashlib.sha256(data).hexdigest(): raise Unavailable('Existing copy has no valid original scan lifecycle')
+        return {'uri':blob.url,'etag':copied_etag,'name':name,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data),
+                **{k:lifecycle[k] for k in ('created_at','scan_deadline','expires_at')}}
 
     def orphan_candidates(self,older_than,limit=500):
         import re
@@ -103,7 +131,8 @@ class EventGridAdapter:
     The host must validate its system key and restrict Event Grid delivery. Topic,
     event type and exact blob/ETag are additional checks, not substitutes for auth.
     """
-    def __init__(self,topic,repository,settings=None): self.topic=topic; self.repository=repository; self.settings=settings
+    def __init__(self,topic,repository,settings,blobs):
+        self.topic=topic; self.repository=repository; self.settings=settings; self.blobs=blobs
     def handle_authenticated_trigger(self,event):
         if event.topic!=self.topic or event.event_type!='Microsoft.Security.MalwareScanningResult': raise Denied('Unexpected scan origin')
         data=event.get_json()
@@ -114,16 +143,19 @@ class EventGridAdapter:
             allowed=[self.settings.blob_endpoint.rstrip('/')+'/'+c+'/' for c in (self.settings.quarantine,self.settings.released_container) if c]
             prefix=next((p for p in allowed if data['blobUri'].startswith(p)),None)
             if not prefix or not re.fullmatch(r'[0-9a-f-]{36}\.(pdf|docx|png|jpg|jpeg)',data['blobUri'][len(prefix):]): raise Denied('Unexpected scanned file')
-        return self.repository.scan_result(event.id,data['blobUri'],canonical_etag(data['eTag']),data['scanResultType']=='No threats found')
+        lifecycle=self.blobs.scan_lifecycle(data['blobUri'],canonical_etag(data['eTag']))
+        if lifecycle is None: return False  # Ignore stale/unknown metadata; never recreate SQL ownership.
+        return self.repository.scan_result(event.id,data['blobUri'],canonical_etag(data['eTag']),data['scanResultType']=='No threats found',lifecycle['scan_deadline'])
 
 class BoardsAdapter:
     def __init__(self,settings,credential,transport=None):
         import requests
         self.settings=settings; self.credential=credential; self.http=transport or requests.Session()
-    def _request(self,method,path,**kwargs):
+    def _request(self,method,path,*,organization_scope=False,**kwargs):
         from urllib.parse import quote
         token=self.credential.get_token('499b84ac-1321-427f-aa17-267ca6975798/.default').token
-        url='https://dev.azure.com/'+quote(self.settings.boards_org,safe='')+'/'+quote(self.settings.boards_project,safe='')+'/_apis/'+path
+        base='https://dev.azure.com/'+quote(self.settings.boards_org,safe='')+'/'
+        url=base+('' if organization_scope else quote(self.settings.boards_project,safe='')+'/')+'_apis/'+path
         headers={'Authorization':'Bearer '+token,'Content-Type':'application/json-patch+json' if method=='POST' and 'workitems/$' in path else 'application/json'}
         response=self.http.request(method,url,headers=headers,timeout=20,**kwargs)
         response.raise_for_status()
@@ -149,8 +181,121 @@ class BoardsAdapter:
                {'op':'add','path':'/fields/'+field,'value':marker}]
         from urllib.parse import quote
         return self._request('POST','wit/workitems/$'+quote(self.settings.boards_type,safe='')+'?api-version=7.1',json=patch)['id']
-    def delete_case(self,bid):
-        self._request('DELETE','wit/workitems/'+str(int(bid))+'?destroy=true&api-version=7.1')
+    @staticmethod
+    def _values(value):
+        if isinstance(value,list): return value
+        if isinstance(value,dict) and isinstance(value.get('value'),list):
+            if value.get('count',len(value['value']))!=len(value['value']): raise Unavailable('Incomplete Boards response')
+            return value['value']
+        raise Unavailable('Unrecognized Boards response')
+
+    def _permission(self,namespace,bits,tokens):
+        from urllib.parse import quote
+        if not tokens or len(','.join(tokens))>6000: raise Unavailable('Permission proof exceeds bounded verification')
+        result=self._request('GET','permissions/'+namespace+'/'+str(bits)+'?tokens='+quote(','.join(tokens),safe='')+'&alwaysAllowAdministrators=false&api-version=7.1',organization_scope=True)
+        values=self._values(result)
+        if len(values)!=len(tokens) or any(value is not True for value in values):
+            raise Denied('Effective deletion/read permissions not verified')
+
+    def _deletion_scope(self):
+        # Resolve actual private project; no unconfirmed process/type/relationship choice.
+        from urllib.parse import quote
+        import uuid
+        project=self._request('GET','projects/'+quote(self.settings.boards_project,safe='')+'?api-version=7.1',organization_scope=True)
+        if project.get('visibility')!='private' or not isinstance(project.get('name'),str): raise Denied('Private support project required')
+        pid=str(uuid.UUID(project['id']))
+        namespaces={}
+        for name,nid in [('Project','52d39943-cb85-4d7f-8fa8-c6baac873819'),('CSS','83e28ad4-2d72-4ceb-97b0-c7726d5502c3')]:
+            descriptions=self._values(self._request('GET','securitynamespaces/'+nid+'?api-version=7.1',organization_scope=True))
+            matches=[n for n in descriptions if n.get('namespaceId','').lower()==nid and n.get('name')==name]
+            if len(matches)!=1: raise Unavailable('Security namespace not verified')
+            actions={a['name']:a['bit'] for a in matches[0]['actions']}
+            if any(type(v) is not int or v<1 for v in actions.values()): raise Unavailable('Invalid permission metadata')
+            namespaces[name]=(nid,actions)
+        nid,actions=namespaces['Project']
+        try: bits=actions['GENERIC_READ']|actions['WORK_ITEM_DELETE']|actions['WORK_ITEM_PERMANENTLY_DELETE']
+        except KeyError: raise Unavailable('Permanent-delete permission metadata required') from None
+        self._permission(nid,bits,['$PROJECT:vstfs:///Classification/TeamProject/'+pid])
+        # A missing item must not mean an item hidden by an Area Path denial.
+        tree=self._request('GET','wit/classificationnodes/areas?$depth=20&api-version=7.1')
+        tokens=[]
+        def visit(node,ancestors):
+            if not isinstance(node,dict) or type(node.get('hasChildren')) is not bool: raise Unavailable('Incomplete area visibility proof')
+            token='vstfs:///Classification/Node/'+str(uuid.UUID(node['identifier']))
+            chain=ancestors+[token]; tokens.append(':'.join(chain))
+            if len(tokens)>64: raise Unavailable('Area visibility proof exceeds bound')
+            children=node.get('children',[])
+            if not isinstance(children,list) or bool(children)!=node['hasChildren']: raise Unavailable('Truncated area tree')
+            for child in children: visit(child,chain)
+        visit(tree,[])
+        nid,actions=namespaces['CSS']
+        try: bits=actions['WORK_ITEM_READ']|actions['GENERIC_READ']
+        except KeyError: raise Unavailable('Area read permission metadata required') from None
+        self._permission(nid,bits,tokens)
+        return project['name']
+
+    def _case_presence(self,bid,confirmed_destroy=False):
+        import requests
+        from urllib.parse import quote
+        fields=quote('System.TeamProject,'+self.settings.boards_marker,safe=',.')
+        try:
+            live=self._request('GET','wit/workitems/'+str(bid)+'?fields='+fields+'&api-version=7.1')
+            if live is None: raise Unavailable('Empty live item response')
+        except requests.HTTPError as error:
+            # A generic/proxy 404 is not proof. Even typed missing needs positive
+            # effective-permission proof AND successful recycle-bin verification.
+            if error.response is None or error.response.status_code!=404: raise
+            try:
+                body=error.response.json(); kind=body.get('typeKey')
+            except (ValueError,AttributeError): raise Unavailable('Unverified missing-item response') from None
+            if kind!='WorkItemNotFoundException': raise Unavailable('Unverified missing-item response') from None
+            message=str(body.get('message','')).casefold()
+            if not confirmed_destroy and any(word in message for word in ('permission','authoriz','access')):
+                raise Unavailable('Missing or hidden item requires operator reconciliation') from None
+            live=None
+        if live is not None and (not isinstance(live,dict) or str(live.get('id'))!=str(bid) or not isinstance(live.get('fields'),dict)):
+            raise Unavailable('Live item response not verified')
+        references=self._values(self._request('GET','wit/recyclebin?ids='+str(bid)+'&api-version=7.1'))
+        recycled=False
+        for row in references:
+            if not isinstance(row,dict) or str(row.get('id'))!=str(bid): raise Unavailable('Mismatched recycle-bin response')
+            code=row.get('code')
+            if type(code) is not int or code not in (200,404): raise Unavailable('Recycle-bin outcome not verified')
+            recycled=code==200
+        if len(references)>1: raise Unavailable('Ambiguous recycle-bin response')
+        return live,recycled
+
+    def delete_case(self,bid,reference):
+        import requests
+        import uuid
+        try:
+            if not isinstance(reference,str): raise ValueError()
+            uuid.UUID(reference)
+        except ValueError: raise Invalid('Exact support deletion reference required') from None
+        if isinstance(bid,bool) or not isinstance(bid,(int,str)): raise Invalid('Invalid Boards deletion target')
+        bid=int(bid)
+        confirmed_destroy=False
+        if bid<1 or bid>2147483647: raise Invalid('Invalid Boards deletion target')
+        for attempt in range(4):
+            project=self._deletion_scope()  # Recheck on retries; never assume old permissions still hold.
+            live,recycled=self._case_presence(bid,confirmed_destroy)
+            if live is None and not recycled: return  # Independently verified absent from both stores.
+            if attempt==3: break
+            target=live if live is not None else self._request('GET','wit/recyclebin/'+str(bid)+'?api-version=7.1').get('resource')
+            if not isinstance(target,dict) or str(target.get('id'))!=str(bid): raise Denied('Deletion identity not verified')
+            fields=target.get('fields',{})
+            if fields.get(self.settings.boards_marker)!=reference or fields.get('System.TeamProject')!=project:
+                raise Denied('Support deletion reference/project mismatch')
+            path=('wit/workitems/' if live is not None else 'wit/recyclebin/')+str(bid)
+            path+=('?destroy=true&api-version=7.1' if live is not None else '?api-version=7.1')
+            try:
+                self._request('DELETE',path)
+                confirmed_destroy=True  # Positive supported permanent-delete response, not an inferred 404.
+            except requests.RequestException as error:
+                if error.response is not None and error.response.status_code in (401,403): raise
+                # Timeout/transport/error is NOT success. Next iteration must independently
+                # prove visibility, active absence AND permanent recycle-bin absence.
+        raise Unavailable('Permanent Boards deletion requires retry or reconciliation')
 
     def state_changes(self,bid,after_revision,reference):
         bid=int(bid)

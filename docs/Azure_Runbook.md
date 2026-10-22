@@ -48,7 +48,9 @@ The deployment templates contain no application seed data or signing-secret valu
    Use the correct `-Region` for regional post-deployment stages. No generic all-resource
    deployment or automatic gate opening occurs.
 5. Obtain actual web/Functions outbound addresses, configure permitted addresses on
-   both SQL servers and service firewalls, then apply SQL scripts 001-005 in order.
+   both SQL servers and service firewalls, then follow the complete fresh/upgrade
+   [SQL checklist through 009](Database_Corrections.md), including updated 002–004,
+   prerequisites, version tracking and every GO batch.
    Configure managed-identity SQL users/roles separately on both servers as needed.
    No migration or job population runs at web startup. Database Admins maintain real
    reviewed postings using SSMS; there is no Excel/Drive runtime dependency.
@@ -144,11 +146,16 @@ that region becomes reachable; preserve its URI and pending cleanup record meanw
 
 ## Support retention and staff procedure
 
-Poll state history every five minutes. Use the timestamp of the first transition to
-Closed, not when polling discovers it. Unmapped workflow names alert and block inferred
-closure. Revisions and case references prevent unrelated or older updates overwriting
-newer state. Missing history or deleted items need reconciliation; never reset a date
-to now just to resume processing.
+Poll state history every five minutes. Configure actual process/state mappings;
+Resolved maps to In progress under the approved rule. Preserve the first observed
+Closed time even when evidence is absent, flag review and continue unrelated work.
+Follow [Support reconciliation](Support_Reconciliation.md) for migration 008,
+Helpdesk-to-Database-Admin SSMS evidence handoff and a subsequent valid closure.
+Later evidence never validates an earlier closure; reopening cannot reset retention.
+The separate history cursor keeps unmapped events retryable. Missing/conflicting
+history requires operator review, never a guessed state or a new retention date.
+`retention_holds` includes reconciliation attention flags; it does not stop deletion.
+Verify the existing boards_sync_failed/retention alerts and staff response.
 
 Begin original-case cleanup on day 27. Retries continue; day-29 outstanding cases
 require urgent investigation before day 30. Destroy Boards items permanently, delete
@@ -178,7 +185,6 @@ delegated Gmail need separately scoped cleanup. Never delete the tenant or a sha
 Boards organization. Record soft-deleted vaults, recoverable files/backups and residual
 charges. Stopping an app is not teardown of its billable plan. Finish before $200 total
 or 30 deployed days, and begin teardown at predicted lifecycle cost $180.
-
 
 ## Operator maintenance and original-region reconciliation
 
@@ -213,10 +219,42 @@ log quota and both alert delivery channels before depending on the prepared quer
 Prepared Helpdesk links are private blob references: staff must use authorized Azure
 tools; they are not anonymous downloads or public SAS URLs.
 
-
 For the first controlled activation, `sql/operator_serving_gate.sql` is an SSMS
 operator reference, not a migration. Its approval flag defaults to zero and it
 refuses to run unchanged. After actual verification, explicitly set only the approved
 region/enable values and coordinate the web/worker environment gates separately.
 Do not include this file in a wildcard migration runner. The scan inbox and upload
 state changes remain worker-only; the web identity has no added Clean-setting grant.
+
+## Current policy amendment — 21 October 2026
+
+[Approved policy decisions](Approved_Policy_Decisions.md) supersedes earlier
+unresolved public-analytics scope and five-state support wording in these notes.
+Public analytics is job-posting-only; counting/refresh conventions are approved and implemented offline;
+actual metadata review and live SQL verification remain. Application stages are New, In progress, Waiting for requester and
+Closed, with explicit actual Boards mapping still required. Closed requires verified
+delegated Gmail reply and completed handling, not Boards delivery. Apply migration
+006 and 008 under owner review (with 001–007 prerequisites); never run the
+operator evidence reference as a migration. The evidence procedure is created by
+008; see [Support reconciliation](Support_Reconciliation.md). Relevance phrase proposals remain inactive. No source
+documents, Azure topology, budget or lifecycle limits were changed.
+
+## Analytics completion — 22 October 2026
+
+[Job analytics](Job_Analytics.md) supersedes earlier pending-convention notes.
+Migration 007 and the counts query are prepared, with data access and public route
+wired. Country labels, Unknown handling, duplicate-vacancy responsibility and UTC
+retrieval timestamps follow the approved conventions. The category list is empty
+until staff approve real labels. Migration 007 is independent of support 006;
+approved support reconciliation is now implemented offline; actual Boards mapping,
+permissions and live SQL behavior still require verification. No live operation or posting activation
+occurred. Retain 30–50 reviewed launch jobs, uncapped collection and all 128
+collected records. Owner-run SQL verification is still required.
+
+## Database corrections and final schema — 22 October 2026
+
+The complete authoritative repository checklist is [Database_Corrections.md](Database_Corrections.md).
+Use it instead of older partial migration sequences. Final schema after 009 is 14
+application/operational tables plus SchemaVersions (15 total), replicated across
+both S0 databases. SQL execution is unverified. Review retention risks, manual
+Boards follow-up relationship and inactive-by-default job maintenance before release.

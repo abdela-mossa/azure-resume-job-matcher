@@ -28,7 +28,7 @@ class ProductionUITests(unittest.TestCase):
         c = app.test_client()
         self.assertIn(b"Results unavailable", c.get("/results?state=ready&results_confirmed=1").data)
         self.assertIn(b"Request unavailable", c.get("/processing?state=completed").data)
-        self.assertIn(b"Activity unavailable", c.get("/analytics?state=zero").data)
+        self.assertIn(b"Job statistics unavailable", c.get("/analytics?state=zero").data)
 
     def test_processing_states_require_backend_confirmation(self):
         for state, heading in (("waiting", "Waiting for security checks"), ("queued", "In the queue"),
@@ -62,14 +62,22 @@ class ProductionUITests(unittest.TestCase):
         self.assertNotIn("No qualifying matches", self.render("results", state="empty"))
 
     def test_analytics_no_fabricated_defaults(self):
-        self.assertIn("Activity unavailable", self.render("analytics", state="zero", metrics=[]))
-        self.assertIn("No activity records", self.render("analytics", state="empty", analytics_confirmed=True))
+        self.assertIn("Job statistics unavailable", self.render("analytics", state="zero", metrics=[]))
+        self.assertIn("Job statistics unavailable", self.render("analytics", state="empty", analytics_confirmed=True))
         zero = self.render("analytics", state="zero", analytics_confirmed=True,
-                           metrics=[{"label": "Completed", "value": 0}])
+                           active_total=0, last_updated="2026-10-21T12:00:00Z")
         self.assertIn("<dd>0</dd>", zero)
-        self.assertIn("No activity was recorded", zero)
-        for state, text in (("loading", "Loading activity"), ("failed", "Activity could not be loaded")):
+        self.assertIn("There are no active job postings", zero)
+        self.assertIn("Counts retrieved at", zero)
+        for state, text in (("loading", "Loading job statistics"), ("failed", "Job statistics could not be loaded")):
             self.assertIn(text, self.render("analytics", state=state, analytics_confirmed=True))
+        output = self.render("analytics", state="ready", analytics_confirmed=True,
+            active_total=2, last_updated="2026-10-21T12:00:00Z",
+            category_counts=[{"label":"Reviewed category","count":2}],country_counts=[{"label":"Canada","count":2}],
+            metrics=[{"label":"Resume count","value":999}], daily=[{"date":"private","completed":999}])
+        self.assertIn("Reviewed category",output)
+        self.assertNotIn("Resume count",output)
+        self.assertNotIn("Daily processing",output)
 
     def test_upload_stays_format_check_and_contact_rejects_posts(self):
         c = app.test_client()

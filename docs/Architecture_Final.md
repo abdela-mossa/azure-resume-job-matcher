@@ -109,7 +109,11 @@ before confirming receipt. Functions transfers it to private Boards with retries
 and duplicate prevention, using an authorised managed-identity Entra token, not a
 personal access token. Attachments remain in protected Blob storage with case links.
 
-Helpdesk tracks New, In Progress, Waiting for User, Resolved and Closed states.
+The source's five-state vocabulary is superseded by the approved application
+amendment: New, In progress, Waiting for requester and Closed. Resolved maps to
+In progress. See [Support reconciliation](Support_Reconciliation.md) for first
+observed closure, verified evidence and unchanged retention responsibilities.
+Actual Boards process/state correspondence still requires confirmation.
 Staff reply through individual delegated access to a dedicated Gmail mailbox;
 visitors have no Boards access. No mailbox address, integration or delegation has
 been verified in this task.
@@ -203,3 +207,28 @@ Use a new linked case for follow-up without automatic content/attachment copying
 Cleanup starts on day 27, with retries before the 30-day maximum. See the current
 [deployment/retention/recovery preparation](Azure_Runbook.md). The earlier evidence
 boundary above is historical; no live Azure verification is claimed by offline tests.
+
+## Current policy amendment — 21 October 2026
+
+[Approved policy decisions](Approved_Policy_Decisions.md) supersedes earlier
+unresolved public-analytics scope and five-state support wording in these notes.
+Public analytics is job-posting-only; counting/refresh conventions are approved and implemented offline;
+actual metadata review and live SQL verification remain. Application stages are New, In progress, Waiting for requester and
+Closed, with explicit actual Boards mapping still required. Closed requires verified
+delegated Gmail reply and completed handling, not Boards delivery. Apply migration
+006 and 008 under owner review (with 001–007 prerequisites); never run the
+operator evidence reference as a migration. The evidence procedure is created by
+008; see [Support reconciliation](Support_Reconciliation.md). Relevance phrase proposals remain inactive. No source
+documents, Azure topology, budget or lifecycle limits were changed.
+
+## Analytics completion — 22 October 2026
+
+[Job analytics](Job_Analytics.md) supersedes earlier pending-convention notes.
+Migration 007 and the counts query are prepared, with data access and public route
+wired. Country labels, Unknown handling, duplicate-vacancy responsibility and UTC
+retrieval timestamps follow the approved conventions. The category list is empty
+until staff approve real labels. Migration 007 is independent of support 006;
+approved support reconciliation is now implemented offline; actual Boards mapping,
+permissions and live SQL behavior still require verification. No live operation or posting activation
+occurred. Retain 30–50 reviewed launch jobs, uncapped collection and all 128
+collected records. Owner-run SQL verification is still required.

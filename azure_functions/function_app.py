@@ -16,7 +16,7 @@ logger=logging.getLogger('emerald.functions')
 def malware_scan_result(event: func.EventGridEvent):
     try:
         backend=get_backend(); backend.require_worker(); backend.require_component('scan')
-        EventGridAdapter(backend.settings.scan_topic,backend.repo,backend.settings).handle_authenticated_trigger(event)
+        EventGridAdapter(backend.settings.scan_topic,backend.repo,backend.settings,backend.blobs).handle_authenticated_trigger(event)
     except Exception:
         raise RuntimeError('Scan event rejected; reference '+str(uuid.uuid4())) from None
 

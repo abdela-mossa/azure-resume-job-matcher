@@ -39,24 +39,27 @@ class ScanTests(unittest.TestCase):
         for value in ['W/"old"','bad\r\nheader','',None]:
             with self.assertRaises(Invalid): canonical_etag(value)
     def test_early_event_is_committed_without_upload(self):
-        repo,connection,cursor=self.repo([None,None])
-        self.assertTrue(repo.scan_result('event','uri','0x1',True))
+        repo,connection,cursor=self.repo([None,('event',),None])
+        self.assertTrue(repo.scan_result('event','uri','0x1',True,datetime.now(timezone.utc)+timedelta(minutes=5)))
         connection.commit.assert_called_once()
         self.assertIn('INSERT dbo.ScanInbox',str(cursor.execute.call_args_list))
         self.assertNotIn('UPDATE dbo.Uploads',str(cursor.execute.call_args_list))
     def test_duplicate_event_does_not_insert_or_release_again(self):
-        fingerprint=hashlib.sha256(json.dumps(['uri','"0x1"',True],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+        deadline=datetime.now(timezone.utc)+timedelta(minutes=5)
+        fingerprint=hashlib.sha256(json.dumps(['uri','"0x1"',True,deadline.isoformat()],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
         repo,connection,cursor=self.repo([(fingerprint,),None])
-        self.assertTrue(repo.scan_result('event','uri','"0x1"',True))
+        self.assertTrue(repo.scan_result('event','uri','"0x1"',True,deadline))
         self.assertNotIn('INSERT dbo.ScanInbox',str(cursor.execute.call_args_list))
     def test_reused_event_id_with_changed_file_rolls_back(self):
         repo,connection,cursor=self.repo([('different-fingerprint',)])
-        with self.assertRaises(Denied): repo.scan_result('event','uri','0x2',True)
+        with self.assertRaises(Denied): repo.scan_result('event','uri','0x2',True,datetime.now(timezone.utc)+timedelta(minutes=5))
         connection.rollback.assert_called_once(); connection.commit.assert_not_called()
     def test_registration_reconciles_early_clean_for_original_and_copy(self):
         for role,kind in [('quarantine','resume'),('released','support')]:
             repo,connection,c=self.repo([('id',kind),(1,)])
             record={'id':'id','session_hash':'owner','kind':kind,'uri':'uri','name':'name','etag':'0x1','sha256':'hash','size':1,'extension':'.pdf','container_role':role,'released_copy':role=='released'}
+            now=datetime.now(timezone.utc)
+            record.update(created_at=now,scan_deadline=now+timedelta(minutes=10),expires_at=now+timedelta(hours=1) if kind=='resume' else None)
             with repo.transaction() as cursor: repo.add_upload(cursor,record,'case' if kind=='support' else None)
             c.fetchall.return_value=[('id',)]
             repo.reconcile_scans()
@@ -78,7 +81,8 @@ class ScanTests(unittest.TestCase):
         repo=Mock(); repo.scan_result.side_effect=Unavailable('isolated failure')
         event=Mock(topic='topic',event_type='Microsoft.Security.MalwareScanningResult',id='event')
         event.get_json.return_value={'blobUri':'uri','eTag':'0x1','scanResultType':'No threats found'}
-        with self.assertRaises(Unavailable): EventGridAdapter('topic',repo).handle_authenticated_trigger(event)
+        blobs=Mock(); blobs.scan_lifecycle.return_value={'scan_deadline':datetime.now(timezone.utc)+timedelta(minutes=5)}
+        with self.assertRaises(Unavailable): EventGridAdapter('topic',repo,None,blobs).handle_authenticated_trigger(event)
 
 
 class SqlAndLeaseTests(unittest.TestCase):
@@ -111,10 +115,9 @@ class SqlAndLeaseTests(unittest.TestCase):
         self.assertIn('DATEADD(day,-27',commands); self.assertIn('MailDeletionConfirmedAt IS NOT NULL',commands)
         # Reopening flags staff follow-up but cannot postpone the original deadline.
         self.assertNotIn("s.State='Closed'",commands); self.assertNotIn('s.RetentionHold=0',commands)
-        repo.support_state('case','In Progress',4,datetime(2026,1,1,tzinfo=timezone.utc))
-        sql=str(connection.cursor.return_value.execute.call_args_list)
-        self.assertIn('COALESCE(ClosedAt,?)',sql); self.assertIn('RetentionHold',sql)
-        self.assertNotIn('ELSE NULL END',connection.cursor.return_value.execute.call_args[0][0])
+        self.assertNotIn('ReconciliationRequired=0',commands)
+        self.assertNotIn('ValidClosedAt',commands)
+
 
 
 class ClosureAndConfigTests(unittest.TestCase):
@@ -122,15 +125,16 @@ class ClosureAndConfigTests(unittest.TestCase):
         changes=[{'revision':1,'state':'New','changed_at':'2026-01-01T00:00:00Z'},
                  {'revision':2,'state':'Closed','changed_at':'2026-01-02T00:00:00Z'},
                  {'revision':3,'state':'In Progress','changed_at':'2026-01-03T00:00:00Z'}]
-        found=state_updates(changes,{})
+        found=state_updates(changes,{'New':'New','Closed':'Closed','In Progress':'In progress'})
         self.assertEqual(found[1]['changed_at'],datetime(2026,1,2,tzinfo=timezone.utc))
         with self.assertRaises(PolicyRequired): state_updates([{**changes[0],'state':'Done'}],{})
         self.assertEqual(state_updates([{**changes[0],'state':'Done'}],{'Done':'Closed'})[0]['state'],'Closed')
-        with self.assertRaises(Invalid): state_updates([changes[1],changes[0]],{})
-        with self.assertRaises(Invalid):
-            state_updates([changes[0],{**changes[1],'changed_at':'2025-12-31T23:59:59Z'}],{})
+        unordered=state_updates([changes[1],changes[0]],{'New':'New','Closed':'Closed'})
+        self.assertEqual([event['revision'] for event in unordered],[1,2])
+        backwards=state_updates([changes[0],{**changes[1],'changed_at':'2025-12-31T23:59:59Z'}],{'New':'New','Closed':'Closed'})
+        self.assertLess(backwards[1]['changed_at'],backwards[0]['changed_at'])  # Repository records and flags it.
         # Equal timestamps are valid: revision order still establishes sequence.
-        same_time=state_updates([changes[0],{**changes[1],'changed_at':changes[0]['changed_at']}],{})
+        same_time=state_updates([changes[0],{**changes[1],'changed_at':changes[0]['changed_at']}],{'New':'New','Closed':'Closed'})
         self.assertEqual([item['revision'] for item in same_time],[1,2])
     def test_state_adapter_checks_case_identity_and_paginates_history(self):
         settings=Mock(boards_marker='Custom.Reference')
@@ -156,15 +160,18 @@ class ClosureAndConfigTests(unittest.TestCase):
 
 class ParsingRegressionTests(unittest.TestCase):
     def parse(self,text):
-        return parse_profile(text,Policy(),{'skill_terms':{'Python':[],'C++':[],'C#':[],'Azure SQL':[]},'completed_qualification_codes':list(initial_education()),'experience_relevance_terms':{'data':['data analyst']}},date(2026,10,21))
+        self.job={'job_id':'isolated-reviewed','required_months':24,'experience_rule':{'reviewed':True,'accepted_title_phrases':['data analyst'],'duty_rules':[]}}
+        return parse_profile(text,Policy(),{'skill_terms':{'Python':[],'C++':[],'C#':[],'Azure SQL':[]},'completed_qualification_codes':list(initial_education())},date(2026,10,21),jobs=[self.job])
     def test_punctuation_versions_negative_claims_and_longest_terms(self):
         p=self.parse('Skills: C++, C#, Azure SQL\nNo experience with Python')
         self.assertEqual(p['skills'],['azure sql','c#','c++'])
     def test_present_overlap_same_month_and_source_dates(self):
         p=self.parse('Data analyst Jan 2020 - Jan 2022\n\nData analyst Jan 2021 - Present')
-        self.assertEqual(p['experience_months']['data'],81)
-        self.assertTrue(p['experience_sources']['data'][0]['derived'])
-        self.assertEqual(self.parse('Data analyst Jan 2020 - Jan 2020')['experience_months']['data'],0)
+        from emerald.experience_rules import job_experience_key
+        key=job_experience_key(self.job)
+        self.assertEqual(p['experience_months'][key],81)
+        self.assertTrue(p['experience_sources'][key][0]['derived'])
+        self.assertEqual(self.parse('Data analyst Jan 2020 - Jan 2020')['experience_months'][key],0)
     def test_invalid_ambiguous_and_future_dates_stay_unknown(self):
         for dates in ['Janitor 2020 - Jan 2022','Jan 2022 - Jan 2020','2020 - 2022','Jan 2027 - Present','13/2020 - 14/2021']:
             self.assertIsNone(self.parse('Data analyst '+dates)['experience_months'])
@@ -212,6 +219,7 @@ class WorkerIsolationTests(unittest.TestCase):
     def test_unknown_workflow_does_not_block_other_cases(self):
         from test_backend import WorkflowTests
         helper=WorkflowTests(); backend=helper.backend()
+        backend.rules={'boards_state_map':{'Closed':'Closed'}}
         helper.repo.cases_to_sync.return_value=[{'RequestId':'first','BoardItemId':1,'BoardRevision':0},{'RequestId':'second','BoardItemId':2,'BoardRevision':0}]
         helper.boards.state_changes.side_effect=[([{'revision':1,'state':'Unmapped','changed_at':'2026-01-01T00:00:00Z'}],1),([{'revision':1,'state':'Closed','changed_at':'2026-01-02T00:00:00Z'}],1)]
         with patch.dict(os.environ,{'EMERALD_WORKERS_ENABLED':'true'}):

@@ -10,7 +10,7 @@ CREATE TABLE dbo.Jobs(
  JobId nvarchar(120) NOT NULL PRIMARY KEY, EmployerJobId nvarchar(200) NULL,
  Title nvarchar(300) NOT NULL, Company nvarchar(300) NOT NULL, Location nvarchar(300) NOT NULL,
  SourceUrl nvarchar(2000) NOT NULL, ApplicationUrl nvarchar(2000) NOT NULL,
- PostingDate date NULL, Active bit NOT NULL DEFAULT 1, Payload nvarchar(max) NOT NULL CHECK(ISJSON(Payload)=1),
+ PostingDate date NULL, Active bit NOT NULL DEFAULT 0, Payload nvarchar(max) NOT NULL CHECK(ISJSON(Payload)=1),
  UpdatedAt datetime2 NOT NULL DEFAULT SYSUTCDATETIME());
 CREATE TABLE dbo.JobSkills(JobId nvarchar(120) NOT NULL REFERENCES dbo.Jobs(JobId),Skill nvarchar(120) NOT NULL,PRIMARY KEY(JobId,Skill));
 CREATE INDEX IX_Jobs_Active ON dbo.Jobs(Active,PostingDate);

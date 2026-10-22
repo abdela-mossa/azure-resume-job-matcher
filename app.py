@@ -247,7 +247,13 @@ def results():
 
 @app.get("/analytics")
 def analytics():
-    return render_template("analytics.html", title="Aggregate analytics", state="unavailable", metrics=[], daily=[])
+    try:
+        if not g.available or g.backend is None: raise Unavailable('Job statistics unavailable')
+        report=g.backend.job_analytics()
+        return render_template("analytics.html",title="Aggregate analytics",**report)
+    except Exception:
+        # No SQL/provider details or fabricated zeroes are exposed on failure.
+        return render_template("analytics.html",title="Aggregate analytics",state="unavailable",analytics_confirmed=False)
 
 
 @app.get('/health/ready')

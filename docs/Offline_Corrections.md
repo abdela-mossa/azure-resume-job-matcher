@@ -80,14 +80,16 @@ new version. Migrations are never applied on application startup. None was execu
 
 1. Approve recorded experience relevance keys/phrases for reviewed job postings.
    No relevance mappings or job requirements are invented.
-2. Approve representative resume expectations and broader completed-education
-   extraction cases. The parser still expects explicit completed-education labels.
-3. Define public analytics measures, window/timezone, suppression and refresh;
-   public analytics remains unavailable. Operational measurements are not a newly
-   invented public analytics definition.
-4. Supply the actual Boards process/type/reference field and mappings for names
-   outside New, In Progress, Waiting for User, Resolved and Closed. Missing or unknown
-   mappings fail synchronization and alert; they never become guessed Closed states.
+2. Parser improvements are implemented in [Bounded parser](Bounded_Parser.md).
+   Broader/representative-resume evaluation remains later improvement work, not
+   a deployment prerequisite under the explicit 22 October approval.
+3. Public analytics conventions and implementation are complete offline. Approve
+   actual controlled category values and review posting metadata; verify migration
+   007, RCSI snapshots and effective SQL permissions later. See Job_Analytics.md.
+4. Supply the actual Boards process/type/reference field and every actual state
+   mapping except approved Resolved -> In progress. Unmapped transitions persist
+   a review flag and remain retryable; other known closures/cases continue.
+   See Support_Reconciliation.md for the completed offline evidence/lifecycle rules.
 5. Verify both integration identities' free Basic slots and narrow effective rights.
 6. Verify Canada East Read model/API/SKU availability and price. Earlier absence of
    retail meters was inconclusive; do not relocate extraction without a decision.
@@ -129,7 +131,6 @@ teardown at predicted lifecycle cost $180; no automatic scaling or paid licenses
 See [deployment and recovery procedures](Azure_Runbook.md). Azure provisioning,
 deployment, commit and push remain paused during this milestone.
 
-
 ## Final local checks
 
 Boards history validation also rejects backwards transition timestamps even when
@@ -154,8 +155,45 @@ ARM JSON files exactly match their checked-in generator. This is not Azure ARM
 schema validation, SQL Server execution or a Linux hosting test. Approved UI assets,
 navigation, templates and image are unchanged. Source-document hashes are rechecked.
 
-
 The prepared web Blob role is scoped to quarantine only. Helpdesk reads only the
 released-container scope under the clean-release condition; neither receives tag
 write access. Functions remains the trusted scan/application authority. Verify all
 actual inherited permissions and overwrites/version behavior before attachment release.
+
+## Current policy amendment — 21 October 2026
+
+[Approved policy decisions](Approved_Policy_Decisions.md) supersedes earlier
+unresolved public-analytics scope and five-state support wording in these notes.
+Public analytics is job-posting-only; counting/refresh conventions are approved and implemented offline;
+actual metadata review and live SQL verification remain. Application stages are New, In progress, Waiting for requester and
+Closed, with explicit actual Boards mapping still required. Closed requires verified
+delegated Gmail reply and completed handling, not Boards delivery. Apply migration
+006 and 008 under owner review (with 001–007 prerequisites); never run the
+operator evidence reference as a migration. The evidence procedure is created by
+008; see [Support reconciliation](Support_Reconciliation.md). Relevance phrase proposals remain inactive. No source
+documents, Azure topology, budget or lifecycle limits were changed.
+
+## Analytics completion — 22 October 2026
+
+[Job analytics](Job_Analytics.md) supersedes earlier pending-convention notes.
+Migration 007 and the counts query are prepared, with data access and public route
+wired. Country labels, Unknown handling, duplicate-vacancy responsibility and UTC
+retrieval timestamps follow the approved conventions. The category list is empty
+until staff approve real labels. Migration 007 is independent of support 006;
+approved support reconciliation is now implemented offline; actual Boards mapping,
+permissions and live SQL behavior still require verification. No live operation or posting activation
+occurred. Retain 30–50 reviewed launch jobs, uncapped collection and all 128
+collected records. Owner-run SQL verification is still required.
+
+## Approved database corrections — 22 October 2026
+
+[Database_Corrections.md](Database_Corrections.md) records explicit job-ID validation,
+inactive defaults/reviewed activation, completed-outbox cleanup, approved seven-day
+acknowledged-incident retention, expired upload-link detachment, manual Boards
+follow-up links and the complete fresh/upgrade SQL checklist through 009. Final
+schema is 14 application/operational tables plus SchemaVersions (15 total), with
+legacy ScanEvents removed only when empty/dependency-free. ScanInbox/authentication
+remain; expired resume profiles/results are distinct from support ownership hashes.
+Late uncorrelated scan receipts and failed external cleanup remain explicit retention
+risks. No live SQL execution, provisioning, deployment, commit or push occurred.
+Final topology, approved UI, $200 lifecycle budget and 30-day maximum are unchanged.

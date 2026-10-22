@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 from .errors import Invalid, PolicyRequired
+from .experience_rules import candidate_job_months
 
 
 def term(value):
@@ -75,9 +76,7 @@ def score_job(profile, job, policy):
     months=job.get("required_months")
     if months is not None:
         if type(months) is not int or months<0: raise Invalid("Invalid required months")
-        relevant=job.get("experience_key")
-        if months and not relevant: raise PolicyRequired("Relevant experience classification required")
-        actual=(profile.get("experience_months") or {}).get(term(relevant or ""))
+        actual=candidate_job_months(profile,job) if months else None
         parts["experience"]=Fraction(100) if months==0 else Fraction(0) if actual is None else min(Fraction(100),Fraction(100*actual,months))
         if actual is None and months: flags.append("experience_unknown"); gaps.append("Relevant experience not identified in the resume")
         else: strengths.append("Relevant completed experience compared with the recorded requirement")
