@@ -7,6 +7,7 @@
 <div class="match-results">
 {% for job in jobs %}<article class="card" aria-labelledby="job-{{ loop.index }}">
 <h2 id="job-{{ loop.index }}">{{ job.title }}</h2><p>{{ job.company }} · {{ job.location }}</p>
+<p class="salary">{{ job|salary_display }}</p>
 <p>{% if job.posting_date|default(none) %}Posted: <time datetime="{{ job.posting_date }}">{{ job.posting_date }}</time>{% else %}Posting date unavailable{% endif %}</p>
 {% if job.score is defined and job.score is number and job.score >= 0 and job.score <= 100 %}<p class="match-percentage"><strong>{{ '%.1f'|format(job.score) }}%</strong>{% if job.label|default(none) %} · {{ job.label }}{% endif %}</p>{% else %}<p>Percentage unavailable</p>{% endif %}
 <h3>Why this match</h3><ul>{% for reason in job.strengths|default([]) %}<li>{{ reason }}</li>{% else %}<li>No explanation is available.</li>{% endfor %}</ul>

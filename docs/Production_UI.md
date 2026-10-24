@@ -63,3 +63,10 @@ remain; expired resume profiles/results are distinct from support ownership hash
 Late uncorrelated scan receipts and failed external cleanup remain explicit retention
 risks. No live SQL execution, provisioning, deployment, commit or push occurred.
 Final topology, approved UI, $200 lifecycle budget and 30-day maximum are unchanged.
+
+## Informational match-card salary — 24 October 2026
+
+Actual qualifying match cards now display reviewed salary snapshot values, with
+Salary not provided. for missing/legacy amounts. Partial currency/period values
+are never inferred and hourly pay is never annualized. Formatting/scoring/data
+contracts and migration 011 are in [Jobs_and_Salary.md](Jobs_and_Salary.md).

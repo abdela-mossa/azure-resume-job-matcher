@@ -203,6 +203,12 @@ def privacy():
     return render_template("privacy.html", title="Privacy")
 
 
+@app.template_filter("salary_display")
+def salary_display_filter(value):
+    from emerald.salary import salary_display
+    return salary_display(value)
+
+
 @app.template_filter("job_link")
 def job_link(value):
     """Only render web URLs from the future validated job dataset."""

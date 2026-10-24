@@ -48,9 +48,10 @@ class ReviewedJobTests(unittest.TestCase):
         self.assertNotIn(JOB['job_id'],statement)
         self.assertEqual(parameters[0],JOB['job_id'])
         self.assertEqual(json.loads(parameters[1]),JOB)
-        self.assertEqual(parameters[2:],(None,False,False))
+        self.assertEqual(parameters[2:5],(None,False,False))
+        self.assertEqual(parameters[5:],(False,None,None,None,None))
         repo.add_reviewed_jobs([JOB],active=True,requirements_reviewed=True,availability_verified=True)
-        self.assertEqual(connection.cursor.return_value.execute.call_args.args[1][2:],(True,True,True))
+        self.assertEqual(connection.cursor.return_value.execute.call_args.args[1][2:5],(True,True,True))
 
     def test_failed_review_never_opens_database_connection(self):
         connect=Mock(); repo=SqlRepository(connect)
@@ -65,8 +66,8 @@ class ReviewedJobTests(unittest.TestCase):
         connection.close.assert_called_once()
 
     def test_sql_rejects_null_and_exact_identity_mismatches_explicitly(self):
-        sql=Path('sql/003_save_reviewed_job.sql').read_text(encoding='utf-8')
-        for text in ('@RecordId nvarchar(max)','@RecordId IS NULL','@Payload IS NULL',
+        sql=Path('sql/012_job_authority.sql').read_text(encoding='utf-8').replace("''","'")
+        for text in ('@RecordId nvarchar(max)','@RecordId IS NULL','@JobDetails IS NULL',
                      '@idCount<>1','@idType<>1','@payloadId IS NULL',
                      'DATALENGTH(@payloadId)<>DATALENGTH(@RecordId)',
                      '@payloadId COLLATE Latin1_General_100_BIN2<>@RecordId',
@@ -134,11 +135,11 @@ class RetentionAndMigrationTests(unittest.TestCase):
             self.assertIn('VALUES('+str(version)+')',Path('sql',f'{version:03}_{name}.sql').read_text(encoding='utf-8-sig'))
         import re
         tables=set()
-        for p in sorted(Path('sql').glob('00*.sql')):
+        for p in sorted(Path('sql').glob('[0-9][0-9][0-9]_*.sql')):
             source=p.read_text(encoding='utf-8-sig')
             tables.update(re.findall(r'CREATE TABLE dbo\.(\w+)',source))
             tables.difference_update(re.findall(r'DROP TABLE dbo\.(\w+)',source))
-        self.assertEqual(len(tables),15)
+        self.assertEqual(len(tables),14)
         self.assertIn('ScanInbox',tables)
         self.assertNotIn('ScanEvents',tables)
 

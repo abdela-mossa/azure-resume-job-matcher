@@ -134,13 +134,13 @@ class LifecycleTests(unittest.TestCase):
     def test_registration_uses_original_dates_not_sql_registration_time(self):
         connection=Mock(); repo=SqlRepository(lambda:connection); c=connection.cursor.return_value
         now=datetime.now(timezone.utc); created=now-timedelta(minutes=2)
-        record={'id':'file','session_hash':'owner','kind':'resume','uri':URI,'name':'name','etag':'version',
+        record={'id':'file','session_hash':'owner','kind':'resume','uri':URI,'name':URI.rsplit('/',1)[-1],'etag':'version',
                 'sha256':SHA,'size':1,'extension':'.pdf','created_at':created,
                 'scan_deadline':created+timedelta(minutes=10),'expires_at':now+timedelta(minutes=30)}
         with repo.transaction() as cursor: repo.add_upload(cursor,record)
         statement,values=c.execute.call_args.args
         self.assertNotIn('DATEADD',statement)
-        self.assertEqual(values[-3:],(created,record['scan_deadline'],record['expires_at']))
+        self.assertEqual(values[-4:-1],(created,record['scan_deadline'],record['expires_at']))
         record['scan_deadline']=now-timedelta(seconds=1)
         with self.assertRaises(Denied): repo.add_upload(c,record)
 

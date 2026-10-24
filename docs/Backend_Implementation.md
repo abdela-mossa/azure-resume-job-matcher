@@ -127,3 +127,29 @@ remain; expired resume profiles/results are distinct from support ownership hash
 Late uncorrelated scan receipts and failed external cleanup remain explicit retention
 risks. No live SQL execution, provisioning, deployment, commit or push occurred.
 Final topology, approved UI, $200 lifecycle budget and 30-day maximum are unchanged.
+
+## JobDetails and optional salary — 24 October 2026
+
+Migration 011 atomically renames Jobs.Payload to JobDetails, adds nullable salary
+columns and installs the updated reviewed-job procedure. Runtime reads salary from
+SQL columns and carries exact decimal strings into Results.Payload snapshots and
+the actual result cards. Other Payload columns, scoring and retention are unchanged.
+See [Jobs_and_Salary.md](Jobs_and_Salary.md); SQL execution remains unverified.
+
+
+## Current storage authority after migrations 012/013 — 24 October 2026
+
+Apply verified 001–011, then 012_job_authority.sql and 013_file_authority.sql,
+with serving/worker gates closed, before this application version. Historical
+scripts remain unchanged; do not reapply old SaveReviewedJob definitions afterward.
+[Database_Redundancy.md](Database_Redundancy.md) supersedes earlier JobSkills,
+duplicated JSON metadata/salary, BlobName and ReleasedUri/ReleasedETag guidance.
+It includes refusal/reconciliation steps, current maintenance contracts, file retry/
+scan/deletion boundaries and the Planning & Architecture handoff. The executable
+final inventory/ERD is now **14 tables including SchemaVersions, eight SQL FKs**.
+Jobs columns own current posting metadata/salary; JobDetails owns requirements and
+nonduplicate details. Released-copy rows own their exact identity and scan lifecycle,
+with application-only SourceUploadId links; names are derived from full BlobUri.
+Results and deletion-task snapshots remain intentional. No SQL/Azure execution or
+real data reconciliation is claimed. All live verification, retention deadlines,
+controlled recovery, $200 lifecycle budget and 30-day maximum remain unchanged.

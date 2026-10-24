@@ -147,7 +147,7 @@ class Backend:
                 self.blobs.require_local(r['BlobUri'],r['BlobName'],'released' if r['IsReleaseCopy'] else 'quarantine')
                 if r['IsReleaseCopy']:
                     links.append(self.blobs.publish(r['BlobName'],r['ETag']))  # SQL-confirmed clean copy; ABAC denies untagged copies
-                elif not r['ReleasedUri']:
+                elif not r['HasReleaseCopy']:
                     self.repo.reserve_bytes('scanned-bytes',r['ContentBytes'],5_000_000_000)
                     copy=self.blobs.release(r['BlobName'],r['ETag'],owner_expires_at=record['ClosedAt']+timedelta(days=30) if record.get('ClosedAt') else None)
                     copy.update(id=str(uuid.uuid4()),session_hash=r['SessionHash'],kind='support',extension=r['Extension'],container_role='released',released_copy=True)

@@ -80,17 +80,26 @@ not send a whole multi-batch script through one pyodbc execute call.
     refuses unexpected ScanEvents records/dependencies, drops the empty legacy table,
     and records version 9. If refusal occurs, preserve data and investigate; do not
     manually empty the table to make the migration pass.
-12. Inspect actual schema, defaults, constraints, roles, procedures, triggers and all
-    versions 1–9. Expected final count: 14 application/operational + SchemaVersions =
-    15 tables. Actual SQL execution, locking, rollbacks, permissions and concurrency
-    remain required verification; a successful static test is not a migration result.
-13. Configure actual identities, endpoint/listener, same protected signing secret,
+12. Apply **010_scan_lifecycle.sql**; refuse unknown legacy scan lifecycles.
+13. Apply **011_jobs_details_salary.sql**; rename only Jobs.Payload, preserve JSON,
+    add nullable decimal salary columns and validate the new maintenance parameters.
+14. Apply **012_job_authority.sql**; compare duplicate metadata/salary and JobSkills,
+    refuse unique/conflicting data or unexpected dependencies, replace the procedure,
+    strip only reconciled duplicate JSON properties and safely remove JobSkills.
+15. Apply **013_file_authority.sql**; validate exact URI/name and released identities,
+    migrate SourceUploadId links and retire duplicated file columns transactionally.
+16. Inspect actual schema, defaults, constraints/function, roles, procedures, triggers
+    and all versions 1–13. Expected final count: 13 application/operational plus
+    SchemaVersions = **14 tables, eight SQL FKs**. Verify live rollback/rerun,
+    ownership, concurrent release registration and deletion acknowledgment behavior.
+    A successful static test is not a migration result; preserve conflicting data.
+17. Configure actual identities, endpoint/listener, same protected signing secret,
     regional service settings and verified readiness dependencies. Enable only the
     authorized restricted proof. Support stays off until actual Boards state mapping,
     Basic-slot availability, effective deletion permissions, released-file access and
     Gmail/retention responsibilities are verified. Never set verification flags to
     bypass checks. Add/drill the East replica and controlled recovery before release.
-14. Database Admin reviews 30–50 launch jobs, real current availability, full source
+18. Database Admin reviews 30–50 launch jobs, real current availability, full source
     requirements, approved education policy, exact skills and job-specific relevance.
     Keep complex records inactive until representation is agreed. Populate the empty
     analytics controlled list separately and assign reviewed category/country values.
@@ -225,3 +234,34 @@ and unconfirmed. Budget, Final topology and all prior pending work are preserved
 
 Latest bounded-correction suite: 184 passing automated tests (isolated only).
 Migration 010 adds a column, not a table; final logical table count remains 15.
+
+## Jobs/salary upgrade — 24 October 2026
+
+After the complete 001–010 sequence and object/version checks, apply
+[011_jobs_details_salary.sql](../sql/011_jobs_details_salary.sql) with gates closed,
+then deploy the matching application version. The atomic upgrade renames only
+Jobs.Payload to JobDetails, adds four nullable salary columns and replaces the
+maintenance procedure with @JobDetails and explicit optional salary parameters.
+Do not reapply historical 003 after 011. No JSON is rewritten/backfilled and existing
+Active values/records are preserved. [Jobs_and_Salary.md](Jobs_and_Salary.md) supplies
+full validation/display contracts and live verification steps. Salary is employer-
+supported, optional and informational; matching rules are unchanged. Count remains
+15 tables. No live SQL execution, activation, provisioning or deployment occurred.
+
+
+## Current storage authority after migrations 012/013 — 24 October 2026
+
+Apply verified 001–011, then 012_job_authority.sql and 013_file_authority.sql,
+with serving/worker gates closed, before this application version. Historical
+scripts remain unchanged; do not reapply old SaveReviewedJob definitions afterward.
+[Database_Redundancy.md](Database_Redundancy.md) supersedes earlier JobSkills,
+duplicated JSON metadata/salary, BlobName and ReleasedUri/ReleasedETag guidance.
+It includes refusal/reconciliation steps, current maintenance contracts, file retry/
+scan/deletion boundaries and the Planning & Architecture handoff. The executable
+final inventory/ERD is now **14 tables including SchemaVersions, eight SQL FKs**.
+Jobs columns own current posting metadata/salary; JobDetails owns requirements and
+nonduplicate details. Released-copy rows own their exact identity and scan lifecycle,
+with application-only SourceUploadId links; names are derived from full BlobUri.
+Results and deletion-task snapshots remain intentional. No SQL/Azure execution or
+real data reconciliation is claimed. All live verification, retention deadlines,
+controlled recovery, $200 lifecycle budget and 30-day maximum remain unchanged.

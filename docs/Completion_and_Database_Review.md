@@ -1,10 +1,10 @@
 # Completion summary and database-design review
 
-Review date: 22 October 2026. Updated after the approved offline database-correction milestone; the original read-only findings are recorded below with their resolution.
+Review date: 22 October 2026. Storage-authority inventory updated 24 October 2026. Updated after the approved offline database-correction milestone; the original read-only findings are recorded below with their resolution.
 
-After applying migrations through 010, the final schema defines **14 application/operational tables plus one migration-tracking table: 15 tables per database**. These are executable definitions, not a claim of a deployed database. Earlier migrations temporarily define ScanEvents; 009 removes it only when empty and dependency-free. The original review had 38 pending files, and saving its first version made 39. Pending file counts are historical snapshots; use `git status --porcelain=v1 --untracked-files=all` for the current total.
+After applying migrations through 013, the final schema defines **13 application/operational tables plus one migration-tracking table: 14 tables per database**. JobSkills is removed by guarded migration 012; no other table is added or removed. These are executable definitions, not a claim of a deployed database. Earlier migrations temporarily define ScanEvents; 009 removes it only when empty and dependency-free. The original review had 38 pending files, and saving its first version made 39. Pending file counts are historical snapshots; use `git status --porcelain=v1 --untracked-files=all` for the current total.
 
-The Final design remains **two regional S0 databases—Canada Central and Canada East—with asynchronous replication and a failover-group read/write listener, using manual failover**. The secondary replicates the same logical schema and data. Describe this as **one 15-table logical schema replicated across two regional databases**, not 30 distinct logical tables. Server-level identities, firewall settings and other regional configuration still require separate verification; database replication does not establish them automatically.
+The Final design remains **two regional S0 databases—Canada Central and Canada East—with asynchronous replication and a failover-group read/write listener, using manual failover**. The secondary replicates the same logical schema and data. Describe this as **one 14-table logical schema replicated across two regional databases**, do not multiply the logical count by two. Server-level identities, firewall settings and other regional configuration still require separate verification; database replication does not establish them automatically.
 
 This document records implementation evidence and discrepancies. It does not authorize provisioning, deployment, architecture changes or edits to the Final source documents. Preserve the **$200 total lifecycle budget**, **maximum 30 deployed days** and provisioning pause. The owner performs Azure operations after explicit approval.
 
@@ -57,14 +57,14 @@ This is a proposal only. No Azure resources, account settings or services were a
 
 ## 3. Exact schema inventory
 
-All final tables below are defined by actual `CREATE TABLE` statements in the SQL scripts and survive the later migrations. Historically there are 16 CREATE TABLE definitions; migration 009 removes the unused ScanEvents table, leaving 15. They are **prepared executable definitions, not evidence that any database has been created or migrated**.
+All final tables below are defined by actual `CREATE TABLE` statements in the SQL scripts and survive the later migrations. Historically there are 16 CREATE TABLE definitions; 009 removes unused ScanEvents and 012 removes redundant JobSkills after data/dependency guards, leaving 14. They are **prepared executable definitions, not evidence that any database has been created or migrated**.
 
 | Classification | Count | Tables |
 |---|---:|---|
-| Core application data | 8 | Jobs, JobSkills, AnalyticsCategories, Sessions, Uploads, Profiles, Results, SupportRequests |
+| Core application data | 7 | Jobs, AnalyticsCategories, Sessions, Uploads, Profiles, Results, SupportRequests |
 | Application operational/tracking data | 6 | ScanInbox, Outbox, RecoveryControl, UsageCounters, WorkerFailures, SupportStateEvents |
 | Migration tracking | 1 | SchemaVersions |
-| **Final repository-defined tables after 009** | **15** | **14 application/operational + 1 migration tracker** |
+| **Final repository-defined tables after 013** | **14** | **13 application/operational + 1 migration tracker** |
 
 There are no additional executable definitions for separate experience-rule, skill-alias, attachment, analytics-summary or follow-up-link tables. Experience rules and qualifications are held in job JSON/configuration; attachments use `Uploads`; analytics are calculated queries. Documentation and configuration concepts are not additional SQL tables.
 
@@ -84,6 +84,9 @@ Azure SQL’s platform/system catalog objects are separate and are not included 
 | [008_support_reconciliation.sql](../sql/008_support_reconciliation.sql) | Reconciliation receipts, separate history cursor and Database Admin evidence procedure |
 | [009_database_completion.sql](../sql/009_database_completion.sql) | Preserve existing activation, default new jobs inactive and safely remove empty/dependency-free ScanEvents; version 9 |
 | [010_scan_lifecycle.sql](../sql/010_scan_lifecycle.sql) | Add immutable ScanInbox ExpiresAt; refuse legacy receipts with unknown lifecycle; no new table |
+| [011_jobs_details_salary.sql](../sql/011_jobs_details_salary.sql) | Atomic Jobs-only metadata rename, nullable salary columns/checks and updated maintenance procedure; existing JSON/data preserved |
+| [012_job_authority.sql](../sql/012_job_authority.sql) | Compare metadata/salary/skills, refuse conflicts, remove JobSkills, strip duplicate JSON facts, install final maintenance procedure and JSON authority constraint |
+| [013_file_authority.sql](../sql/013_file_authority.sql) | Validate URI/name and released-copy identity, migrate source links, drop duplicated file columns; no state/deadline changes |
 | [analytics_counts.sql](../sql/analytics_counts.sql) | Consistent active-job aggregation reference; no summary table |
 | [operator_serving_gate.sql](../sql/operator_serving_gate.sql) | Refusal-by-default operator gate reference; not a schema migration |
 | [operator_support_reply_evidence.sql](../sql/operator_support_reply_evidence.sql) | Refusal-by-default SSMS evidence handoff reference; not a migration |
@@ -94,23 +97,15 @@ In the following inventory, **`?` means nullable**; all other columns are `NOT N
 
 ### 1. Jobs — reviewed posting metadata and matching requirements
 
-**Columns:** `JobId nvarchar(120)`, `EmployerJobId nvarchar(200)?`, `Title nvarchar(300)`, `Company nvarchar(300)`, `Location nvarchar(300)`, `SourceUrl nvarchar(2000)`, `ApplicationUrl nvarchar(2000)`, `PostingDate date?`, `Active bit`, `Payload nvarchar(max)`, `UpdatedAt datetime2`, `AnalyticsCategoryId int?`, `AnalyticsCountry varchar(24)?`.
+**Columns:** `JobId nvarchar(120)`, `EmployerJobId nvarchar(200)?`, `Title nvarchar(300)`, `Company nvarchar(300)`, `Location nvarchar(300)`, `SourceUrl nvarchar(2000)`, `ApplicationUrl nvarchar(2000)`, `PostingDate date?`, `Active bit`, `JobDetails nvarchar(max)`, `UpdatedAt datetime2`, `AnalyticsCategoryId int?`, `AnalyticsCountry varchar(24)?`, `SalaryMin decimal(19,4)?`, `SalaryMax decimal(19,4)?`, `SalaryPeriod varchar(6)?`, `SalaryCurrency varchar(3)?`.
 
-**Keys/constraints:** PK `JobId`. FK `AnalyticsCategoryId → AnalyticsCategories.CategoryId`. JSON validity is checked. Country accepts Canada, United States, Canada & United States, or NULL. Defaults include `Active=0` and current `UpdatedAt`. Employer Job ID is optional and not unique; internal Job ID is the stable application identity.
+**Keys/constraints:** PK `JobId`. FK `AnalyticsCategoryId → AnalyticsCategories.CategoryId`. JSON validity is checked on JobDetails; CK_JobDetails_NoCurrentFacts uses the schema-bound JobDetailsHasNoCurrentFacts function to reject duplicate current posting/salary/activation properties of any JSON type. JobDetails stores requirements, reviewed experience rules and other nonduplicated source details; relational columns own current posting metadata and salary. Migration 012 compares existing values before removing only matching duplicate properties, preserving unknown nonduplicate keys. Required/preferred skills remain distinct arrays in JobDetails; JobSkills is no longer a table. Salary amounts must be nonnegative; a maximum requires a minimum and must be >= it. Period is hourly/annual or NULL; currency is a reviewed three-letter uppercase code or NULL. Salary is optional for activation and has no scoring effect. Existing rows get NULL salary values; no old JSON hints are inferred/backfilled. Country accepts Canada, United States, Canada & United States, or NULL. Defaults include `Active=0` and current `UpdatedAt`. Employer Job ID is optional and not unique; internal Job ID is the stable application identity.
 
 **Indexes:** `IX_Jobs_Active(Active,PostingDate)` and filtered `IX_Jobs_ActiveAnalytics(AnalyticsCategoryId,AnalyticsCountry) WHERE Active=1`.
 
 **Retention:** no automatic deletion. Staff maintain availability; existing Results references restrict deletion. New jobs remain inactive unless explicitly activated after review; ordinary edits do not activate drafts or silently deactivate existing active records. Required/preferred skills, education and experience rules remain in JSON. Database Admins must maintain one active record per duplicated vacancy without automatically deleting collected records.
 
-### 2. JobSkills — relational required-skill list
-
-**Columns:** `JobId nvarchar(120)`, `Skill nvarchar(120)`.
-
-**Keys/constraints:** composite PK `(JobId,Skill)`. FK `JobId → Jobs.JobId`; no cascade. The maintenance procedure rebuilds this list from required skills. No additional secondary index is defined.
-
-**Retention:** no automatic cleanup; maintained with the posting. Runtime matching currently reads `Jobs.Payload`, so this is a parallel representation that must remain consistent. It is not a separate preferred-skill table.
-
-### 3. AnalyticsCategories — controlled primary category list
+### 2. AnalyticsCategories — controlled primary category list
 
 **Columns:** `CategoryId int IDENTITY(1,1)`, `Label nvarchar(120)`.
 
@@ -118,7 +113,7 @@ In the following inventory, **`?` means nullable**; all other columns are `NOT N
 
 **Retention:** no automatic deletion; referenced categories cannot be deleted without handling Jobs references. The list is empty until reviewed values are supplied. It is separate from experience relevance; the inactive catalogue does not populate it.
 
-### 4. Sessions — anonymous ownership and CSRF records
+### 3. Sessions — anonymous ownership and CSRF records
 
 **Columns:** `SessionHash char(64)`, `CsrfToken varchar(128)`, `CreatedAt datetime2`, `ExpiresAt datetime2`.
 
@@ -128,24 +123,24 @@ In the following inventory, **`?` means nullable**; all other columns are `NOT N
 
 **Retention:** application access expires after 24 hours. Physical deletion waits until no Uploads or SupportRequests reference the session; support-linked ownership metadata can therefore remain longer than 24 hours under the support lifecycle. Cleanup clears its CSRF token at expiry. Only the ownership hash/timestamps remain for FK integrity; expired resume profiles/results are separately deleted. An expired row does not authorize continued public access. Retrying failed external deletion may temporarily retain necessary upload metadata and must be escalated, not represented as completed erasure.
 
-### 5. Uploads — resume/attachment records, exact-file identity and processing state
+### 4. Uploads — resume/attachment records, exact-file identity and processing state
 
 **Columns:**
 
 - Identity/ownership: `UploadId uniqueidentifier`, `SessionHash char(64)`, `SupportId uniqueidentifier?`, `Kind varchar(10)`.
-- Storage: `ContainerRole varchar(12)`, `IsReleaseCopy bit`, `BlobUri nvarchar(2000)`, `BlobName varchar(200)`, `ETag varchar(200)`, `ContentHash char(64)`, `ContentBytes int`, `ReleasedETag varchar(200)?`, `ReleasedUri nvarchar(2000)?`, `Extension varchar(8)`.
+- Storage: `ContainerRole varchar(12)`, `IsReleaseCopy bit`, `BlobUri nvarchar(2000)`, `ETag varchar(200)`, `ContentHash char(64)`, `ContentBytes int`, `SourceUploadId uniqueidentifier?`, `Extension varchar(8)`.
 - State/timing: `ScanState varchar(20)`, `State varchar(20)`, `CreatedAt datetime2`, `ScanDeadline datetime2`, `ExpiresAt datetime2?`, `ResultsState varchar(12)?`, `QueuedAt datetime2?`, `CompletedAt datetime2?`.
 - Worker control: `LeaseUntil datetime2?`, `LeaseToken uniqueidentifier?`, `Attempts int`, `ErrorReference varchar(36)?`.
 
-**Keys/constraints:** PK `UploadId`. FKs `SessionHash → Sessions.SessionHash` and optional `SupportId → SupportRequests.RequestId`. Unique `(BlobUri,ETag)`. Checks enforce 1–5,242,880 bytes, kind in resume/support, approved scan/processing/result states, nonnegative attempts, scan deadline after creation, NULL expiry for support files and later expiry for resumes. Defaults include quarantine, original-copy flag false, Pending scan, waiting state and zero attempts.
+**Keys/constraints:** PK `UploadId`. FKs `SessionHash → Sessions.SessionHash` and optional `SupportId → SupportRequests.RequestId`. Unique `(BlobUri,ETag)`. SourceUploadId is an application-only original-upload reference, with no FK; UX_Uploads_ReleaseSource is a unique filtered index for non-NULL links. CK_Uploads_ReleaseSource restricts non-NULL links to support released copies and forbids self-links. Full BlobUri is authoritative provenance, and BlobName is derived only in query output. Released-copy rows own their URI/ETag/scan/lifecycle; the old source-row ReleasedUri/ReleasedETag columns are removed. Checks enforce 1–5,242,880 bytes, kind in resume/support, approved scan/processing/result states, nonnegative attempts, scan deadline after creation, NULL expiry for support files and later expiry for resumes. Defaults include quarantine, original-copy flag false, Pending scan, waiting state and zero attempts.
 
 **Indexes:** `IX_Uploads_Expiry(ExpiresAt,State)`, `IX_Uploads_Scan(ScanState,ScanDeadline)` and `IX_Uploads_Owner(SessionHash,CreatedAt DESC)`.
 
 The attachment trigger limits original support attachments to two; file-format validation is application logic. Resume formats are PDF/DOCX; support formats are PDF/PNG/JPEG. SQL storage metadata is not proof that a file passed scanning. Released copies require their own authenticated clean-scan confirmation before release.
 
-**Retention:** resume access expires at 24 hours; source blobs are deleted after processing, with cleanup retries. Failed/timed-out files also become deletion candidates. Support cleanup starts on day 27 after first closure. Row removal waits for blob-deletion acknowledgment and removal of dependent profiles/results. Binary files remain in protected Blob storage, not SQL binary columns.
+**Retention:** resume access expires at 24 hours; source blobs are deleted after processing, with cleanup retries. Failed/timed-out files also become deletion candidates. Support cleanup starts on day 27 after first closure. Row removal waits for blob-deletion acknowledgment and removal of dependent profiles/results. A registered released-copy row also waits until its original upload row is gone, preserving retry/idempotency evidence even if the copy failed or was externally deleted. There is no source FK, so original deletion remains independent; a later cleanup pass removes the copy row after its acknowledgment. This remains case-bound metadata, not a new retention period. Binary files remain in protected Blob storage, not SQL binary columns.
 
-### 6. Profiles — normalized extracted resume profile
+### 5. Profiles — normalized extracted resume profile
 
 **Columns:** `UploadId uniqueidentifier`, `Payload nvarchar(max)`.
 
@@ -153,7 +148,7 @@ The attachment trigger limits original support attachments to two; file-format v
 
 **Retention:** inaccessible through the expired session/upload; deleted by cleanup when the resume upload expires. No independent expiry column. The payload is structured personal data and requires the same protection as the associated resume workflow.
 
-### 7. Results — qualifying ranked matches
+### 6. Results — qualifying ranked matches
 
 **Columns:** `UploadId uniqueidentifier`, `JobId nvarchar(120)`, `Rank int`, `Payload nvarchar(max)`.
 
@@ -161,7 +156,7 @@ The attachment trigger limits original support attachments to two; file-format v
 
 **Retention:** access requires an owned, unexpired, completed upload. Cleanup deletes rows after upload expiry. Result payloads preserve presentation data; they are not fabricated placeholders. Qualification/scoring is application logic, not a SQL score constraint.
 
-### 8. SupportRequests — durable support receipt and lifecycle
+### 7. SupportRequests — durable support receipt and lifecycle
 
 **Columns:**
 
@@ -179,7 +174,7 @@ Evidence updates/procedure execution are denied to web/worker roles. Helpdesk su
 
 ScanEvents is a **removed historical table**, not a final application table. Migration 009 refuses to discard existing rows or unexpected SQL dependencies; no runtime insert/read caller or required cleanup dependency remains. It does not remove ScanInbox.
 
-### 9. ScanInbox — durable early authenticated scan receipts
+### 8. ScanInbox — durable early authenticated scan receipts
 
 **Columns:** `EventId nvarchar(200)`, `EventHash char(64)`, `BlobUri nvarchar(2000)`, `ETag varchar(200)`, `Clean bit`, `ReceivedAt datetime2`, `ExpiresAt datetime2`.
 
@@ -189,7 +184,7 @@ ScanEvents is a **removed historical table**, not a final application table. Mig
 
 **Retention:** ExpiresAt is the signed original scan deadline (existing ten-minute maximum, shortened by the original session expiry/known support deadline where applicable), never receipt time plus a new period. Missing, expired, forged or unverifiable proof is not persisted. Early valid receipts can precede their Uploads row, but cannot create it. Cleanup deletes expired receipts; expiry blocks use even before physical cleanup. Application logic correlates exact URI/ETag, detects conflicting event identities and checks the same original deadline. A durable receipt acknowledgment is not a claim of successful processing.
 
-### 10. Outbox — durable delivery, processing and deletion work
+### 9. Outbox — durable delivery, processing and deletion work
 
 **Columns:** `OutboxId uniqueidentifier`, `Kind varchar(20)`, `AggregateId uniqueidentifier`, `Payload nvarchar(max)`, `CreatedAt datetime2`, `AvailableAt datetime2`, `LeaseUntil datetime2?`, `LeaseToken uniqueidentifier?`, `Attempts int`, `CompletedAt datetime2?`.
 
@@ -201,7 +196,7 @@ No FK exists on polymorphic `AggregateId`. Application code binds acknowledgment
 
 **Retention:** completed rows are purged after parent upload/case deletion and required acknowledgments, with cleared leases and no unfinished work for the same aggregate. No resume/profile/message content is stored in operational payloads. Unfinished work and required acknowledgments are retained for retry, with overdue/orphaned work contributing to the existing outbox failure alert. Failed external cleanup is an explicit deadline conflict, never an automatic retention extension. Delete work retries beyond the normal attempt limit.
 
-### 11. RecoveryControl — singleton regional serving gate
+### 10. RecoveryControl — singleton regional serving gate
 
 **Columns:** `Id int`, `ServingRegion varchar(30)?`, `ServingEnabled bit`, `Revision bigint`.
 
@@ -209,7 +204,7 @@ No FK exists on polymorphic `AggregateId`. Application code binds acknowledgment
 
 **Retention:** persists for the application lifecycle. Region choices and writable-database checks are enforced by application/operator code; there is no SQL region-value check. The SQL gate alone does not open web/worker environment gates. This intentional control record is not sample application data.
 
-### 12. UsageCounters — lifecycle usage safeguards
+### 11. UsageCounters — lifecycle usage safeguards
 
 **Columns:** `CounterDate date`, `Meter varchar(30)`, `Used bigint`.
 
@@ -217,7 +212,7 @@ No FK exists on polymorphic `AggregateId`. Application code binds acknowledgment
 
 **Retention:** no automatic purge/reset. Despite the date-shaped key, current code uses `2000-01-01` as a lifecycle-wide bucket, not a daily allowance. These operational safeguards are not public resume/session analytics or a complete Azure billing cap.
 
-### 13. WorkerFailures — durable poison-message incidents
+### 12. WorkerFailures — durable poison-message incidents
 
 **Columns:** `Reference uniqueidentifier`, `UploadId uniqueidentifier?`, `CreatedAt datetime2`, `AcknowledgedAt datetime2?`.
 
@@ -225,7 +220,7 @@ No FK exists on polymorphic `AggregateId`. Application code binds acknowledgment
 
 **Retention:** approved purge seven days after acknowledgment; unacknowledged incidents are never automatically deleted. UploadId is detached when the upload is deleted, the resume expires or the support first-closure deadline is reached. Remaining opaque reference/timestamps contain no message bodies or resume/profile content. Acknowledgment begins the seven-day window, not immediate deletion.
 
-### 14. SupportStateEvents — reconciliation event receipts
+### 13. SupportStateEvents — reconciliation event receipts
 
 **Columns:** `RequestId uniqueidentifier`, `BoardRevision int`, `EventHash char(64)`, `ObservedState nvarchar(32)`, `SourceState nvarchar(128)`, `ChangedAt datetime2`, `ClosureEligible bit`, `RecordedAt datetime2`.
 
@@ -233,13 +228,13 @@ No FK exists on polymorphic `AggregateId`. Application code binds acknowledgment
 
 **Retention:** cascades with final support-case deletion; no independent deadline. Duplicate receipts do not reevaluate closure eligibility after later evidence. This is metadata-only history, not stored Gmail content or proof that a reply was sent.
 
-### 15. SchemaVersions — migration tracking, listed separately
+### 14. SchemaVersions — migration tracking, listed separately
 
 **Columns:** `Version int`, `AppliedAt datetime2`.
 
 **Keys/constraints:** PK `Version`; applied time defaults to SQL UTC. No FKs or additional secondary indexes.
 
-**Retention:** retained for database lifetime. Every script 001–010 now records its version. On older databases, updated 002–004 must actually be reapplied/verified before recording missing versions; the recording time is not a fabricated original execution date. Versions alone cannot prove that every later GO batch, procedure or permission completed; inspect objects and effective permissions too. See Database_Corrections.md for the ordered checklist. Database initialization metadata is not artificial job/profile/result data.
+**Retention:** retained for database lifetime. Every script 001–013 now records its version. On older databases, updated 002–004 must actually be reapplied/verified before recording missing versions; the recording time is not a fabricated original execution date. Versions alone cannot prove that every later GO batch, procedure or permission completed; inspect objects and effective permissions too. See Database_Corrections.md for the ordered checklist. Database initialization metadata is not artificial job/profile/result data.
 
 ## 4. Mermaid ER diagram
 
@@ -250,7 +245,6 @@ For this diagram, **solid lines denote declared SQL foreign keys**; **dashed lin
 ```mermaid
 erDiagram
     AnalyticsCategories |o--o{ Jobs : category
-    Jobs ||--o{ JobSkills : required_skills
     Sessions ||--o{ SupportRequests : owns
     Sessions ||--o{ Uploads : owns
     SupportRequests |o--o{ Uploads : optional_case
@@ -259,6 +253,7 @@ erDiagram
     Jobs ||--o{ Results : matched_job
     SupportRequests ||--o{ SupportStateEvents : "receipts; delete cascade"
 
+    Uploads |o..o| Uploads : "SourceUploadId on copy; no FK"
     Uploads |o..o{ ScanInbox : "URI and ETag; no FK"
     Uploads |o..o{ WorkerFailures : "UploadId; no FK"
     Uploads |o..o{ Outbox : "AggregateId for process/delete-blob"
@@ -267,11 +262,11 @@ erDiagram
     Jobs {
         nvarchar JobId PK
         int AnalyticsCategoryId FK
-        nvarchar Payload
-    }
-    JobSkills {
-        nvarchar JobId PK,FK
-        nvarchar Skill PK
+        nvarchar JobDetails
+        decimal SalaryMin
+        decimal SalaryMax
+        varchar SalaryPeriod
+        varchar SalaryCurrency
     }
     AnalyticsCategories {
         int CategoryId PK
@@ -287,8 +282,7 @@ erDiagram
         uniqueidentifier SupportId FK
         nvarchar BlobUri
         varchar ETag
-        nvarchar ReleasedUri
-        varchar ReleasedETag
+        uniqueidentifier SourceUploadId
     }
     Profiles {
         uniqueidentifier UploadId PK,FK
@@ -339,21 +333,21 @@ erDiagram
     }
 ```
 
-Additional application-only references are `Uploads.ReleasedUri/ReleasedETag` to released-copy records and `SupportRequests.BoardItemId` to external Boards work items. Neither is a SQL FK. Follow-ups deliberately use a manual Boards relationship, not a SQL relationship table; actual reference name/direction must be confirmed before staff use it. No automatic copying or recreation is implemented. External Blob, Boards, Gmail and Entra objects are not additional application SQL tables.
+Additional application-only references include `Uploads.SourceUploadId` from a released copy to its original (may dangle after independent original deletion), and `SupportRequests.BoardItemId` to external Boards work items. Neither is a SQL FK. Follow-ups deliberately use a manual Boards relationship, not a SQL relationship table; actual reference name/direction must be confirmed before staff use it. No automatic copying or recreation is implemented. External Blob, Boards, Gmail and Entra objects are not additional application SQL tables.
 
-There are **9 declared foreign-key relationships** in the final combined schema. Only SupportStateEvents-to-SupportRequests specifies delete cascade; the other relationships require explicit handling before parent deletion. The Outbox and early ScanInbox intentionally do not enforce parent existence with FKs.
+There are **8 declared foreign-key relationships** in the final combined schema. Only SupportStateEvents-to-SupportRequests specifies delete cascade; the other relationships require explicit handling before parent deletion. The Outbox and early ScanInbox intentionally do not enforce parent existence with FKs.
 
 ## 5. Verification limits
 
 The original read-only review inspected every SQL script, repository/data-access code, Azure SQL adapter, orchestration, configuration and operational callers. The subsequent approved offline corrections changed code/scripts/docs and ran automated checks, but **never executed SQL or contacted live services**.
 
-The corrected suite passes **184 automated tests**, including isolated job-maintenance validation, parameterized procedure calls, SQL guard/retention contracts, final-schema inventory, legacy-table removal and existing upload/security/reconciliation regressions. `pip check` and `git diff --check` are part of the offline verification. SQL assertions and cursor doubles do not prove actual procedure branches, successful migrations, concurrent locking, effective permissions, replication or deletion.
+The current suite passes **208 automated tests**, including authority/release/retry/deletion checks, isolated job-maintenance validation, salary validation/display/snapshots, parameterized procedure calls, SQL guard/retention contracts, final-schema inventory, legacy-table removal and existing upload/security/reconciliation regressions. `pip check` and `git diff --check` pass. SQL assertions and cursor doubles do not prove actual procedure branches, successful migrations, concurrent locking, effective permissions, replication or deletion.
 
 No Final source document was edited. No dependencies were added and no commit, push or deployment was performed. Live verification still includes migrations/defaults/version tracking/GO batches, procedure and trigger execution, RCSI, identities on both servers, authenticated scan events, attachment denials, concurrent receipts/cleanup, actual deletion and recoverable-copy responsibilities, readiness gates and controlled failover/failback. Prices/account state were not refreshed. Section 8 supersedes earlier receipt-time TTL and ambiguous-deletion findings with the bounded offline corrections; physical deletion, permissions and actual runtime behavior remain unverified.
 
 ## 6. Proposal-ready summary for Emerald — Planning & Architecture
 
-> EMERALD uses Azure SQL as its sole runtime application database. The Final architecture provides an S0 database in Canada Central and a replicated S0 secondary in Canada East, joined through a manually controlled failover group. The repository defines one logical schema containing 14 application/operational tables and one migration-tracking table, replicated rather than counted as separate regional datasets. It stores reviewed jobs, anonymous ownership records, upload and scan metadata, normalized profiles, ranked results, support receipts and operational work. Public analytics are calculated from active job records. Resume access expires after 24 hours; support deletion is governed by first closure, with cleanup beginning on day 27 and a 30-day deadline. SQL scripts and application interfaces are prepared offline; live migration, security, replication, recovery and deletion verification remain required. Completed operational work is purged after required acknowledgments; acknowledged incidents expire after seven days with expired upload links detached. Follow-ups use a manual Boards relationship without copied content or retention extension. New jobs default inactive and require explicit reviewed activation. Signed scan lifecycle bounds and authenticated active/Recycle Bin deletion verification are implemented offline; the live-verification limits in section 8 remain before release. No retention extension is approved.
+> EMERALD uses Azure SQL as its sole runtime application database. The Final architecture provides an S0 database in Canada Central and a replicated S0 secondary in Canada East, joined through a manually controlled failover group. The repository defines one logical schema containing 13 application/operational tables and one migration-tracking table, replicated rather than counted as separate regional datasets. It stores reviewed jobs, anonymous ownership records, upload and scan metadata, normalized profiles, ranked results, support receipts and operational work. Public analytics are calculated from active job records. Resume access expires after 24 hours; support deletion is governed by first closure, with cleanup beginning on day 27 and a 30-day deadline. SQL scripts and application interfaces are prepared offline; live migration, security, replication, recovery and deletion verification remain required. Completed operational work is purged after required acknowledgments; acknowledged incidents expire after seven days with expired upload links detached. Follow-ups use a manual Boards relationship without copied content or retention extension. New jobs default inactive and require explicit reviewed activation. Signed scan lifecycle bounds and authenticated active/Recycle Bin deletion verification are implemented offline; the live-verification limits in section 8 remain before release. No retention extension is approved.
 
 The latest approved support amendment remains: Resolved maps to In progress; premature closure records the original retention deadline and reconciliation flag; Helpdesk supplies verified Gmail reply/completed-handling evidence for Database Admin recording; a subsequent valid closure never resets the original deadline. No website administrator dashboard or Gmail integration is introduced. Preserve the Final architecture, approved UI, $200 lifecycle budget and 30-day maximum. Final proposal/architecture source updates require a later approved task.
 
@@ -361,14 +355,14 @@ The latest approved support amendment remains: Resolved maps to In progress; pre
 
 [Database_Corrections.md](Database_Corrections.md) contains the complete fresh/upgrade migration order, validation and activation contract, approved seven-day incident policy, Outbox cleanup conditions, support ownership distinction, manual Boards follow-up instructions, outstanding risks and revised Planning & Architecture handoff. [support-followup.example.json](../config/support-followup.example.json) is an unapproved manual-only configuration reference; it is not consumed by the application and enables no automatic relationship or recreation behavior.
 
-The corrected final table count is **15 total: eight core application, six application-operational and one migration tracker**, with **nine database-enforced foreign keys**. All 15 final tables remain replicated to the secondary; do not double the logical count.
+The corrected final table count is **14 total: seven core application, six application-operational and one migration tracker**, with **eight database-enforced foreign keys**. All 14 final tables remain replicated to the secondary; do not double the logical count.
 
 ## 8. Bounded retention corrections — completed offline 22 October 2026
 
 This section supersedes the earlier receipt-time TTL and ambiguous-deletion gaps.
 Only the two approved corrections were implemented. No new services, dependency,
 public UI, business scoring, retention extension or Final source edit is introduced.
-Final schema after 010 remains **15 tables with nine SQL foreign keys**.
+Historical schema after 010 was **15 tables with nine SQL foreign keys**.
 
 ### A. Late or uncorrelated scan metadata
 
@@ -528,3 +522,54 @@ Offline verification for these two bounded corrections: **184 tests passed**;
 HTTP assertions use isolated fixtures and test doubles; no real SQL or account
 operation is implied. The ER diagram and table inventory include required
 ScanInbox.ExpiresAt from migration 010 without adding a table.
+
+## 9. Jobs naming and informational salary — 24 October 2026
+
+[Jobs_and_Salary.md](Jobs_and_Salary.md) records migration 011, validation/maintenance,
+lossless decimal snapshots, actual match-card display, legacy fallback and the short
+Planning & Architecture handoff. Only Jobs.Payload is renamed to JobDetails; Profiles,
+Results and Outbox keep Payload. Four nullable salary columns add no table or FK:
+inventory at migration 011 was **15 tables and nine SQL foreign keys**; migration 012 below supersedes that count, replicated to both
+S0 regions without multiplying the logical count. Missing salary is not a review/
+activation blocker. No ranking, 60/25/15 weights, 60% threshold or tie rule changes.
+
+Apply verified 001–010 first, then atomic 011, 012 and 013 with serving/worker gates closed, before
+deploying this app. Historical 001/003 references to Payload are intentional before
+011; do not reapply old 003 over the new procedure. Compare existing JSON byte hashes,
+IDs, activation flags and row counts across the real rename; verify new columns are
+NULL on existing rows. No migration or application-record update has run here.
+Tests/static checks do not prove actual SQL execution, ODBC or geo-replication.
+The full regression suite passes 194 tests after this change; dependency and
+whitespace checks pass. The earlier 184-test result in section 8 records that
+previous milestone, before the salary tests were added.
+
+## 10. Bounded storage-authority consolidation — 24 October 2026
+
+[Database_Redundancy.md](Database_Redundancy.md) records each accepted/adapted recommendation,
+reader/writer evidence, conflict boundaries, migration sequence, live verification and
+Planning & Architecture handoff. The resulting executable schema is **14 tables,
+eight SQL FKs**: seven core, six operational, one migration tracker. The secondary
+replicates this same schema/data, not an additional set of logical tables.
+
+Current posting metadata and salary are relational Jobs columns; requirements and
+reviewed relevance remain JobDetails JSON. SaveReviewedJob validates a full input,
+stores only nonduplicate JSON, writes metadata/salary columns atomically and preserves
+explicit activation guards. Unknown source-detail keys are retained. Results.Payload
+continues to snapshot matches including salary; later posting edits never rewrite it.
+AnalyticsCategories and category/country assignments remain unchanged.
+
+Uploads.BlobUri retains full region/account/container provenance; names are derived,
+not reconstructed from serving-region configuration. Each released-copy Uploads row
+owns its own URI, ETag, authenticated scan result and original lifecycle, linked by
+SourceUploadId. It never inherits a clean scan from its original. Independent blob
+deletion receipts, scan inbox, source/copy deadlines, support first/valid closure,
+observed/mapped history and task-specific lease acknowledgments remain distinct.
+
+Migrations 001–011 remain unchanged. Apply 012 then 013 only after every existing-data
+and dependency guard succeeds; conflicts halt that transactional migration without
+choosing a winner. Do not skip guards or fabricate values. No real database/catalog,
+SQL execution, Azure resource, live recovery or file deletion was tested here.
+
+Offline completion evidence for 012/013: **208 automated tests passed**, `pip check`
+reported no broken requirements, and `git diff --check` passed. SQL checks remain
+static and use cursor doubles; concurrency/DDL/constraints require real SQL testing.

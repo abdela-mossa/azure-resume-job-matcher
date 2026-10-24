@@ -57,7 +57,7 @@ class ScanTests(unittest.TestCase):
     def test_registration_reconciles_early_clean_for_original_and_copy(self):
         for role,kind in [('quarantine','resume'),('released','support')]:
             repo,connection,c=self.repo([('id',kind),(1,)])
-            record={'id':'id','session_hash':'owner','kind':kind,'uri':'uri','name':'name','etag':'0x1','sha256':'hash','size':1,'extension':'.pdf','container_role':role,'released_copy':role=='released'}
+            record={'id':'id','session_hash':'owner','kind':kind,'uri':'https://fixture.invalid/quarantine/name','name':'name','etag':'0x1','sha256':'hash','size':1,'extension':'.pdf','container_role':role,'released_copy':role=='released'}
             now=datetime.now(timezone.utc)
             record.update(created_at=now,scan_deadline=now+timedelta(minutes=10),expires_at=now+timedelta(hours=1) if kind=='resume' else None)
             with repo.transaction() as cursor: repo.add_upload(cursor,record,'case' if kind=='support' else None)

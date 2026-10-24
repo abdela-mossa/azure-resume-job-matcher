@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 from .errors import Invalid
 from .experience_rules import reviewed_job_rule
+from .salary import SALARY_FIELDS,salary_values
 
 
 def validate_job(job):
@@ -23,6 +24,7 @@ def validate_job(job):
     education=result.get('education_requirement')
     if education is not None and not (isinstance(education,str) or isinstance(education,list) and all(isinstance(v,str) for v in education)):
         raise Invalid('Invalid recorded education alternatives')
+    if any(key in result for key in SALARY_FIELDS): result.update(salary_values(result))
     return result
 
 

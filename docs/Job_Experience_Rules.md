@@ -1,8 +1,8 @@
 # Per-job experience review — mechanism implemented, data approval pending
 
 22 October 2026. No job rule or posting is activated by this change. Use the
-existing Azure SQL `Jobs.Payload` JSON field; no service, dependency, schema or
-new occupation taxonomy is needed. Each rule belongs only to its stable internal
+Azure SQL `Jobs.JobDetails` JSON field after migration 011 (formerly Jobs.Payload);
+no new service, dependency or occupation taxonomy is needed for these rules. Each rule belongs only to its stable internal
 `job_id`, which the repository checks against the SQL row identity.
 
 ## Empty structure
@@ -63,7 +63,7 @@ do not activate them through a compatibility fallback.
    entry. A missing rule is allowed and produces unknown experience; a malformed
    approved rule is rejected. Automated fixtures exercise the mechanism, not real
    posting approval or availability.
-5. `dbo.SaveReviewedJob` already accepts nested JSON in `@Payload` with stable
+5. `dbo.SaveReviewedJob` already accepts nested JSON in `@JobDetails` after 011 (`@Payload` in historical 003) with stable
    `@RecordId`. No schema migration is needed for this rule field. Save reviewed
    preparation data in an owner-controlled transaction and set `Active=0` before
    committing. The existing procedure's insert default is Active=1, so do not call
@@ -86,3 +86,9 @@ Use the corrected SaveReviewedJob procedure and ordered checklist in
 explicit activation and edits to active postings require actual requirement and
 current-availability review. Exact internal IDs and optional employer IDs remain
 distinct. Keep unknown requirements explicit and complex postings inactive.
+
+
+After 012, the same experience/skill/education requirements remain in JobDetails;
+JobSkills is removed only after unique-information guards. Current posting metadata
+is assembled from Jobs columns. See [Database_Redundancy.md](Database_Redundancy.md)
+for the final procedure contract; no relevance mappings or scoring rules change.

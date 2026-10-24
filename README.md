@@ -44,3 +44,13 @@ See [correction evidence and source comparison](docs/Offline_Corrections.md) and
 contains prepared ARM JSON; `scripts/` defaults to offline preparation. Do not run
 an execution path without separately approved cloud access, prerequisites and costs.
 No Azure resource or Final source document was changed in this milestone.
+
+
+## Current database preparation
+
+Apply migrations in order through **013** before deploying this application version.
+The current inventory is **14 logical tables including SchemaVersions**, replicated
+across the existing two S0 databases. See [storage authority and migration guards](docs/Database_Redundancy.md)
+and the [complete inventory and ER diagram](docs/Completion_and_Database_Review.md).
+208 tests pass locally; no SQL/Azure migration or deployment is implied. Earlier
+milestone test counts above are historical. Gates and provisioning remain paused.

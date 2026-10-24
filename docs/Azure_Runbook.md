@@ -258,3 +258,30 @@ Use it instead of older partial migration sequences. Final schema after 009 is 1
 application/operational tables plus SchemaVersions (15 total), replicated across
 both S0 databases. SQL execution is unverified. Review retention risks, manual
 Boards follow-up relationship and inactive-by-default job maintenance before release.
+
+## Current final Jobs schema — 24 October 2026
+
+Follow the migration checklist through **011**, including 010's receipt safeguard.
+011 must precede this app version: Jobs now uses JobDetails and optional salary
+columns. Only historical pre-011 scripts use Jobs.Payload. Follow
+[Jobs_and_Salary.md](Jobs_and_Salary.md) for byte-preservation and maintenance checks;
+no salary values, job activation or other application data are seeded. Do not
+reinstall historical procedure 003 after 011. No live execution is claimed.
+
+
+## Current storage authority after migrations 012/013 — 24 October 2026
+
+Apply verified 001–011, then 012_job_authority.sql and 013_file_authority.sql,
+with serving/worker gates closed, before this application version. Historical
+scripts remain unchanged; do not reapply old SaveReviewedJob definitions afterward.
+[Database_Redundancy.md](Database_Redundancy.md) supersedes earlier JobSkills,
+duplicated JSON metadata/salary, BlobName and ReleasedUri/ReleasedETag guidance.
+It includes refusal/reconciliation steps, current maintenance contracts, file retry/
+scan/deletion boundaries and the Planning & Architecture handoff. The executable
+final inventory/ERD is now **14 tables including SchemaVersions, eight SQL FKs**.
+Jobs columns own current posting metadata/salary; JobDetails owns requirements and
+nonduplicate details. Released-copy rows own their exact identity and scan lifecycle,
+with application-only SourceUploadId links; names are derived from full BlobUri.
+Results and deletion-task snapshots remain intentional. No SQL/Azure execution or
+real data reconciliation is claimed. All live verification, retention deadlines,
+controlled recovery, $200 lifecycle budget and 30-day maximum remain unchanged.
