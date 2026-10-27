@@ -1,0 +1,24 @@
+{
+  "currency": "CAD",
+  "plannedBudget": 283.31,
+  "actualCostAlerts": [
+    100,
+    175,
+    225
+  ],
+  "dailyReviewNotificationThreshold": 15,
+  "inclusiveLifecycleCloseoutTrigger": 240,
+  "uncertaintyReserve": 43.31,
+  "unexpectedPersonalContingencyMaximum": 100,
+  "contingencyIncludedInPlan": false,
+  "controlsApproved": true,
+  "maximumDeployedDays": 30,
+  "creditExpiryDate": "2026-11-24",
+  "creditExpiryTimeVerified": false,
+  "formalSubmissionDeadline": "2026-12-12",
+  "targetSubmissionDate": "2026-11-20",
+  "targetCleanupDate": "2026-11-22",
+  "targetsAreAutomaticSchedules": false,
+  "operator": "Abdela",
+  "currentCreditValueVerified": false
+}

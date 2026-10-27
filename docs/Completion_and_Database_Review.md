@@ -1,12 +1,12 @@
 # Completion summary and database-design review
 
-Review date: 22 October 2026. Storage-authority inventory updated 24 October 2026. Updated after the approved offline database-correction milestone; the original read-only findings are recorded below with their resolution.
+Review date: 22 October 2026; owner-readiness alignment: 26 October 2026. Storage-authority inventory updated 24 October 2026. Updated after the approved offline database-correction milestone; the original read-only findings are recorded below with their resolution.
 
 After applying migrations through 013, the final schema defines **13 application/operational tables plus one migration-tracking table: 14 tables per database**. JobSkills is removed by guarded migration 012; no other table is added or removed. These are executable definitions, not a claim of a deployed database. Earlier migrations temporarily define ScanEvents; 009 removes it only when empty and dependency-free. The original review had 38 pending files, and saving its first version made 39. Pending file counts are historical snapshots; use `git status --porcelain=v1 --untracked-files=all` for the current total.
 
 The Final design remains **two regional S0 databases—Canada Central and Canada East—with asynchronous replication and a failover-group read/write listener, using manual failover**. The secondary replicates the same logical schema and data. Describe this as **one 14-table logical schema replicated across two regional databases**, do not multiply the logical count by two. Server-level identities, firewall settings and other regional configuration still require separate verification; database replication does not establish them automatically.
 
-This document records implementation evidence and discrepancies. It does not authorize provisioning, deployment, architecture changes or edits to the Final source documents. Preserve the **$200 total lifecycle budget**, **maximum 30 deployed days** and provisioning pause. The owner performs Azure operations after explicit approval.
+This document records implementation evidence and discrepancies. It does not authorize provisioning, deployment, architecture changes or edits to the Final source documents. Apply the approved **CA$283.31 working ceiling** (displayed US$200 credit equivalent, expires 24 November 2026), **maximum 30 deployed days** and provisioning pause. The owner performs Azure operations after explicit approval.
 
 ## 1. Completion status
 
@@ -34,7 +34,7 @@ Document Intelligence Read supplies text extraction; the application does not ad
 | Follow-up relationship was not represented | Approved manual Boards relationship, no SQL table. Staff instructions and an unapproved manual-only relationship configuration example are supplied. Actual relationship name/direction still require project confirmation. |
 | Missing/inconsistent internal IDs could bypass SQL validation | Procedure explicitly checks NULL, blank/whitespace, JSON type/count and binary exact identity/length; optional employer IDs remain independent. |
 | New jobs defaulted active | Defaults and maintenance now stage new jobs inactive. Explicit activation/review parameters and requirements validation are prepared; existing Active values are preserved. |
-| Migration checklist was inconsistent | [Database_Corrections.md](Database_Corrections.md) is the complete fresh/upgrade checklist through 010, including prerequisites, GO batches and versions. |
+| Migration checklist was inconsistent | [Database_Corrections.md](Database_Corrections.md) is the complete fresh/upgrade checklist through 013, including prerequisites, GO batches and versions. |
 | Legacy ScanEvents remained | No runtime dependency remains. Migration 009 refuses unexpected records/dependencies before dropping the table. ScanInbox and authentication/correlation remain. |
 | Additional indexes were speculative | Deferred until real performance evidence; no speculative indexes added. |
 
@@ -51,7 +51,7 @@ Use the existing proposal for a **restricted, owner-operated Canada Central proo
 
 Prerequisites are reviewed deployment packages/Linux ODBC compatibility, owner review of the corrected SQL scripts and remaining retention risks, actual subscription/identity/network inputs, current regional availability and a current lifecycle cost forecast. Configure only the dependencies needed for the restricted proof; do not bypass prerequisites or mark verification complete merely to open gates. Real job-rule approval and controlled analytics labels remain data-preparation tasks before those features are released.
 
-The earlier **CAD 5–10 proof allowance is historical planning guidance, not a refreshed quote**. All proof costs count toward the same **$200 total lifecycle budget and maximum 30 deployed days**. Confirm actual currency, tax, earlier spend, usage, monitoring, backup/soft-delete and teardown costs before approval. Export sanitized verification evidence and tear down unless a budgeted continuation is approved. Cost alerts do not enforce a spending cap.
+The earlier **CAD 5–10 proof allowance is historical planning guidance, not a refreshed quote**. All proof costs count toward the same **CA$283.31 working ceiling and maximum 30 deployed days**, before credit expiry. Confirm actual currency, tax, earlier spend, usage, monitoring, backup/soft-delete and teardown costs before approval. Export sanitized verification evidence and tear down unless a budgeted continuation is approved. Cost alerts do not enforce a spending cap.
 
 This is a proposal only. No Azure resources, account settings or services were accessed or changed during the review or while saving this document.
 
@@ -90,6 +90,8 @@ Azure SQL’s platform/system catalog objects are separate and are not included 
 | [analytics_counts.sql](../sql/analytics_counts.sql) | Consistent active-job aggregation reference; no summary table |
 | [operator_serving_gate.sql](../sql/operator_serving_gate.sql) | Refusal-by-default operator gate reference; not a schema migration |
 | [operator_support_reply_evidence.sql](../sql/operator_support_reply_evidence.sql) | Refusal-by-default SSMS evidence handoff reference; not a migration |
+| [operator_early_cleanup.sql](../sql/operator_early_cleanup.sql) | Bounded operator Prepare/Finalize around real external deletion; no new table/version or changed retention deadline |
+| [operator_fresh_database_check.sql](../sql/operator_fresh_database_check.sql) | Owner-only read-only empty-state/initialization verification after 001–013; not a migration or seeding action |
 
 Application evidence includes [repository.py](../emerald/repository.py), [azure_adapters.py](../emerald/azure_adapters.py), [service.py](../emerald/service.py), [runtime.py](../emerald/runtime.py), [config.py](../emerald/config.py), [analytics.py](../emerald/analytics.py), [support_states.py](../emerald/support_states.py), [maintenance.py](../scripts/maintenance.py) and the [Functions entry points](../azure_functions/function_app.py).
 
@@ -341,7 +343,7 @@ There are **8 declared foreign-key relationships** in the final combined schema.
 
 The original read-only review inspected every SQL script, repository/data-access code, Azure SQL adapter, orchestration, configuration and operational callers. The subsequent approved offline corrections changed code/scripts/docs and ran automated checks, but **never executed SQL or contacted live services**.
 
-The current suite passes **208 automated tests**, including authority/release/retry/deletion checks, isolated job-maintenance validation, salary validation/display/snapshots, parameterized procedure calls, SQL guard/retention contracts, final-schema inventory, legacy-table removal and existing upload/security/reconciliation regressions. `pip check` and `git diff --check` pass. SQL assertions and cursor doubles do not prove actual procedure branches, successful migrations, concurrent locking, effective permissions, replication or deletion.
+The previous storage-authority suite passed **208 automated tests**, including authority/release/retry/deletion checks, isolated job-maintenance validation, salary validation/display/snapshots, parameterized procedure calls, SQL guard/retention contracts, final-schema inventory, legacy-table removal and existing upload/security/reconciliation regressions. `pip check` and `git diff --check` pass. SQL assertions and cursor doubles do not prove actual procedure branches, successful migrations, concurrent locking, effective permissions, replication or deletion.
 
 No Final source document was edited. No dependencies were added and no commit, push or deployment was performed. Live verification still includes migrations/defaults/version tracking/GO batches, procedure and trigger execution, RCSI, identities on both servers, authenticated scan events, attachment denials, concurrent receipts/cleanup, actual deletion and recoverable-copy responsibilities, readiness gates and controlled failover/failback. Prices/account state were not refreshed. Section 8 supersedes earlier receipt-time TTL and ambiguous-deletion findings with the bounded offline corrections; physical deletion, permissions and actual runtime behavior remain unverified.
 
@@ -349,7 +351,7 @@ No Final source document was edited. No dependencies were added and no commit, p
 
 > EMERALD uses Azure SQL as its sole runtime application database. The Final architecture provides an S0 database in Canada Central and a replicated S0 secondary in Canada East, joined through a manually controlled failover group. The repository defines one logical schema containing 13 application/operational tables and one migration-tracking table, replicated rather than counted as separate regional datasets. It stores reviewed jobs, anonymous ownership records, upload and scan metadata, normalized profiles, ranked results, support receipts and operational work. Public analytics are calculated from active job records. Resume access expires after 24 hours; support deletion is governed by first closure, with cleanup beginning on day 27 and a 30-day deadline. SQL scripts and application interfaces are prepared offline; live migration, security, replication, recovery and deletion verification remain required. Completed operational work is purged after required acknowledgments; acknowledged incidents expire after seven days with expired upload links detached. Follow-ups use a manual Boards relationship without copied content or retention extension. New jobs default inactive and require explicit reviewed activation. Signed scan lifecycle bounds and authenticated active/Recycle Bin deletion verification are implemented offline; the live-verification limits in section 8 remain before release. No retention extension is approved.
 
-The latest approved support amendment remains: Resolved maps to In progress; premature closure records the original retention deadline and reconciliation flag; Helpdesk supplies verified Gmail reply/completed-handling evidence for Database Admin recording; a subsequent valid closure never resets the original deadline. No website administrator dashboard or Gmail integration is introduced. Preserve the Final architecture, approved UI, $200 lifecycle budget and 30-day maximum. Final proposal/architecture source updates require a later approved task.
+The latest approved support amendment remains: Resolved maps to In progress; premature closure records the original retention deadline and reconciliation flag; Helpdesk supplies verified Gmail reply/completed-handling evidence for Database Admin recording; a subsequent valid closure never resets the original deadline. No website administrator dashboard or Gmail integration is introduced. Preserve the Final architecture, approved UI, amended CA$283.31 lifecycle ceiling and 30-day maximum. Final proposal/architecture source updates require a later approved task.
 
 ## 7. Approved correction evidence and owner checklist
 
@@ -514,7 +516,7 @@ Recycle Bin verification, permanent destruction, identity mismatch, generic/mask
 404, denied permissions and incomplete visibility proof. SDK/HTTP and SQL use test
 doubles only. Existing upload/security/presentation/matching regressions remain.
 No dependencies, services, UI or Final source files were changed. Provisioning,
-deployment, commit and push remain paused. Preserve the $200 lifecycle budget,
+deployment, commit and push remain paused. Preserve the amended CA$283.31 lifecycle ceiling,
 maximum 30 deployed days and owner-operated Azure setup boundary.
 
 Offline verification for these two bounded corrections: **184 tests passed**;
@@ -573,3 +575,76 @@ SQL execution, Azure resource, live recovery or file deletion was tested here.
 Offline completion evidence for 012/013: **208 automated tests passed**, `pip check`
 reported no broken requirements, and `git diff --check` passed. SQL checks remain
 static and use cursor doubles; concurrency/DDL/constraints require real SQL testing.
+
+
+## 11. Owner-operated Azure readiness — 26 October 2026
+
+[Owner_Azure_Readiness_2026-10-26.md](Owner_Azure_Readiness_2026-10-26.md) compares
+Final4 proposal text/architecture/ER diagrams and Aligned4 with this repository.
+The diagrams agree with **14 tables including SchemaVersions and eight SQL FKs**.
+Migrations 001–013 remain unchanged in this review; operator scripts are separate.
+No SQL, Azure account, current price/availability or live permission was inspected.
+
+The approved budget amendment supersedes all older CA$200/CA$180 language, including
+historical quotations elsewhere: plan within CA$283.31, not CA$383.31; CA$100 is only
+unexpected-cost contingency, and any likely need must be reported promptly. Credit
+expires November 24, 2026; its displayed CAD equivalent and exact expiry time need
+owner confirmation. This is independent of the 30 deployed-day maximum. Approved
+actual alerts are CA$100/175/225, daily review CA$15 and inclusive lifecycle closeout
+at CA$240. Runtime execution guards require agreement,
+verified cutoff and a forecast including tax/cleanup rather than silently retaining
+old limits. No payment, credit increase or subscription upgrade is authorized.
+
+Confirmed local corrections: basic signatures only before quarantine; post-clean
+deep inspection retained for resumes and required before support copies; independent
+Operations deployment delays paid Front Door; empty Front Door ID keeps web ingress
+denied; new budget template has no default alert thresholds; teardown requires
+external cleanup evidence and removes monitoring last. UI, salary, scoring, schemas,
+scan authentication and recovery fencing remain unchanged. A representative-resume
+accuracy study is deferred; live security/integration/cleanup checks remain required.
+
+Restricted proof cannot rely on session expiry to finish within 24 hours, and normal
+day-27 support cleanup cannot alone complete earlier project closeout. Confirm an
+authorized earlier erasure/closeout path or budgeted continuation, without changing
+expiry/deadlines or fabricating acknowledgments. Keep support closed until its
+process mappings, permissions and before-teardown closure/cleanup are verified.
+
+Local alignment checks: **216 automated tests passed**, ARM generator/JSON consistency,
+PowerShell syntax/preparation-only paths, allowlisted local source ZIP construction,
+`pip check` and `git diff --check`. No SQL migration or Final source changed. The new
+dated readiness review contains the staged checklist and exact Implementation Guidance
+handoff files; these results are not live Azure/SQL evidence.
+
+
+## 12. Owner-approved proof, closeout and recording preparation
+
+The exact owner-operated procedures now exist in
+[Owner_Proof_Closeout_and_Recording.md](Owner_Proof_Closeout_and_Recording.md): private
+Central harness, SSMS Prepare / genuine external deletion / SSMS Finalize, and a
+read-only sanitized resource inventory exporter. operator_early_cleanup.sql is not
+a numbered migration; no table/FK is added. Final count remains **14 including
+SchemaVersions, eight SQL FKs**. No expiry, first/valid closure or acknowledgment is
+fabricated. Early scoped erasure stays within existing maximum retention rules.
+
+All cost controls are approved; verify actual portal currency/current credit/exact
+expiry and retain stage approvals. Prefer the existing portal budget, never duplicate
+it. Formal submission December 12, working early submission November 20 and completed
+cleanup November 22 replace the old December 13 cleanup intention. Record/check the
+live demonstration and created-resource list, submit early, then delete with real
+evidence. No automatic schedule or live operation was performed.
+
+231 automated tests pass, including isolated owner tools, genuine-deletion/failure
+paths and static SQL guards. Actual SQL/Azure/authentication, operator SCM managed
+identity, permissions, runtime/pricing/quotas, erasure and recording remain unverified.
+
+
+## 13. Fresh-only recreation preparation
+
+[Fresh_Recreation.md](Fresh_Recreation.md) defines the reusable source/packages,
+parameter examples, release hashes and off-Azure pre-teardown checklist. Apply
+001–013 to an empty primary; do not export/restore jobs, categories, resumes,
+sessions, profiles, results, support data or old operational rows. Only required
+SchemaVersions and disabled RecoveryControl initialization remain. No startup
+migration/seeding was added. The owner-only fresh-database check adds no table or
+migration: 14 tables including SchemaVersions/eight SQL FKs are unchanged. Live
+SQL/Azure/runtime/security/recreation still require future owner verification.

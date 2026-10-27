@@ -1,9 +1,6 @@
 """Public Flask UI backed exclusively by configured Final Azure services."""
 
-from io import BytesIO
 from pathlib import Path
-from zipfile import BadZipFile, ZipFile
-import xml.etree.ElementTree as ET
 
 from flask import Flask, render_template, request, g, redirect, url_for, jsonify
 from urllib.parse import urlsplit
@@ -80,43 +77,9 @@ app.config["MAX_FORM_PARTS"] = 10
 
 
 def validate_format(data, extension):
-    if extension == ".pdf":
-        if not data.startswith(b"%PDF-") or b"%%EOF" not in data[-1024:]:
-            return "This file does not look like a valid PDF. Export it as PDF and try again."
-        return None
-
-    try:
-        with ZipFile(BytesIO(data)) as archive:
-            entries = archive.infolist()
-            names = [entry.filename for entry in entries]
-            if len(entries) > 1000 or len(names) != len(set(names)):
-                return "This DOCX has an unsupported archive structure."
-            if any(entry.flag_bits & 1 for entry in entries):
-                return "Encrypted DOCX files are not supported."
-            if sum(entry.file_size for entry in entries) > 20 * 1024 * 1024:
-                return "This DOCX expands beyond the safe validation limit."
-            required = ("[Content_Types].xml", "word/document.xml")
-            if any(name not in names for name in required):
-                return "This file does not look like a valid DOCX. Save it as DOCX and try again."
-            for name, expected in (
-                (required[0], "{http://schemas.openxmlformats.org/package/2006/content-types}Types"),
-                (required[1], "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}document"),
-            ):
-                xml = archive.read(name)
-                if b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper():
-                    return "This DOCX contains unsupported XML declarations."
-                root = ET.fromstring(xml)
-                if root.tag != expected:
-                    return "This DOCX contains an invalid document structure."
-                if name == required[0] and not any(
-                    item.attrib.get("PartName") == "/word/document.xml"
-                    and item.attrib.get("ContentType")
-                    == "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
-                    for item in root
-                ):
-                    return "This file is not a standard DOCX document."
-    except (BadZipFile, KeyError, ET.ParseError, RuntimeError, NotImplementedError, ValueError, OSError):
-        return "This DOCX is damaged or unsupported. Save a new copy and try again."
+    from emerald.documents import validate_upload
+    try: validate_upload(data,'resume'+extension)
+    except Invalid as exc: return str(exc)
     return None
 
 

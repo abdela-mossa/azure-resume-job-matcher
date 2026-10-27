@@ -207,12 +207,13 @@ class DeploymentPreparationTests(unittest.TestCase):
         self.assertEqual(group['properties']['loadBalancingSettings']['sampleSize'],4)
         self.assertEqual(templates()['failover.json']['resources'][0]['properties']['readWriteEndpoint']['failoverPolicy'],'Manual')
     def test_recovery_requires_recent_approval_and_no_forced_failback(self):
-        now=datetime.now(timezone.utc)
-        evidence={'approved':True,'operation':'recover','operator':'Abdela','verifiedUtc':now.isoformat(),'totalBudget':200,'maximumDeployedDays':30,'predictedLifecycleCost':100,'lifecycleStartedUtc':now.isoformat(),'checks':dict.fromkeys(['identity','sameSigningSecret','storage','scanGate','extraction','sqlPermissions','application','unfinishedWorkReviewed'],True)}
-        validate_evidence(evidence,'recover')
-        for changes in [{'verifiedUtc':(now-timedelta(hours=2)).isoformat()},{'forceSql':True},{'predictedLifecycleCost':180}]:
-            with self.assertRaises(ValueError): validate_evidence({**evidence,**changes},'recover')
-        with self.assertRaises(ValueError): validate_evidence({**evidence,'operation':'failback','databaseSynchronized':True,'forceSql':True,'acceptUnreplicatedDataLoss':True},'failback')
+        now=datetime(2026,10,26,tzinfo=timezone.utc)
+        evidence={'approved':True,'operation':'recover','operator':'Abdela','verifiedUtc':now.isoformat(),'currency':'CAD','totalBudget':283.31,'maximumDeployedDays':30,'predictedLifecycleCost':100,'forecastTeardownCad':240,'costControlsAgreed':True,'creditExpiryVerified':True,'billingCurrencyVerified':True,'currentCreditValueVerified':True,'forecastIncludesTaxAndCleanup':True,'budgetedContinuationApproved':True,'creditStopUtc':'2026-11-22T00:00:00Z','lifecycleCompletionUtc':'2026-11-21T00:00:00Z','lifecycleStartedUtc':now.isoformat(),'checks':dict.fromkeys(['identity','sameSigningSecret','storage','scanGate','extraction','sqlPermissions','application','unfinishedWorkReviewed'],True)}
+        validate_evidence(evidence,'recover',now=now)
+        for changes in [{'verifiedUtc':(now-timedelta(hours=2)).isoformat()},{'forceSql':True},{'predictedLifecycleCost':240},{'totalBudget':383.31},{'costControlsAgreed':False}]:
+            with self.assertRaises(ValueError): validate_evidence({**evidence,**changes},'recover',now=now)
+        with self.assertRaises(ValueError): validate_evidence({**evidence,'operation':'failback','databaseSynchronized':True,'forceSql':True,'acceptUnreplicatedDataLoss':True},'failback',now=now)
+
 
 
 class WorkerIsolationTests(unittest.TestCase):

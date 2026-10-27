@@ -1,5 +1,14 @@
 # Emerald implementation plan and evidence
 
+Current owner-readiness alignment (26 October 2026): see
+[Final4 comparison and staged owner checklist](Owner_Azure_Readiness_2026-10-26.md).
+The approved working ceiling is CA$283.31 (displayed US$200 credit equivalent),
+not earlier CA$200/CA$180 controls. CA$100 contingency is excluded from planned
+funding; 30 deployed days and November 24 credit expiry are distinct limits.
+Controls are approved: actual CA$100/175/225, daily review CA$15, inclusive lifecycle closeout CA$240. Historical notes below are
+not evidence of live Azure verification; current fresh migration order is 001–013.
+
+
 Updated 20 October 2026 against the [Final architecture](Architecture_Final.md).
 The supplied Final documents govern scope. The public UI cleanup is complete locally. Later processing/cloud stages remain
 planned and require separate authorisation. Azure provisioning remains paused.
@@ -211,3 +220,9 @@ remain; expired resume profiles/results are distinct from support ownership hash
 Late uncorrelated scan receipts and failed external cleanup remain explicit retention
 risks. No live SQL execution, provisioning, deployment, commit or push occurred.
 Final topology, approved UI, $200 lifecycle budget and 30-day maximum are unchanged.
+
+
+Owner follow-up: [exact proof, early erasure and recording procedure](Owner_Proof_Closeout_and_Recording.md)
+now prepares the remaining operator path. Working targets: November 20 submission,
+November 22 completed cleanup; formal deadline December 12. No automatic teardown.
+Actual pricing, expiry, runtime/SQL/security/cleanup verification still precede release.

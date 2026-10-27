@@ -9,6 +9,21 @@ MAX_BYTES=5*1024*1024
 MAX_XML=20*1024*1024
 
 
+def validate_upload(data, filename, *, resume=True):
+    """Pre-scan checks only: bounded bytes, extension and basic magic signatures."""
+    if not data or len(data)>MAX_BYTES: raise Invalid('Choose a file of 5 MB or less with content.')
+    ext=PurePosixPath(filename).suffix.lower()
+    allowed={'.pdf','.docx'} if resume else {'.pdf','.png','.jpg','.jpeg'}
+    if ext not in allowed: raise Invalid('Unsupported file type.')
+    if ext=='.pdf' and (not data.startswith(b'%PDF-') or b'%%EOF' not in data[-1024:]):
+        raise Invalid('This file does not look like a valid PDF. Export it as PDF and try again.')
+    if ext=='.docx' and not data.startswith(b'PK\x03\x04'):
+        raise Invalid('This DOCX signature is damaged or unsupported.')
+    if ext=='.png' and not data.startswith(b'\x89PNG\r\n\x1a\n'): raise Invalid('Invalid PNG signature.')
+    if ext in {'.jpg','.jpeg'} and not data.startswith(b'\xff\xd8\xff'): raise Invalid('Invalid JPEG signature.')
+    # No ZIP/XML/image/PDF parser, decompression, page counting or OCR here.
+
+
 def validate_document(data, filename, *, resume=True):
     if not data or len(data)>MAX_BYTES: raise Invalid("Choose a file of 5 MB or less with content.")
     ext=PurePosixPath(filename).suffix.lower()

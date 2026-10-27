@@ -236,4 +236,5 @@ private-resumes/
 .artifacts/
 *.approval.json
 *.evidence.json
+*.evidence.json.*
 *.parameters.private.json

@@ -40,7 +40,7 @@ class PageTests(unittest.TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"Emerald", response.data)
-                self.assertIn(b'class="brand-wordmark" src="/static/emerald-wordmark.svg"', response.data)
+                self.assertIn(b'class="brand-wordmark" src="/static/emerald-script.webp"', response.data)
                 self.assertIn('aria-label="Emerald Resume Scanner &amp; Job Matcher — Home"', response.get_data(as_text=True))
                 self.assertIn(b'<title>Emerald Resume Scanner &amp; Job Matcher', response.data)
                 self.assertEqual(response.data.count(b'class="career-hero"'), 1)
@@ -49,7 +49,7 @@ class PageTests(unittest.TestCase):
                 self.assertIn(b'class="button banner-cta" href="/#resume-upload">Explore my matches', response.data)
                 self.assertIn(b'href="/#resume-upload"', response.data)
                 self.assertIn(b'aria-current="page"', response.data)
-                self.assertIn(b"/static/emerald.svg", response.data)
+                self.assertIn(b"/static/emerald-gem.webp", response.data)
                 self.assertIn(b'aria-controls="public-navigation"', response.data)
                 self.assertIn(b'aria-expanded="false"', response.data)
                 self.assertIn(b'id="public-navigation"', response.data)
@@ -60,8 +60,8 @@ class PageTests(unittest.TestCase):
                 for reference in parser.urls:
                     with self.client.get(reference) as linked_response:
                         self.assertEqual(linked_response.status_code, 200, reference)
-        with self.client.get("/static/emerald.svg") as response:
-            self.assertIn("image/svg+xml", response.content_type)
+        with self.client.get("/static/emerald-gem.webp") as response:
+            self.assertIn("image/webp", response.content_type)
         with self.client.get("/static/style.css") as response:
             self.assertIn("text/css", response.content_type)
         self.assertNotIn(b"No account needed for job seekers", self.client.get("/").data)

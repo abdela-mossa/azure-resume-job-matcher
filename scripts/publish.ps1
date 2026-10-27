@@ -4,9 +4,11 @@ param([ValidateSet('Web','Functions')][string]$Target='Web',[string]$Region='can
 if(-not $Execute) { Write-Output "PREPARATION ONLY: publish reviewed $Target zip to an existing regional app with gates closed. No Azure commands executed."; return }
 if($Region -notin @('canadacentral','canadaeast')) { throw 'Only the Final Canadian regions are permitted.' }
 $approval=Assert-Approval $ApprovalFile "publish-$Target"
+if($approval.phase -eq 'PrimaryProof' -and $Region -ne 'canadacentral') { throw 'Restricted primary proof permits only Canada Central publication.' }
 if($approval.subscriptionId -ne $SubscriptionId -or $approval.appName -ne $AppName -or $approval.region -ne $Region) { throw 'Target differs from approval.' }
 if((Get-FileHash -LiteralPath $Package -Algorithm SHA256).Hash -ne $approval.packageSha256) { throw 'Package differs from the reviewed artifact.' }
 Invoke-Azure @('account','set','--subscription',$SubscriptionId)
+Assert-OwnerSession $approval
 $group='rg-emerald-resume-job-matcher-'+$Region
 $kind=if($Target -eq 'Web'){'webapp'}else{'functionapp'}
 $settings=& az $kind config appsettings list -g $group -n $AppName --output json

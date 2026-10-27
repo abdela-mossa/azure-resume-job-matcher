@@ -14,12 +14,6 @@
     "standbyHost": {
       "type": "string"
     },
-    "emailReceivers": {
-      "type": "array"
-    },
-    "pushReceivers": {
-      "type": "array"
-    },
     "rateLimit": {
       "type": "int",
       "defaultValue": 60
@@ -27,18 +21,6 @@
   },
   "variables": {},
   "resources": [
-    {
-      "type": "Microsoft.Insights/actionGroups",
-      "apiVersion": "2023-01-01",
-      "name": "[concat(parameters('prefix'),'-operators')]",
-      "properties": {
-        "groupShortName": "EmeraldOps",
-        "enabled": true,
-        "emailReceivers": "[parameters('emailReceivers')]",
-        "azureAppPushReceivers": "[parameters('pushReceivers')]"
-      },
-      "location": "global"
-    },
     {
       "type": "Microsoft.Cdn/profiles",
       "apiVersion": "2023-05-01",
@@ -214,36 +196,6 @@
       "dependsOn": [
         "[resourceId('Microsoft.Cdn/profiles/afdEndpoints',concat(parameters('prefix'),'-frontdoor'),concat(parameters('prefix'),'-public'))]",
         "[resourceId('Microsoft.Network/frontdoorWebApplicationFirewallPolicies',concat(parameters('prefix'),'waf'))]"
-      ]
-    },
-    {
-      "type": "Microsoft.Insights/activityLogAlerts",
-      "apiVersion": "2020-10-01",
-      "name": "[concat(parameters('prefix'),'-service-health')]",
-      "properties": {
-        "enabled": true,
-        "scopes": [
-          "[subscription().id]"
-        ],
-        "condition": {
-          "allOf": [
-            {
-              "field": "category",
-              "equals": "ServiceHealth"
-            }
-          ]
-        },
-        "actions": {
-          "actionGroups": [
-            {
-              "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
-            }
-          ]
-        }
-      },
-      "location": "global",
-      "dependsOn": [
-        "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
       ]
     }
   ],

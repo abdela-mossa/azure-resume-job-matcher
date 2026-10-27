@@ -71,7 +71,7 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(self.upload(data + b" ", "resume.pdf").status_code, 413)
         self.assertEqual(self.upload(data + b" " * 100000, "resume.pdf").status_code, 413)
 
-    def test_docx_archive_limits_and_xml(self):
+    def test_docx_deep_validation_is_deferred_until_clean_scan(self):
         for parts in (
             {"other.txt": "not a document"},
             {"[Content_Types].xml": "broken", "word/document.xml": "broken"},
@@ -81,7 +81,7 @@ class UploadTests(unittest.TestCase):
             with ZipFile(buffer, "w", compression=8) as archive:
                 for name, value in parts.items():
                     archive.writestr(name, value)
-            self.assertEqual(self.upload(buffer.getvalue(), "resume.docx").status_code, 400)
+            self.assertEqual(self.upload(buffer.getvalue(), "resume.docx").status_code, 503)
 
     def test_multipart_buffer_headroom_and_production_stream(self):
         # CR bytes crossing 64 KiB parser reads used to trigger a false 413.

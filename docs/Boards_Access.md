@@ -7,9 +7,11 @@ Preserve the three planned staff Basic assignments. Purchase no licenses and mak
 no live access changes. If two free slots are unavailable, keep support disabled
 and request a decision; do not downgrade staff or purchase access automatically.
 
-This explicitly supersedes the Final proposal's integration-identity Stakeholder
-wording. That licensing paragraph needs a later approved source-document update;
-the Final source documents remain unchanged. The architecture and four staff
+This superseded the earlier proposal's integration-identity Stakeholder wording.
+Final4, inspected 26 October 2026, already incorporates the conditional two-free-Basic
+identity amendment; no further Final4 licensing wording change is outstanding.
+Actual free slots and effective permissions still require owner verification.
+The Final source documents remain unchanged. The architecture and four staff
 groups remain unchanged. Licensing the standby identity does not open its workers:
 regional serving and worker gates continue to apply separately.
 

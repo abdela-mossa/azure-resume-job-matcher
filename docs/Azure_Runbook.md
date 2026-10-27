@@ -1,5 +1,14 @@
 # Azure deployment recovery and retention preparation
 
+Current alignment: 26 October 2026. [Owner readiness review](Owner_Azure_Readiness_2026-10-26.md)
+compares both Final4 Word documents and diagrams with code/templates/scripts. It
+supersedes historical budget/staging notes. Working ceiling: **CA$283.31**, current
+displayed US$200 credit equivalent, expiring **24 November 2026** (exact time must
+be verified). **CA$100 contingency is not planned funding**. Maximum 30 deployed
+days remains separate. Cost controls are now **owner-approved**: actual CA$100/175/225, daily review CA$15,
+inclusive lifecycle closeout CA$240. See [exact proof, closeout and recording steps](Owner_Proof_Closeout_and_Recording.md).
+
+
 These are reviewed-source preparation steps, not executed commands or proof of a
 working deployment. All scripts default to preparation-only output. Never run an
 execution path without separate explicit approval, a current cost forecast and
@@ -21,14 +30,15 @@ The deployment templates contain no application seed data or signing-secret valu
 
 | Artifact | Purpose |
 |---|---|
-| `global.json` | Standard Front Door/custom WAF, both origins disabled, HTTPS HEAD /health/ready every 30 seconds, sample 4/success 3, Central priority 1/East 2; email/mobile Action Group and Service Health alert. |
+| `operations.json` | Existing global email/mobile Action Group and Service Health, deployed independently for proof; no Front Door or standby dependency. |
+| `global.json` | Standard Front Door/custom WAF, both origins disabled, HTTPS HEAD /health/ready every 30 seconds, sample 4/success 3, Central priority 1/East 2. Deploy later; Operations supplies the same Action Group. |
 | `regional.json` | One Linux B1 instance shared by two apps, Always On/Python 3.13, closed gates, regional Storage/Queue/Defender/Event Grid/Read/Key Vault, outbound subnet/NSG, Entra-only SQL S0, monitoring and identity-role preparation. |
 | `failover.json` | S0 failover group, stable listener and Manual policy. |
 | `scan-subscription.json` | Post-code authenticated Functions delivery, exact type/path filtering, retries and identity-protected dead letters. Deploy only after the Function is indexed. |
 | `attachment-access.json` | Conditional Helpdesk read only at released-container scope. No tag/write or quarantine/SQL grant. Audit every alternative grant/access path. |
 | `monitoring.json` | Numeric operational alerts and a separate standby observation alert; enable only after expected telemetry is verified. |
 | `origin-alert.json` | Health alert for the active origin only; update its dimension during recovery. |
-| `budgets.json` | Subscription actual/forecast notifications at $100/$150/$175 against $200. Billing month boundaries and earlier costs require review; it is not an enforced lifecycle cap. |
+| `budgets.json` | CA$283.31 with approved actual alerts 100/175/225 and informative calendar forecast notification. Reuse the portal budget; creation defaults false and refuses existing/unknown budget inventories. No automatic lifecycle closeout. |
 
 1. Confirm actual subscription, currency/tax, region/SKU access, Read API availability,
    group IDs, private support project and alert receivers. Preserve the four staff
@@ -40,17 +50,22 @@ The deployment templates contain no application seed data or signing-secret valu
    are explicit approved addresses. Never add the 0.0.0.0 Allow Azure services rule.
 3. Run a separately approved validate/what-if for the intended stage. Regional API
    schemas, managed identity, role scopes and current product availability remain
-   unverified. Deploy global configuration with origins disabled, then Central proof;
-   defer East/global paid time according to the approved staged budget.
-4. `scripts/deploy.ps1` prepares explicit Global/Primary/Standby/Failover/Monitoring/
+   unverified. Deploy only Operations and the restricted Central proof first; defer
+   paid Front Door/WAF, East and failover until their stage. With empty frontDoorId,
+   the web ingress allow list is empty and default Deny remains. No operator web
+   bypass is added; SCM operator access is separately restricted. See the proof plan.
+4. `scripts/deploy.ps1` prepares explicit Operations/Global/Primary/Standby/Failover/Monitoring/
    Budget/ScanSubscription/AttachmentAccess/OriginAlert stages. Approval records bind
    operation, subscription, parameter SHA-256, forecast, expiry and lifecycle limits.
    Use the correct `-Region` for regional post-deployment stages. No generic all-resource
    deployment or automatic gate opening occurs.
 5. Obtain actual web/Functions outbound addresses, configure permitted addresses on
    both SQL servers and service firewalls, then follow the complete fresh/upgrade
-   [SQL checklist through 009](Database_Corrections.md), including updated 002–004,
-   prerequisites, version tracking and every GO batch.
+   [SQL checklist through 013](Database_Corrections.md), including updated 002–004,
+   prerequisites, version tracking and every GO batch, followed in order by 010,
+   011 (Jobs-only rename/salary), 012 (guarded authority/JobSkills removal), and 013
+   (file authority). Final result: 14 tables including SchemaVersions, eight SQL FKs.
+   Operator-only SQL is not a migration; never skip data/dependency refusal guards.
    Configure managed-identity SQL users/roles separately on both servers as needed.
    No migration or job population runs at web startup. Database Admins maintain real
    reviewed postings using SSMS; there is no Excel/Drive runtime dependency.
@@ -183,8 +198,16 @@ deletes only the three exact project groups. Verify actual group deletion afterw
 Subscription budgets, Entra test accounts/role assignments, private Boards cases and
 delegated Gmail need separately scoped cleanup. Never delete the tenant or a shared
 Boards organization. Record soft-deleted vaults, recoverable files/backups and residual
-charges. Stopping an app is not teardown of its billable plan. Finish before $200 total
-or 30 deployed days, and begin teardown at predicted lifecycle cost $180.
+charges. Stopping an app is not teardown of its billable plan. Finish within the
+CA$283.31 working ceiling, the 30-day maximum and the earlier credit cutoff.
+Approved inclusive lifecycle-forecast trigger: CA$240 including tax, unbilled usage, recovery
+and cleanup, leaving CA$43.31 uncertainty reserve.
+Approved actual alerts: CA$100/175/225; daily review: CA$15. Notify the owner promptly
+if credit value falls or the forecast indicates contingency may be needed. Contingency
+never authorizes planned spending of CA$383.31. See the dated review for inputs.
+Teardown now requires explicit cleanup evidence, skips groups never created, and
+removes regional groups before global monitoring. It remains possible after budget/
+time limits, but unresolved external deletion blocks blind destructive teardown.
 
 ## Operator maintenance and original-region reconciliation
 
@@ -284,4 +307,61 @@ nonduplicate details. Released-copy rows own their exact identity and scan lifec
 with application-only SourceUploadId links; names are derived from full BlobUri.
 Results and deletion-task snapshots remain intentional. No SQL/Azure execution or
 real data reconciliation is claimed. All live verification, retention deadlines,
-controlled recovery, $200 lifecycle budget and 30-day maximum remain unchanged.
+controlled recovery, amended CA$283.31 lifecycle ceiling and 30-day maximum apply.
+
+
+## Restricted proof and closeout boundaries
+
+No public/support gates open during the <=24-hour Canada Central proof. Only a
+verified worker/SQL region gate may run controlled real-service checks, with normal
+security checks, closed web ingress, operator-only SCM and no public sample records.
+Pre-scan handling now checks bytes/types/signatures only. Deep PDF/DOCX/image
+inspection follows authenticated exact-file Clean evidence; support originals are
+validated before preparing the independently scanned released copy.
+
+The proof clock, each 24-hour session expiry and support first-closure clock differ.
+A proof upload late in the window will not expire by the proof end automatically.
+Plan verified operator erasure of consented proof data or obtain explicitly budgeted
+continuation before the 24-hour proof limit. Do not fabricate expiry/deletion receipts.
+Similarly, automatic support cleanup starts on day 27; it cannot finish newly closed
+cases inside an earlier infrastructure teardown. Support activation requires live rehearsal of
+the prepared operator_early_cleanup.sql / early_cleanup.py closeout procedure (within, never extending, the
+30-day deadline), staff Gmail/Trash confirmation and permanent Boards deletion.
+If that is unavailable, keep support closed and flag the owner decision. Do not
+claim that deleting a resource group completed external or recoverable-copy deletion.
+
+
+## Owner-approved submission and operator preparation
+
+Abdela personally performs live operations with Implementation Guidance. Formal
+submission is December 12; working targets are November 20 early submission and
+November 22 completed cleanup, before actual credit expiry and within 30 deployed
+days. These supersede the December 13 cleanup intention and schedule nothing.
+Record the live deployment and export/check the actual resource list before cleanup.
+See Owner_Proof_Closeout_and_Recording.md for exact commands, approval fields,
+recording privacy/checks and all closeout phases. New owner-only files are
+scripts/central_proof.py, scripts/operator_common.py, scripts/early_cleanup.py,
+scripts/export_inventory.py and sql/operator_early_cleanup.sql. The SQL reference
+adds no migration/table and is refusal-by-default. Production package allowlists
+exclude these scripts and private evidence. Budget values are shared in
+config/deployment-controls.json; account currency/current credit/exact expiry still
+require actual owner verification, and every stage still needs explicit approval.
+
+
+## Fresh recreation before final teardown
+
+[Fresh_Recreation.md](Fresh_Recreation.md) is the complete reusable setup procedure.
+Prepare and save the allowlisted recreation kit/source and independently verified
+release record outside all resources being deleted. scripts/recreation.py builds a
+local candidate now; finalization later requires a clean exact approved release
+commit and records bundle/Web/Functions/source hashes. It never commits or calls Azure.
+Candidate != finalized release and a verified ZIP != successful live recreation.
+
+Future deployment creates a new empty SQL database and applies 001–013 manually,
+retaining only SchemaVersions and the disabled initial RecoveryControl row. Use
+operator_fresh_database_check.sql before proof/intake. No previous job/category,
+resume/session/profile/result/support/receipt/counter data is exported, seeded or
+restored. Old secrets/private parameters are excluded; fresh identities/endpoints
+and a new shared signing secret are configured securely. Public, worker/support and
+release-access gates initially remain closed. Read the external Entra/Boards/Gmail
+reuse-versus-fresh checklist and expired-funding prerequisites before future setup.

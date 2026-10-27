@@ -25,7 +25,7 @@ def resource(rtype,name,properties,*,api='2023-01-01',**extra):
 def regional():
     p={'prefix':param(minLength=3,maxLength=12),'region':param(allowedValues=['canadacentral','canadaeast']),
        'code':param(allowedValues=['cc','ce']),'tenantId':param(),'dbAdminObjectId':param(),
-       'dbAdminName':param(),'frontDoorId':param('string',''),'actionGroupId':param(),
+       'dbAdminName':param(),'frontDoorId':param('string',''),
        'primaryDatabaseId':param('string',''),'sqlListener':param(),'operatorCidrs':param('array',[]),
        'sqlFirewallIps':param('array',[]),'owner':param(),'readAvailabilityVerified':param('bool',False)}
     v={k:"[concat(parameters('prefix'),'-',parameters('code'),'"+suffix+"')]" for k,suffix in
@@ -55,8 +55,9 @@ def regional():
     # No broad AllowAzureServices SQL firewall rule. No secrets are emitted in outputs.
     for key in ['web','worker']:
         settings={'EMERALD_BACKEND_ENABLED':'false','EMERALD_SERVING_ENABLED':'false','EMERALD_WORKERS_ENABLED':'false','EMERALD_SUPPORT_ENABLED':'false','EMERALD_RELEASE_ACCESS_READY':'false','EMERALD_REGION':loc,'EMERALD_SQL_SERVER':"[parameters('sqlListener')]",'EMERALD_SQL_DATABASE':'emerald','EMERALD_BLOB_ENDPOINT':"[concat('https://',variables('storage'),'.blob.core.windows.net')]",'EMERALD_QUEUE_ENDPOINT':"[concat('https://',variables('storage'),'.queue.core.windows.net')]",'EMERALD_QUARANTINE':'quarantine','EMERALD_RELEASED_CONTAINER':'released','EMERALD_QUEUE':'resumes','EMERALD_READ_ENDPOINT':"[concat('https://',variables('read'),'.cognitiveservices.azure.com')]",'EMERALD_SCAN_TOPIC':"[resourceId('Microsoft.EventGrid/topics',variables('topic'))]",'EMERALD_SECRET':"[concat('@Microsoft.KeyVault(SecretUri=https://',variables('vault'),'.vault.azure.net/secrets/session-signing/)')]",'APPLICATIONINSIGHTS_CONNECTION_STRING':"[reference(resourceId('Microsoft.Insights/components',variables('insights')),'2020-02-02').ConnectionString]",'APPLICATIONINSIGHTS_AUTHENTICATION_STRING':'Authorization=AAD','SCM_DO_BUILD_DURING_DEPLOYMENT':'true'}
-        if key=='worker': settings.update({'FUNCTIONS_WORKER_RUNTIME':'python','FUNCTIONS_EXTENSION_VERSION':'~4','AzureWebJobsStorage__accountName':"[variables('storage')]",'AzureWebJobsStorage__credential':'managedidentity','ProcessingQueue__queueServiceUri':"[concat('https://',variables('storage'),'.queue.core.windows.net')]",'ProcessingQueue__credential':'managedidentity','AzureWebJobs.resume_worker.Disabled':'true','AzureWebJobs.poison_alert.Disabled':'true','PYTHON_ENABLE_WORKER_EXTENSIONS':'0'})
+        if key=='worker': settings.update({'ENABLE_ORYX_BUILD':'true','FUNCTIONS_WORKER_RUNTIME':'python','FUNCTIONS_EXTENSION_VERSION':'~4','AzureWebJobsStorage__accountName':"[variables('storage')]",'AzureWebJobsStorage__credential':'managedidentity','ProcessingQueue__queueServiceUri':"[concat('https://',variables('storage'),'.queue.core.windows.net')]",'ProcessingQueue__credential':'managedidentity','AzureWebJobs.resume_worker.Disabled':'true','AzureWebJobs.poison_alert.Disabled':'true','PYTHON_ENABLE_WORKER_EXTENSIONS':'0'})
         restrictions=([{'name':'ThisFrontDoor','ipAddress':'AzureFrontDoor.Backend','tag':'ServiceTag','action':'Allow','priority':100,'headers':{'x-azure-fdid':["[parameters('frontDoorId')]"]}}] if key=='web' else [{'name':'EventGrid','ipAddress':'AzureEventGrid','tag':'ServiceTag','action':'Allow','priority':100}])
+        if key=='web': restrictions="[if(empty(parameters('frontDoorId')),json('[]'),createArray(createObject('name','ThisFrontDoor','ipAddress','AzureFrontDoor.Backend','tag','ServiceTag','action','Allow','priority',100,'headers',createObject('x-azure-fdid',createArray(parameters('frontDoorId'))))))]"
         # No operator bypass by default; separate SCM restrictions require explicit approved CIDRs.
         config={'alwaysOn':True,'linuxFxVersion':'PYTHON|3.13','minTlsVersion':'1.2','ftpsState':'Disabled','remoteDebuggingEnabled':False,'http20Enabled':True,'ipSecurityRestrictions':restrictions,'ipSecurityRestrictionsDefaultAction':'Deny','scmIpSecurityRestrictionsDefaultAction':'Deny','scmIpSecurityRestrictions':"[parameters('operatorCidrs')]",'appSettings':[{'name':k,'value':val} for k,val in settings.items()]}
         if key=='web': config['appCommandLine']='gunicorn --config gunicorn.azure.conf.py app:app'
@@ -91,7 +92,19 @@ def global_resources():
     rs.append(resource('Microsoft.Cdn/profiles/afdEndpoints/routes',"[concat(parameters('prefix'),'-frontdoor/',parameters('prefix'),'-public/default')]",{'originGroup':{'id':"[resourceId('Microsoft.Cdn/profiles/originGroups',concat(parameters('prefix'),'-frontdoor'),'origins')]"},'supportedProtocols':['Http','Https'],'patternsToMatch':['/*'],'forwardingProtocol':'HttpsOnly','httpsRedirect':'Enabled','linkToDefaultDomain':'Enabled','enabledState':'Enabled'},api='2023-05-01',dependsOn=["[resourceId('Microsoft.Cdn/profiles/afdEndpoints',concat(parameters('prefix'),'-frontdoor'),concat(parameters('prefix'),'-public'))]","[resourceId('Microsoft.Cdn/profiles/originGroups',concat(parameters('prefix'),'-frontdoor'),'origins')]"]))
     rs.append(resource('Microsoft.Cdn/profiles/securityPolicies',"[concat(parameters('prefix'),'-frontdoor/waf')]",{'parameters':{'type':'WebApplicationFirewall','wafPolicy':{'id':"[resourceId('Microsoft.Network/frontdoorWebApplicationFirewallPolicies',concat(parameters('prefix'),'waf'))]"},'associations':[{'domains':[{'id':"[resourceId('Microsoft.Cdn/profiles/afdEndpoints',concat(parameters('prefix'),'-frontdoor'),concat(parameters('prefix'),'-public'))]"}],'patternsToMatch':['/*']}]}},api='2023-05-01',dependsOn=["[resourceId('Microsoft.Cdn/profiles/afdEndpoints',concat(parameters('prefix'),'-frontdoor'),concat(parameters('prefix'),'-public'))]","[resourceId('Microsoft.Network/frontdoorWebApplicationFirewallPolicies',concat(parameters('prefix'),'waf'))]"]))
     rs.append(resource('Microsoft.Insights/activityLogAlerts',"[concat(parameters('prefix'),'-service-health')]",{'enabled':True,'scopes':["[subscription().id]"],'condition':{'allOf':[{'field':'category','equals':'ServiceHealth'}]},'actions':{'actionGroups':[{'actionGroupId':"[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"}]}},api='2020-10-01',location='global',dependsOn=["[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"]))
+    rs=[r for r in rs if r['type'] not in {'Microsoft.Insights/actionGroups','Microsoft.Insights/activityLogAlerts'}]
+    p.pop('emailReceivers'); p.pop('pushReceivers')
     return template(p,rs,outputs={'frontDoorId':{'type':'string','value':"[reference(resourceId('Microsoft.Cdn/profiles',concat(parameters('prefix'),'-frontdoor')),'2023-05-01').frontDoorId]"},'actionGroupId':{'type':'string','value':"[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"}})
+
+
+def operations():
+    # Same approved global Action Group and Service Health resources, no Front Door dependency.
+    p={'prefix':param(),'emailReceivers':param('array'),'pushReceivers':param('array')}
+    group="[concat(parameters('prefix'),'-operators')]"
+    return template(p,[
+        resource('Microsoft.Insights/actionGroups',group,{'groupShortName':'EmeraldOps','enabled':True,'emailReceivers':"[parameters('emailReceivers')]",'azureAppPushReceivers':"[parameters('pushReceivers')]"},api='2023-01-01',location='global'),
+        resource('Microsoft.Insights/activityLogAlerts',"[concat(parameters('prefix'),'-service-health')]",{'enabled':True,'scopes':["[subscription().id]"],'condition':{'allOf':[{'field':'category','equals':'ServiceHealth'}]},'actions':{'actionGroups':[{'actionGroupId':"[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"}]}},api='2020-10-01',location='global',dependsOn=["[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"])
+    ],outputs={'actionGroupId':{'type':'string','value':"[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"}})
 
 
 def failover():
@@ -124,14 +137,23 @@ def origin_alert():
 
 
 def budgets():
-    t=template({'startDate':param(),'endDate':param(),'emails':param('array')},[
-        resource('Microsoft.Consumption/budgets','emerald-lifecycle',{'category':'Cost','amount':200,'timeGrain':'Annually','timePeriod':{'startDate':"[parameters('startDate')]",'endDate':"[parameters('endDate')]"},'notifications':{key:{'enabled':True,'operator':'GreaterThanOrEqualTo','threshold':percent,'thresholdType':kind,'contactEmails':"[parameters('emails')]"} for kind in ['Actual','Forecasted'] for key,percent in [(kind+'100',50),(kind+'150',75),(kind+'175',87.5)]}},api='2023-05-01')])
+    policy=json.loads((Path(__file__).resolve().parents[1]/'config/deployment-controls.json').read_text(encoding='utf-8'))
+    from decimal import Decimal
+    amount=Decimal(str(policy['plannedBudget']))
+    notifications={}
+    for value in policy['actualCostAlerts']:
+        notifications['Actual'+str(value)]={'enabled':True,'operator':'GreaterThanOrEqualTo','threshold':float(Decimal(value)*100/amount),'thresholdType':'Actual','contactEmails':"[parameters('emails')]"}
+    notifications['CalendarForecast']={'enabled':True,'operator':'GreaterThanOrEqualTo','threshold':float(Decimal(policy['inclusiveLifecycleCloseoutTrigger'])*100/amount),'thresholdType':'Forecasted','contactEmails':"[parameters('emails')]"}
+    # Calendar forecast is notification only; no automatic closeout/action group.
+    t=template({'startDate':param(),'endDate':param(),'emails':param('array'),
+                'ownerRequestsBudgetCreation':param('bool',False)},[
+        resource('Microsoft.Consumption/budgets','emerald-lifecycle',{'category':'Cost','amount':float(amount),'timeGrain':'Annually','timePeriod':{'startDate':"[parameters('startDate')]",'endDate':"[parameters('endDate')]"},'notifications':notifications},api='2023-05-01',condition="[parameters('ownerRequestsBudgetCreation')]")])
     t['$schema']='https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#'
     return t
 
 
 def templates():
-    return {'regional.json':regional(),'global.json':global_resources(),'failover.json':failover(),'monitoring.json':monitoring(),'budgets.json':budgets(),'scan-subscription.json':scan_subscription(),'attachment-access.json':attachment_access(),'origin-alert.json':origin_alert()}
+    return {'regional.json':regional(),'operations.json':operations(),'global.json':global_resources(),'failover.json':failover(),'monitoring.json':monitoring(),'budgets.json':budgets(),'scan-subscription.json':scan_subscription(),'attachment-access.json':attachment_access(),'origin-alert.json':origin_alert()}
 
 
 if __name__=='__main__':

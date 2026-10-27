@@ -1,5 +1,14 @@
 # Azure application implementation — 21 October 2026
 
+Current owner-readiness alignment (26 October 2026): see
+[Final4 comparison and staged owner checklist](Owner_Azure_Readiness_2026-10-26.md).
+The approved working ceiling is CA$283.31 (displayed US$200 credit equivalent),
+not earlier CA$200/CA$180 controls. CA$100 contingency is excluded from planned
+funding; 30 deployed days and November 24 credit expiry are distinct limits.
+Controls are approved: actual CA$100/175/225, daily review CA$15, inclusive lifecycle closeout CA$240. Historical notes below are
+not evidence of live Azure verification; current fresh migration order is 001–013.
+
+
 ## Authority and evidence boundary
 
 The supplied Final proposal and corrected architecture, summarized in Architecture_Final.md, remain authoritative. No source document or topology changed. This implementation uses Azure SQL, private Storage/Queue, Defender/Event Grid, Document Intelligence Read, Functions and private Boards. There is no runtime local database, mock service mode, spreadsheet dependency or seeded application data. Database Admins will maintain reviewed postings through SSMS. Azure provisioning remains paused: $200 total lifecycle budget, maximum 30 deployed days, manual scaling only.
@@ -153,3 +162,9 @@ with application-only SourceUploadId links; names are derived from full BlobUri.
 Results and deletion-task snapshots remain intentional. No SQL/Azure execution or
 real data reconciliation is claimed. All live verification, retention deadlines,
 controlled recovery, $200 lifecycle budget and 30-day maximum remain unchanged.
+
+
+Owner follow-up: [exact proof, early erasure and recording procedure](Owner_Proof_Closeout_and_Recording.md)
+now prepares the remaining operator path. Working targets: November 20 submission,
+November 22 completed cleanup; formal deadline December 12. No automatic teardown.
+Actual pricing, expiry, runtime/SQL/security/cleanup verification still precede release.

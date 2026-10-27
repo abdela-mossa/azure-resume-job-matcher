@@ -8,7 +8,7 @@ import uuid
 import time
 import logging
 from .telemetry import measurement
-from .documents import validate_document
+from .documents import validate_document,validate_upload
 from .errors import Denied, Invalid, Unavailable, LeaseLost
 from .security import SessionTokens, digest, owns, check_csrf, utcnow
 from .matching import match_jobs
@@ -49,7 +49,7 @@ class Backend:
         self.require_serving()
         sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
         self.require_component('resume')
-        validate_document(data,filename)
+        validate_upload(data,filename)
         self.repo.reserve_quota('resumes',400)
         self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
         extension='.'+filename.rsplit('.',1)[-1].lower()
@@ -80,7 +80,7 @@ class Backend:
         fields['_request_hash']=hashlib.sha256(json.dumps({'fields':fields,'files':[{'hash':hashlib.sha256(data).hexdigest(),'extension':name.rsplit('.',1)[-1].lower()} for data,name in files]},sort_keys=True).encode()).hexdigest()
         existing=self.repo.existing_receipt(digest(sid),key,fields['_request_hash'])
         if existing: return existing
-        for data,name in files: validate_document(data,name,resume=False)
+        for data,name in files: validate_upload(data,name,resume=False)
         self.repo.reserve_quota('support-requests',100)
         staged=[]
         try:
@@ -148,6 +148,10 @@ class Backend:
                 if r['IsReleaseCopy']:
                     links.append(self.blobs.publish(r['BlobName'],r['ETag']))  # SQL-confirmed clean copy; ABAC denies untagged copies
                 elif not r['HasReleaseCopy']:
+                    # Only a SQL-confirmed clean original reaches deep format validation.
+                    content=self.blobs.read_clean(r['BlobName'],r['ETag'])
+                    validate_document(content,'attachment'+r['Extension'],resume=False)
+                    del content
                     self.repo.reserve_bytes('scanned-bytes',r['ContentBytes'],5_000_000_000)
                     copy=self.blobs.release(r['BlobName'],r['ETag'],owner_expires_at=record['ClosedAt']+timedelta(days=30) if record.get('ClosedAt') else None)
                     copy.update(id=str(uuid.uuid4()),session_hash=r['SessionHash'],kind='support',extension=r['Extension'],container_role='released',released_copy=True)

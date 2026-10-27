@@ -110,6 +110,8 @@ class StorageAuthorityTests(unittest.TestCase):
     def test_new_copy_waits_for_its_own_scan_instead_of_publishing_original(self):
         backend,item=self.worker([self.attachment()])
         backend.blobs.release.return_value=self.copy()
+        from test_backend import pdf
+        backend.blobs.read_clean.return_value=pdf()
         with self.assertRaises(AwaitingScan): backend.transfer(item)
         backend.repo.add_release_copy.assert_called_once()
         backend.blobs.publish.assert_not_called(); backend.boards.ensure_case.assert_not_called()

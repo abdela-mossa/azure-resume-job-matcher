@@ -15,8 +15,8 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 
 
-def validate_evidence(data,operation):
-    now=datetime.now(timezone.utc)
+def validate_evidence(data,operation,*,now=None):
+    now=now or datetime.now(timezone.utc)
     if data.get('operation')!=operation or data.get('approved') is not True:
         raise ValueError('Explicit approval for this operation is required')
     if data.get('operator') not in {'Abdela','Michael'}:
@@ -24,11 +24,26 @@ def validate_evidence(data,operation):
     checked=datetime.fromisoformat(data['verifiedUtc'].replace('Z','+00:00'))
     if checked.tzinfo is None or not now-timedelta(hours=1)<=checked<=now:
         raise ValueError('Fresh verification evidence is required')
-    if data.get('totalBudget')!=200 or data.get('maximumDeployedDays')!=30:
-        raise ValueError('Final limits cannot be changed')
-    if data.get('predictedLifecycleCost',200)>=180: raise ValueError('Teardown forecast threshold reached')
+    from decimal import Decimal,InvalidOperation
+    try:
+        budget=Decimal(str(data.get('totalBudget')))
+        forecast=Decimal(str(data.get('predictedLifecycleCost')))
+        trigger=Decimal(str(data.get('forecastTeardownCad')))
+    except InvalidOperation: raise ValueError('Explicit CAD funding and forecast required') from None
+    if data.get('currency')!='CAD' or budget!=Decimal('283.31') or data.get('maximumDeployedDays')!=30:
+        raise ValueError('CA$283.31 is the working ceiling; contingency is not planned funding')
+    if not all(data.get(k) is True for k in ('costControlsAgreed','creditExpiryVerified','billingCurrencyVerified','currentCreditValueVerified','forecastIncludesTaxAndCleanup','budgetedContinuationApproved')):
+        raise ValueError('Owner-agreed cost controls and verified complete forecast are required')
+    if not forecast.is_finite() or not trigger.is_finite() or trigger!=Decimal('240') or not 0<=forecast<trigger:
+        raise ValueError('Notify owner and begin controlled closeout; no contingency assumption')
     started=datetime.fromisoformat(data['lifecycleStartedUtc'].replace('Z','+00:00'))
-    if started.tzinfo is None or not started<=now<started+timedelta(days=30): raise ValueError('Outside deployment lifecycle')
+    stop=datetime.fromisoformat(data['creditStopUtc'].replace('Z','+00:00'))
+    completion=datetime.fromisoformat(data['lifecycleCompletionUtc'].replace('Z','+00:00'))
+    if any(t.tzinfo is None for t in (started,stop,completion)):
+        raise ValueError('Explicit UTC/offset lifecycle instants required')
+    if not started<=now<min(started+timedelta(days=30),stop) or not now<completion<=min(started+timedelta(days=30),stop):
+        raise ValueError('Outside deployment or credit window')
+    if stop>datetime(2026,11,24,tzinfo=timezone.utc): raise ValueError('Cutoff exceeds conservative credit-expiry boundary')
     checks=('identity','sameSigningSecret','storage','scanGate','extraction','sqlPermissions','application','unfinishedWorkReviewed')
     if not all(data.get('checks',{}).get(k) is True for k in checks):
         raise ValueError('All target dependency checks need actual Azure evidence')

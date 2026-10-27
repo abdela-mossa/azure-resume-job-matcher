@@ -1,0 +1,42 @@
+{
+  "purpose": "Fresh recreation input guide, not executable parameters or live verification",
+  "freshDatabaseRequired": true,
+  "previousApplicationDataAllowed": false,
+  "initialGates": {
+    "EMERALD_BACKEND_ENABLED": "false",
+    "EMERALD_SERVING_ENABLED": "false",
+    "EMERALD_WORKERS_ENABLED": "false",
+    "EMERALD_SUPPORT_ENABLED": "false",
+    "EMERALD_RELEASE_ACCESS_READY": "false",
+    "queueAndPoisonBindingsDisabled": true
+  },
+  "reusableDesign": {
+    "regions": ["canadacentral", "canadaeast"],
+    "sharedLinuxPlanSku": "B1",
+    "sqlSku": "S0",
+    "sqlDatabaseName": "emerald",
+    "frontDoorSku": "Standard_AzureFrontDoor",
+    "sqlFailoverPolicy": "Manual",
+    "recoveryControlInitialState": "Serving disabled, no serving region",
+    "jobAndAnalyticsCategoryInitialization": "Empty, no automatic seeding"
+  },
+  "freshInputs": {
+    "subscriptionAndFunding": "Owner verifies eligible subscription, current funding/currency/tax, credit expiry or separately approved later funding",
+    "globallyUniquePrefix": "Choose a new 3-12 lowercase alphanumeric prefix; do not reuse names while soft-deleted resources block them",
+    "tenantAndStaffGroups": "Review actual tenant and four staff group IDs/memberships/MFA; reuse only after verification or create afresh",
+    "managedIdentities": "New web/Functions principal IDs in each region; never copy deleted identities or their SQL users",
+    "endpointsAndFirewall": "Use actual new SQL server/listener, app, Storage/Queue/Read/vault/topic IDs, operator IPs and new app outbound addresses",
+    "signingSecret": "Generate a new secret through a secured owner procedure; same value in the two new vaults; never place it here or in Git/package/manifest",
+    "notificationsAndBudgets": "Verify current receivers/currency and reuse a reviewed portal budget rather than creating a duplicate",
+    "boards": "Review organization/private project, process/type/state mapping, marker field, effective scoped permissions and free Basic slots for new identities",
+    "gmail": "Review delegated mailbox, individual delegation and manual deletion/Trash responsibilities; do not copy any messages or attachments"
+  },
+  "neverInclude": [
+    "SQL exports, BACPACs, backups or data scripts",
+    "Jobs or AnalyticsCategories records, previous per-job rules or datasets",
+    "Resumes, uploads, sessions, profiles, results or support records",
+    "Boards cases, Gmail messages or attachments",
+    "Signing secrets, credentials, tokens, system keys or populated private parameters",
+    "Operational receipts, counters, incident records or old RecoveryControl state"
+  ]
+}

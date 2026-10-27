@@ -136,12 +136,17 @@ body{padding-bottom:76px}
   .career-hero-panel{padding:14px 24px}
 }
 
-/* Original disconnected-stroke SVG; full name is supplied by the brand link. */
-.public-header .brand .brand-wordmark{display:block;width:clamp(140px,23vw,260px);height:auto;min-width:0;max-width:100%}
-.public-header .brand-gem{flex-shrink:0}
-@media(max-width:360px){
-  .public-header .brand .brand-wordmark{width:130px}
+/* Transparent gemstone and connected script blend into the existing header. */
+.public-header{padding-block:12px}
+.public-header .brand{width:max-content;justify-self:start;gap:8px;padding:4px 10px;background:transparent;border:0;border-radius:0;box-shadow:none}
+.public-header .brand .brand-wordmark{display:block;width:clamp(150px,20vw,200px);height:auto;min-width:0;max-width:100%;object-fit:contain;flex:0 1 auto}
+.public-header .brand .brand-gem{display:block;width:52px;height:auto;object-fit:contain;flex:0 0 auto;background:transparent;padding:0;border-radius:0}
+.public-header .brand:focus-visible{background:transparent;outline:3px solid #fff;outline-offset:4px;box-shadow:none}
+@media(max-width:540px){
   .public-header{gap:8px;padding-inline:12px}
+  .public-header .brand{gap:6px;padding:4px 8px}
+  .public-header .brand .brand-gem{width:36px}
+  .public-header .brand .brand-wordmark{width:130px}
 }
 /* The banner is a direct body child, independent of every main content width. */
 body>.career-hero{width:100%;max-width:none;margin-inline:0;padding:0;box-sizing:border-box}

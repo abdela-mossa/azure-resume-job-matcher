@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "prefix": {
+      "type": "string"
+    },
+    "emailReceivers": {
+      "type": "array"
+    },
+    "pushReceivers": {
+      "type": "array"
+    }
+  },
+  "variables": {},
+  "resources": [
+    {
+      "type": "Microsoft.Insights/actionGroups",
+      "apiVersion": "2023-01-01",
+      "name": "[concat(parameters('prefix'),'-operators')]",
+      "properties": {
+        "groupShortName": "EmeraldOps",
+        "enabled": true,
+        "emailReceivers": "[parameters('emailReceivers')]",
+        "azureAppPushReceivers": "[parameters('pushReceivers')]"
+      },
+      "location": "global"
+    },
+    {
+      "type": "Microsoft.Insights/activityLogAlerts",
+      "apiVersion": "2020-10-01",
+      "name": "[concat(parameters('prefix'),'-service-health')]",
+      "properties": {
+        "enabled": true,
+        "scopes": [
+          "[subscription().id]"
+        ],
+        "condition": {
+          "allOf": [
+            {
+              "field": "category",
+              "equals": "ServiceHealth"
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            {
+              "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
+            }
+          ]
+        }
+      },
+      "location": "global",
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "actionGroupId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/actionGroups',concat(parameters('prefix'),'-operators'))]"
+    }
+  }
+}

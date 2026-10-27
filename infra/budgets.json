@@ -10,6 +10,10 @@
     },
     "emails": {
       "type": "array"
+    },
+    "ownerRequestsBudgetCreation": {
+      "type": "bool",
+      "defaultValue": false
     }
   },
   "variables": {},
@@ -20,7 +24,7 @@
       "name": "emerald-lifecycle",
       "properties": {
         "category": "Cost",
-        "amount": 200,
+        "amount": 283.31,
         "timeGrain": "Annually",
         "timePeriod": {
           "startDate": "[parameters('startDate')]",
@@ -30,47 +34,34 @@
           "Actual100": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 50,
-            "thresholdType": "Actual",
-            "contactEmails": "[parameters('emails')]"
-          },
-          "Actual150": {
-            "enabled": true,
-            "operator": "GreaterThanOrEqualTo",
-            "threshold": 75,
+            "threshold": 35.29702446083795,
             "thresholdType": "Actual",
             "contactEmails": "[parameters('emails')]"
           },
           "Actual175": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 87.5,
+            "threshold": 61.76979280646641,
             "thresholdType": "Actual",
             "contactEmails": "[parameters('emails')]"
           },
-          "Forecasted100": {
+          "Actual225": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 50,
-            "thresholdType": "Forecasted",
+            "threshold": 79.41830503688539,
+            "thresholdType": "Actual",
             "contactEmails": "[parameters('emails')]"
           },
-          "Forecasted150": {
+          "CalendarForecast": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 75,
-            "thresholdType": "Forecasted",
-            "contactEmails": "[parameters('emails')]"
-          },
-          "Forecasted175": {
-            "enabled": true,
-            "operator": "GreaterThanOrEqualTo",
-            "threshold": 87.5,
+            "threshold": 84.71285870601109,
             "thresholdType": "Forecasted",
             "contactEmails": "[parameters('emails')]"
           }
         }
-      }
+      },
+      "condition": "[parameters('ownerRequestsBudgetCreation')]"
     }
   ],
   "outputs": {}

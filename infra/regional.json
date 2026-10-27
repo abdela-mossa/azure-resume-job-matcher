@@ -34,9 +34,6 @@
       "type": "string",
       "defaultValue": ""
     },
-    "actionGroupId": {
-      "type": "string"
-    },
     "primaryDatabaseId": {
       "type": "string",
       "defaultValue": ""
@@ -459,20 +456,7 @@
           "ftpsState": "Disabled",
           "remoteDebuggingEnabled": false,
           "http20Enabled": true,
-          "ipSecurityRestrictions": [
-            {
-              "name": "ThisFrontDoor",
-              "ipAddress": "AzureFrontDoor.Backend",
-              "tag": "ServiceTag",
-              "action": "Allow",
-              "priority": 100,
-              "headers": {
-                "x-azure-fdid": [
-                  "[parameters('frontDoorId')]"
-                ]
-              }
-            }
-          ],
+          "ipSecurityRestrictions": "[if(empty(parameters('frontDoorId')),json('[]'),createArray(createObject('name','ThisFrontDoor','ipAddress','AzureFrontDoor.Backend','tag','ServiceTag','action','Allow','priority',100,'headers',createObject('x-azure-fdid',createArray(parameters('frontDoorId'))))))]",
           "ipSecurityRestrictionsDefaultAction": "Deny",
           "scmIpSecurityRestrictionsDefaultAction": "Deny",
           "scmIpSecurityRestrictions": "[parameters('operatorCidrs')]",
@@ -674,6 +658,10 @@
             },
             {
               "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",
+              "value": "true"
+            },
+            {
+              "name": "ENABLE_ORYX_BUILD",
               "value": "true"
             },
             {

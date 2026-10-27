@@ -1,6 +1,6 @@
 # Prepared only. No Azure calls unless -Execute and a matching approval file are supplied.
 param(
-    [ValidateSet('Global','Primary','Standby','Failover','Monitoring','Budget','ScanSubscription','AttachmentAccess','OriginAlert')][string]$Stage = 'Primary',
+    [ValidateSet('Operations','Global','Primary','Standby','Failover','Monitoring','Budget','ScanSubscription','AttachmentAccess','OriginAlert')][string]$Stage = 'Primary',
     [ValidateSet('canadacentral','canadaeast')][string]$Region='canadacentral',
     [string]$ParametersFile, [string]$SubscriptionId, [string]$ApprovalFile,
     [switch]$Execute
@@ -8,13 +8,13 @@ param(
 . "$PSScriptRoot/azure-common.ps1"
 $root = Split-Path -Parent $PSScriptRoot
 $template = switch ($Stage) {
-    'Global' { 'global.json' } 'Primary' { 'regional.json' } 'Standby' { 'regional.json' }
+    'Operations' { 'operations.json' } 'Global' { 'global.json' } 'Primary' { 'regional.json' } 'Standby' { 'regional.json' }
     'ScanSubscription' { 'scan-subscription.json' } 'AttachmentAccess' { 'attachment-access.json' } 'OriginAlert' { 'origin-alert.json' } 'Failover' { 'failover.json' } 'Monitoring' { 'monitoring.json' } 'Budget' { 'budgets.json' }
 }
 if($Stage -eq 'Primary') { $Region='canadacentral' }
 if($Stage -eq 'Standby') { $Region='canadaeast' }
 $group = switch ($Stage) {
-    {$_ -in @('Global','OriginAlert')} { 'rg-emerald-resume-job-matcher-global' }
+    {$_ -in @('Operations','Global','OriginAlert')} { 'rg-emerald-resume-job-matcher-global' }
     'Standby' { 'rg-emerald-resume-job-matcher-canadaeast' }
     default { 'rg-emerald-resume-job-matcher-'+$Region }
 }
@@ -24,6 +24,7 @@ if (-not $Execute) {
     return
 }
 $approval = Assert-Approval $ApprovalFile "deploy-$Stage"
+if ($approval.phase -eq 'PrimaryProof' -and $Stage -notin @('Operations','Primary','Monitoring','Budget','ScanSubscription')) { throw 'Restricted primary proof does not authorize standby, failover, public Front Door or support-access deployment.' }
 if ($approval.subscriptionId -ne $SubscriptionId) { throw 'Subscription does not match approval.' }
 if (-not (Test-Path -LiteralPath $ParametersFile -PathType Leaf)) { throw 'Reviewed parameter file required.' }
 if ((Get-FileHash -LiteralPath $ParametersFile -Algorithm SHA256).Hash -ne $approval.parametersSha256) { throw 'Parameter file differs from the approved review.' }
@@ -37,8 +38,18 @@ if ($Stage -in @('Primary','Standby')) {
     if ($parameters.parameters.region.value -ne $region) { throw 'Region does not match deployment stage.' }
     if ($parameters.parameters.readAvailabilityVerified.value -ne $true) { throw 'Read model/API/SKU availability must be verified in the selected region.' }
 }
-Invoke-Azure @('account','set','--subscription',$SubscriptionId)
 if ($Stage -eq 'Budget') {
+    if ($approval.budgetAction -eq 'Reuse') { Write-Output 'Retain the owner-created portal budget; no Azure budget operation performed. Owner verifies its currency, period and approved alerts.'; return }
+    if ($approval.budgetAction -ne 'Create' -or $approval.existingBudgetsReviewed -ne $true -or $parameters.parameters.ownerRequestsBudgetCreation.value -ne $true) { throw 'Explicit budget creation and existing-budget review required; prefer reusing the portal budget.' }
+}
+Invoke-Azure @('account','set','--subscription',$SubscriptionId)
+Assert-OwnerSession $approval
+if ($Stage -eq 'Budget') {
+    $inventory=& az rest --method get --url ("/subscriptions/$SubscriptionId/providers/Microsoft.Consumption/budgets?api-version=2023-05-01") --output json
+    if($LASTEXITCODE -ne 0) { throw 'Budget inventory failed; do not create a duplicate.' }
+    $existing=$inventory | ConvertFrom-Json
+    if($existing.PSObject.Properties.Name -contains 'nextLink' -and $existing.nextLink) { throw 'Incomplete budget inventory; owner review required.' }
+    if($existing.PSObject.Properties.Name -notcontains 'value' -or @($existing.value).Count -ne 0) { throw 'Existing/unknown subscription budgets: retain and review the portal budget; no new budget created.' }
     $argsBase=@('deployment','sub')
     $scope=@('--location','canadacentral')
 } else {

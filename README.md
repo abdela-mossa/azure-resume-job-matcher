@@ -54,3 +54,32 @@ across the existing two S0 databases. See [storage authority and migration guard
 and the [complete inventory and ER diagram](docs/Completion_and_Database_Review.md).
 208 tests pass locally; no SQL/Azure migration or deployment is implied. Earlier
 milestone test counts above are historical. Gates and provisioning remain paused.
+
+
+## Owner-operated Azure preparation — 26 October 2026
+
+Read [Final4 alignment and the staged implementation checklist](docs/Owner_Azure_Readiness_2026-10-26.md)
+before any owner-operated setup. The CA$283.31 working ceiling supersedes earlier
+CA$200 controls; CA$100 contingency is not planned funding. Credit expiry on
+November 24, 2026 and maximum 30 deployed days are separate limits. Approved controls are actual CA$100/175/225, daily review CA$15 and inclusive lifecycle closeout CA$240. Operations monitoring can precede Front Door; public/
+support gates stay closed during the <=24-hour Central proof. Migrations 001–013
+remain unchanged. Pre-scan validation is basic only, with deep checks after clean
+scan evidence. All deployment scripts remain preparation-only without execution
+switches and real owner evidence; local checks do not prove Azure readiness.
+
+
+[Owner-only proof, early cleanup and recording instructions](docs/Owner_Proof_Closeout_and_Recording.md)
+include the live demonstration/resource inventory requirement and November 20/22
+submission/cleanup targets. Formal submission is December 12; cleanup does not wait
+until December. No automatic Azure operation is scheduled. Approved controls are
+recorded in config/deployment-controls.json; verify actual credit/currency/expiry.
+
+
+## Fresh recreation kit
+
+[Complete fresh recreation instructions](docs/Fresh_Recreation.md) explain local
+allowlisted packaging, exact release/package hashes, fresh parameters, empty SQL
+001–013, external dependencies and off-Azure artifact preservation before teardown.
+No previous application data or secrets are backed up/restored. All gates start
+closed. Local candidates are explicitly not finalized releases or proof of live
+recreation; final commit capture requires separate authorization and a clean checkout.
