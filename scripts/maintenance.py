@@ -10,7 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('operation',choices=['confirm-mail-deletion','cleanup-original-region'])
+    p.add_argument('operation',choices=['confirm-mail-deletion','cleanup-original-region','cleanup-extraction-endpoint'])
     p.add_argument('--request-id'); p.add_argument('--approval-file'); p.add_argument('--execute',action='store_true')
     args=p.parse_args()
     if not args.execute:
@@ -20,7 +20,7 @@ def main():
         from azure.identity import AzureCliCredential
         from emerald.config import Settings
         from emerald.repository import SqlRepository
-        from emerald.azure_adapters import ManagedSql,BlobAdapter
+        from emerald.azure_adapters import ManagedSql,BlobAdapter,ReadAdapter
         from scripts.recovery import az
         approval=json.loads(Path(args.approval_file).read_text())
         if approval.get('operation')!=args.operation or approval.get('approved') is not True: raise ValueError()
@@ -33,6 +33,10 @@ def main():
             rid=str(uuid.UUID(args.request_id))
             if approval.get('requestId')!=rid or approval.get('gmailAndTrashVerified') is not True: raise ValueError()
             repo.confirm_mail_cleanup(rid)
+        elif args.operation=='cleanup-extraction-endpoint':
+            settings.validate('resume')
+            if approval.get('readEndpoint')!=settings.read_endpoint or approval.get('originalBlobEndpoint')!=settings.blob_endpoint: raise ValueError()
+            ReadAdapter(settings,credential).cleanup()
         else:
             settings.validate('scan')
             if approval.get('originalBlobEndpoint')!=settings.blob_endpoint or approval.get('originalRegionVerified') is not True: raise ValueError()

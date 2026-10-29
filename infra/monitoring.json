@@ -37,7 +37,7 @@
         "criteria": {
           "allOf": [
             {
-              "query": "union isfuzzy=true AppTraces, AppServiceConsoleLogs | extend Message=tostring(column_ifexists('Message',column_ifexists('ResultDescription',''))) | where Message startswith 'emerald_metric ' | extend m=parse_json(substring(Message,15)) | where (tostring(m.metric) in ('standby_dependency_failed','poison_received','poison_count','cleanup_failed','boards_sync_failed','outbox_failures','retention_due','retention_holds','waiting_count') and tolong(m.value)>0) | summarize failures=count()",
+              "query": "union isfuzzy=true AppTraces, AppServiceConsoleLogs | extend Message=tostring(column_ifexists('Message',column_ifexists('ResultDescription',''))) | where Message startswith 'emerald_metric ' | extend m=parse_json(substring(Message,15)) | where (tostring(m.metric) in ('processing_failed','standby_dependency_failed','poison_received','poison_count','cleanup_failed','boards_sync_failed','outbox_failures','retention_due','retention_holds','waiting_count') and tolong(m.value)>0) | summarize failures=count()",
               "timeAggregation": "Total",
               "metricMeasureColumn": "failures",
               "operator": "GreaterThan",

@@ -139,14 +139,14 @@ body{padding-bottom:76px}
 /* Transparent gemstone and connected script blend into the existing header. */
 .public-header{padding-block:12px}
 .public-header .brand{width:max-content;justify-self:start;gap:8px;padding:4px 10px;background:transparent;border:0;border-radius:0;box-shadow:none}
-.public-header .brand .brand-wordmark{display:block;width:clamp(150px,20vw,200px);height:auto;min-width:0;max-width:100%;object-fit:contain;flex:0 1 auto}
+.public-header .brand .brand-wordmark{display:block;width:clamp(180px,25vw,270px);height:auto;min-width:0;max-width:100%;object-fit:contain;flex:0 1 auto}
 .public-header .brand .brand-gem{display:block;width:52px;height:auto;object-fit:contain;flex:0 0 auto;background:transparent;padding:0;border-radius:0}
 .public-header .brand:focus-visible{background:transparent;outline:3px solid #fff;outline-offset:4px;box-shadow:none}
 @media(max-width:540px){
   .public-header{gap:8px;padding-inline:12px}
   .public-header .brand{gap:6px;padding:4px 8px}
   .public-header .brand .brand-gem{width:36px}
-  .public-header .brand .brand-wordmark{width:130px}
+  .public-header .brand .brand-wordmark{width:160px}
 }
 /* The banner is a direct body child, independent of every main content width. */
 body>.career-hero{width:100%;max-width:none;margin-inline:0;padding:0;box-sizing:border-box}
@@ -165,3 +165,14 @@ body>.career-hero{width:100%;max-width:none;margin-inline:0;padding:0;box-sizing
 @media(hover:hover){.career-hero-panel .banner-cta:hover{background:#064e3b;transform:translateY(-2px);box-shadow:0 5px 12px #064e3b30}}
 .career-hero-panel .banner-cta:focus-visible{outline:3px solid #047857;outline-offset:4px;box-shadow:0 0 0 2px #fff}
 @media(prefers-reduced-motion:reduce){.career-hero-panel .banner-cta{transition:none}.career-hero-panel .banner-cta:hover{transform:none}html{scroll-behavior:auto}}
+
+/* Light ivory header keeps the original emerald gemstone and lettering visible. */
+.public-header{background:#f6f4ec;color:#184c3b;border-bottom:1px solid #d8e2d8}
+.public-header #public-navigation a{color:#184c3b}
+.public-header #public-navigation a:hover{color:#114b37;background:#e5efe6}
+.public-header #public-navigation a[aria-current=page]{color:#114b37;background:#daeade;border-bottom-color:#047857}
+.public-header #public-navigation a:focus-visible,.public-header .brand:focus-visible,.public-header .menu-toggle:focus-visible{outline:3px solid #0b5940;outline-offset:3px}
+.public-header #public-navigation a:focus-visible{color:#114b37;background:#e5efe6}
+.public-header .menu-toggle{background:#f6f4ec;color:#184c3b;border-color:#698a79}
+.public-header .menu-toggle:hover,.public-header .menu-toggle[aria-expanded=true]{background:#daeade;color:#114b37}
+@media(max-width:1000px){.public-header #public-navigation{border-top-color:#c6d6c8}}

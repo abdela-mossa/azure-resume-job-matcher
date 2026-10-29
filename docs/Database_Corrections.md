@@ -1,6 +1,11 @@
 # Database corrections and ordered deployment checklist
 
-22 October 2026. Offline preparation only: no SQL Server execution, Azure calls,
+Current Final6 baseline: 14 tables including SchemaVersions, eight SQL foreign keys,
+full migrations 001–013, and two S0 databases with independently verified GRS,
+seven-day PITR and disabled LTR. Owner-led Azure implementation remains paused.
+See Azure_Runbook.md and SQL_Restore.md.
+
+Initial record dated 22 October 2026. Offline preparation only: no SQL Server execution, Azure calls,
 posting population/activation, deployment, commit or push has occurred.
 
 ## What changed
@@ -189,9 +194,9 @@ if needed to allow permanent deletion; keep the new case and its own lifecycle.
 Runtime transfer creates/looks up only the current case marker and does not traverse
 follow-up links. There is no automatic linking/Gmail integration and no SQL link table.
 
-## Planning & Architecture handoff
+## Historical Planning & Architecture handoff after 009
 
-Final SQL schema after 009 has **14 application/operational tables plus one migration
+The intermediate historical schema after 009 had **14 application/operational tables plus one migration
 tracker (15 logical tables)**, replicated to the two regional S0 databases through
 the unchanged manually controlled failover group. Legacy ScanEvents is removed only
 when empty and dependency-free; authenticated ScanInbox remains. Jobs default to
@@ -202,22 +207,21 @@ upload links are detached. Support follow-ups use manual Boards relationships wi
 no copied content, recreation or retention extension. Support ownership metadata
 is distinct from expired resume profiles/results. Live SQL/permissions/deletion and
 late-orphan scan-retention risks remain verification/review items. Approved UI,
-Final topology, $200 total budget, 30-day maximum and provisioning pause are unchanged.
+The historical funding comparison in that review was $200; current planned funding is CA$283.31. The 30-day maximum and provisioning pause remain.
 
-## Offline verification result
+## Historical offline verification result after 009
 
 158 automated tests pass, including existing upload/security/presentation/matching/
 reconciliation regressions and focused maintenance/retention/migration contracts.
 `pip check` reports no broken requirements and `git diff --check` passes. The inventory
-and embedded ER diagram list all 15 final tables (historical CREATE definitions minus
+and embedded ER diagram listed 15 intermediate tables at that milestone (historical CREATE definitions minus
 the guarded DROP). SQL checks are static/cursor doubles, not execution on SQL Server.
 No dependency, speculative index, public UI or Final source document changes were made.
 
-## Bounded retention follow-up supersedes earlier two-risk notes
+## Historical migration 010 implementation record
 
 The two remaining offline gaps above are corrected in section 8 of
-[Completion_and_Database_Review.md](Completion_and_Database_Review.md). Follow the
-existing ordered checklist through 009, then apply **010_scan_lifecycle.sql** with
+[Completion_and_Database_Review.md](Completion_and_Database_Review.md). At that intermediate milestone the sequence was 001–009 followed by **010_scan_lifecycle.sql** with
 gates closed. It requires versions 1–9 and an empty legacy ScanInbox; it refuses
 unknown existing receipt lifecycles instead of guessing new expiry values. Inspect
 the new required ExpiresAt column and version 10; table count remains 15.
@@ -233,9 +237,10 @@ cleanup remain live verification. Follow-up relationship configuration stays man
 and unconfirmed. Budget, Final topology and all prior pending work are preserved.
 
 Latest bounded-correction suite: 184 passing automated tests (isolated only).
-Migration 010 adds a column, not a table; final logical table count remains 15.
+Historical intermediate state after 010: 15 tables. This is not the current inventory;
+after the complete 001–013 sequence there are 14 tables including SchemaVersions and eight SQL foreign keys.
 
-## Jobs/salary upgrade — 24 October 2026
+## Historical migration 011 implementation record — 24 October 2026
 
 After the complete 001–010 sequence and object/version checks, apply
 [011_jobs_details_salary.sql](../sql/011_jobs_details_salary.sql) with gates closed,
@@ -246,7 +251,8 @@ Do not reapply historical 003 after 011. No JSON is rewritten/backfilled and exi
 Active values/records are preserved. [Jobs_and_Salary.md](Jobs_and_Salary.md) supplies
 full validation/display contracts and live verification steps. Salary is employer-
 supported, optional and informational; matching rules are unchanged. Count remains
-15 tables. No live SQL execution, activation, provisioning or deployment occurred.
+15 tables in that historical 011 intermediate state; current deployment requires 001–013,
+14 tables including SchemaVersions and eight SQL foreign keys. No live SQL execution occurred.
 
 
 ## Current storage authority after migrations 012/013 — 24 October 2026

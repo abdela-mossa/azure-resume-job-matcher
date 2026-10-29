@@ -17,14 +17,14 @@ sys.path.insert(0,str(ROOT))
 
 TOP=('README.md','app.py','function_app.py','requirements.txt','host.json','gunicorn.azure.conf.py')
 SCRIPTS=('azure-common.ps1','central_proof.py','deploy.ps1','early_cleanup.py','export_inventory.py',
-         'maintenance.py','operator_common.py','package.ps1','publish.ps1','recovery.py','recreation.py','teardown.ps1')
+         'maintenance.py','operator_common.py','package.ps1','publish.ps1','recovery.py','restore_review.py','recreation.py','teardown.ps1')
 DOCS=('Fresh_Recreation.md','Azure_Runbook.md','Owner_Proof_Closeout_and_Recording.md','Owner_Azure_Readiness_2026-10-26.md',
       'Completion_and_Database_Review.md','Database_Corrections.md','Database_Redundancy.md','Boards_Access.md',
-      'Support_Reconciliation.md','Homepage_Image.md','Branding_Assets.md')
+      'Support_Reconciliation.md','Homepage_Image.md','Branding_Assets.md','Final6_Alignment.md','SQL_Restore.md','WAF_Pricing_Review.md')
 CONFIG=('azure.env.example','deployment-controls.json','recreation-inputs.example.json','job-relevance.empty.json','support-followup.example.json')
 OPERATORS=('analytics_counts.sql','operator_serving_gate.sql','operator_support_reply_evidence.sql','operator_early_cleanup.sql','operator_fresh_database_check.sql')
-STATIC=('assistant-avatar.svg','assistant.js','contact.js','emerald-script.webp','emerald-gem.webp',
-        'graduates-campus-small.webp','graduates-campus.webp','navigation.js','processing.js','style.css')
+STATIC=('assistant-avatar.svg','assistant.js','contact.js','emerald-rsjm-script.webp','emerald-gem.webp',
+        'graduates-george-brown-small.webp','graduates-george-brown.webp','navigation.js','processing.js','style.css')
 
 def selected_paths(root=ROOT):
     from infra.build_templates import templates
@@ -99,6 +99,7 @@ def parameter_examples():
     examples['regional-primary.parameters.example.json']=primary
     standby=json.loads(json.dumps(primary))
     standby['parameters']['region']['value']='canadaeast'; standby['parameters']['code']['value']='ce'
+    standby['parameters']['standbyReadEndpoint']={'value':'<verified-East-US-custom-endpoint>'}
     standby['parameters']['primaryDatabaseId']['value']='<fresh-primary-database-resource-id>'
     examples['regional-standby.parameters.example.json']=standby
     return examples

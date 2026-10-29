@@ -94,9 +94,10 @@ class BoundedExtractionTests(unittest.TestCase):
         self.assertEqual(profile['experience_sources'],{})
 
     def test_existing_read_adapter_remains_the_only_text_extraction_call(self):
-        adapter=object.__new__(ReadAdapter); adapter.client=Mock()
+        adapter=object.__new__(ReadAdapter); adapter.client=Mock(); adapter.endpoint='https://example.cognitiveservices.azure.com'; adapter.journal=Mock(); adapter.journal.list_blobs.return_value=[]
+        adapter.client.begin_analyze_document.return_value.details={'operation_id':'00000000-0000-0000-0000-000000000001'}
         adapter.client.begin_analyze_document.return_value.result.return_value.content='Recorded text'
-        self.assertEqual(adapter.extract(b'isolated test bytes'),'Recorded text')
+        self.assertEqual(adapter.extract(b'isolated test bytes',upload_id='00000000-0000-0000-0000-000000000002',expires_at=__import__('datetime').datetime.now(__import__('datetime').timezone.utc)+__import__('datetime').timedelta(hours=1)),'Recorded text')
         call=adapter.client.begin_analyze_document.call_args
         self.assertEqual(call.args,('prebuilt-read',))
         self.assertEqual(call.kwargs['body'].getvalue(),b'isolated test bytes')

@@ -1,49 +1,16 @@
-# Homepage campus illustration
+# George Brown campus banner composite
 
-The user supplied and approved `Graduates celebrate on college steps5.png` on
-20 October 2026. It replaces the earlier campus illustrations and shows five
-graduates, with the approved Black African male graduate second from the left
-looking at the camera, and a hijabi graduate raising her right hand toward a tossed
-cap while the man holds her left hand, green lawn and a wider building view.
+Updated October 28, 2026 for the requested campus-background replacement. The supplied real-campus reference is `C:/Users/abdel/Downloads/george-brown-campus-entrance.webp`; the previously approved graduates came from `static/graduates-campus.webp`. Both source files remain unchanged. Previous campus variants remain as historical assets but are no longer used by the shared banner or current recreation package.
 
-This is an AI-generated illustration, not an actual college photograph. Lettering
-in the scene does not establish college affiliation or endorsement. No college
-affiliation or endorsement is implied, and no CIBC photograph was used. The visible
-caption is intentionally concise: "AI-generated campus illustration". Full provenance
-and this no-endorsement explanation are retained here.
+Built-in image generation replaced the background. The prompt required preservation of the five graduates' identities, appearance, poses, clothes, hands, diploma, tossed cap, scale and arrangement; the real entrance, signs, blue windows, cylindrical tower, stairs and railings; proportional cropping with no stretching/invented architecture; and subtle lighting/shadow blending only. Direct inspection confirms the five-graduate arrangement, celebratory poses and recognizable entrance remain. This is an AI-assisted composite using a photograph reference, not an unedited campus photograph or a claim of pixel-identical preservation. No college endorsement is implied.
 
-The source is unchanged outside the repository. Existing Sharp tooling produced
-full-frame WebP variants at quality 82, effort 6; no runtime dependency was added.
+| Current asset | Dimensions | Bytes |
+|---|---|---:|
+| `static/graduates-george-brown.webp` | 1600 x 640 | 226638 |
+| `static/graduates-george-brown-small.webp` | 600 x 240 | 50342 |
 
-| Asset | Dimensions | Bytes |
-|---|---|---|
-| Supplied PNG | 1983 x 793 | 2,642,792 |
-| `static/graduates-campus.webp` | 1600 x 640 | 222,218 |
-| `static/graduates-campus-small.webp` | 600 x 240 | 53,048 |
+The generated 1983 x 793 composite was proportionally fitted to the existing 5:2 variants and encoded as WebP, quality 88. No runtime dependency was added. Explicit dimensions, responsive srcset, eager loading and high fetch priority remain. Alt text identifies the George Brown entrance. The visible caption identifies an AI-edited composite with a campus photo supplied by the owner; it does not claim that the graduates were physically photographed there.
 
-These are approximately 91.6% and 98.0% smaller than the source. Neither encoded
-asset is cropped. Responsive srcset/sizes and explicit dimensions support efficient
-loading. The hero image loads eagerly with high fetch priority.
+The banner remains a direct body child, full width, with 32% text/68% image on desktop and the existing reduced 254–300px minimum-height range. Existing responsive rules stack image/text at 1000px and below. Object fitting preserves proportions; banner geometry, heading rules and CTA behavior are unchanged. Recreation includes both current variants and this documentation.
 
-Desktop allocates 32% to text and 68% to the image, which fills its region to the
-right edge with cover sizing and no letterboxing. Centred horizontal placement
-and 70% vertical positioning favour the centrally grouped graduates and lawn.
-Some outer building/sky may be cropped as the viewport ratio changes; proportions
-are preserved and no text panel covers faces. Typical desktop minimum height is
-380-450px; content can expand if needed. At the user's request, the caption uses a very small 6px size, dark text on solid
-white at the image bottom-right with a 2px inset and minimal padding. Contrast is
-preserved, but the small size makes it difficult to read. The fuller provenance
-and no-endorsement explanation remain in this document.
-
-At 1000 CSS pixels or below, the full-frame image and text stack, without fixed
-image height or cover cropping. The CTA still targets the single upload section;
-validation notices, navigation and upload behaviour are unchanged.
-
-No browser was exposed for actual desktop/mobile layout, crop, menu or scroll
-verification. Those checks remain necessary locally, particularly at unusual
-viewport ratios or zoom levels. Static checks cannot guarantee rendered framing.
-
-The approved banner now lives in `templates/_graduate_banner.html` and appears once
-below navigation on every public page. Its CTA uses the homepage upload anchor,
-including from other pages. The banner uses an H1 on Home and an H2 elsewhere so
-other public pages retain their own main heading.
+Review files contain actual page HTML/CSS and navigation JS at desktop 1440px, mobile 375px and narrow 320px: `.artifacts/UI-desktop-preview.html`, `.artifacts/UI-mobile-preview.html`, `.artifacts/UI-narrow-mobile-preview.html`. Computer Use was stopped by the user with Escape. Actual browser screenshots, crop verification and menu/focus rendering are therefore not recorded as passed. Direct image inspection and file/route/package checks are separate from the remaining browser checks.

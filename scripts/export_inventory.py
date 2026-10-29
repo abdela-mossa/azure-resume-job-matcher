@@ -9,12 +9,15 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts.operator_common import checked_approval,operator_identity
 
-GROUPS=('rg-emerald-resume-job-matcher-canadacentral','rg-emerald-resume-job-matcher-canadaeast','rg-emerald-resume-job-matcher-global')
+GROUPS=('rg-emerald-rsjm-canadacentral','rg-emerald-rsjm-canadaeast','rg-emerald-rsjm-eastus','rg-emerald-rsjm-global')
 PURPOSES={
  'Microsoft.Web/serverfarms':'Shared regional Linux B1 compute',
  'Microsoft.Web/sites':'Public Flask app or private Functions worker; verify role by name',
  'Microsoft.Sql/servers':'Entra-only regional SQL logical server',
  'Microsoft.Sql/servers/databases':'Reviewed jobs, sessions, results and support; S0 replica pair',
+ 'Microsoft.Sql/servers/databases/backupShortTermRetentionPolicies':'Verify seven-day PITR independently',
+ 'Microsoft.Sql/servers/databases/backupLongTermRetentionPolicies':'Verify LTR disabled independently',
+ 'Microsoft.OperationalInsights/workspaces/tables':'Verify 30-day total retention without archive',
  'Microsoft.Sql/servers/failoverGroups':'Manual SQL regional failover and stable listener',
  'Microsoft.Sql/servers/firewallRules':'Approved explicit SQL source addresses',
  'Microsoft.Sql/servers/connectionPolicies':'SQL Proxy connectivity',

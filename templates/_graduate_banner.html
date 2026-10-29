@@ -1,11 +1,11 @@
 <section class="career-hero" aria-labelledby="banner-title">
   <figure class="career-hero-media">
-  <img class="career-hero-image" src="{{ url_for('static', filename='graduates-campus.webp') }}"
-       srcset="{{ url_for('static', filename='graduates-campus-small.webp') }} 600w, {{ url_for('static', filename='graduates-campus.webp') }} 1600w"
+  <img class="career-hero-image" src="{{ url_for('static', filename='graduates-george-brown.webp') }}"
+       srcset="{{ url_for('static', filename='graduates-george-brown-small.webp') }} 600w, {{ url_for('static', filename='graduates-george-brown.webp') }} 1600w"
        sizes="(max-width: 1000px) 100vw, 68vw" width="1600" height="640" fetchpriority="high" decoding="async"
-       alt="Five graduates celebrating on a campus path, with green lawns and a broad college building behind them."
+       alt="Five graduates celebrating in front of the George Brown College campus entrance, blue windows and stairs."
        aria-describedby="campus-image-caption">
-  <figcaption class="campus-image-caption" id="campus-image-caption">AI-generated campus illustration</figcaption>
+  <figcaption class="campus-image-caption" id="campus-image-caption">AI-edited composite · campus photo supplied by owner</figcaption>
   </figure>
   <div class="career-hero-panel">
     {% if request.endpoint == 'index' %}<h1 id="banner-title">A new chapter. A world of possibilities.</h1>{% else %}<h2 id="banner-title">A new chapter. A world of possibilities.</h2>{% endif %}

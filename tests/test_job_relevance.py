@@ -1,5 +1,5 @@
 """Isolated per-job rules and artificial text; no services or application data."""
-from datetime import date
+from datetime import datetime,timezone,timedelta,date
 from fractions import Fraction
 import hashlib
 import json
@@ -128,7 +128,7 @@ class JobRelevanceTests(unittest.TestCase):
         helper=WorkflowTests(); backend=helper.backend(); data=pdf()
         backend.rules={'experience_relevance_terms':{'legacy':['Recorded role']}}
         helper.repo.claim_processing.return_value={'name':'file','etag':'version','sha256':hashlib.sha256(data).hexdigest(),
-            'extension':'.pdf','lease_token':'lease'}
+            'extension':'.pdf','lease_token':'lease','expires_at':datetime.now(timezone.utc)+timedelta(hours=1)}
         helper.blobs.read_clean.return_value=data
         helper.read.extract.return_value='Employment\nRecorded role Jan 2020 - Jan 2022'
         helper.repo.jobs.return_value=[{'job_id':'isolated','required_months':24}]

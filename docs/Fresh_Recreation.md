@@ -1,3 +1,5 @@
+> October 28 Final6 operational update: follow [Final6 alignment](Final6_Alignment.md) and [restricted SQL restore](SQL_Restore.md) for current naming, extraction, backup, diagnostics and cost verification. Earlier contradictory preparation notes below are superseded; they are not live evidence.
+
 # Fresh Azure recreation package and owner procedure
 
 Prepared locally for Abdela with Implementation Guidance. **Fresh means no previous

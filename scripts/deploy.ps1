@@ -1,6 +1,6 @@
 # Prepared only. No Azure calls unless -Execute and a matching approval file are supplied.
 param(
-    [ValidateSet('Operations','Global','Primary','Standby','Failover','Monitoring','Budget','ScanSubscription','AttachmentAccess','OriginAlert')][string]$Stage = 'Primary',
+    [ValidateSet('Operations','Global','Primary','Standby','Failover','Monitoring','Budget','ScanSubscription','AttachmentAccess','OriginAlert','ExtractionStandby','FrontDoorDiagnostics')][string]$Stage = 'Primary',
     [ValidateSet('canadacentral','canadaeast')][string]$Region='canadacentral',
     [string]$ParametersFile, [string]$SubscriptionId, [string]$ApprovalFile,
     [switch]$Execute
@@ -8,15 +8,17 @@ param(
 . "$PSScriptRoot/azure-common.ps1"
 $root = Split-Path -Parent $PSScriptRoot
 $template = switch ($Stage) {
+    'ExtractionStandby' { 'extraction-standby.json' } 'FrontDoorDiagnostics' { 'frontdoor-diagnostics.json' }
     'Operations' { 'operations.json' } 'Global' { 'global.json' } 'Primary' { 'regional.json' } 'Standby' { 'regional.json' }
     'ScanSubscription' { 'scan-subscription.json' } 'AttachmentAccess' { 'attachment-access.json' } 'OriginAlert' { 'origin-alert.json' } 'Failover' { 'failover.json' } 'Monitoring' { 'monitoring.json' } 'Budget' { 'budgets.json' }
 }
 if($Stage -eq 'Primary') { $Region='canadacentral' }
 if($Stage -eq 'Standby') { $Region='canadaeast' }
 $group = switch ($Stage) {
-    {$_ -in @('Operations','Global','OriginAlert')} { 'rg-emerald-resume-job-matcher-global' }
-    'Standby' { 'rg-emerald-resume-job-matcher-canadaeast' }
-    default { 'rg-emerald-resume-job-matcher-'+$Region }
+    {$_ -in @('Operations','Global','OriginAlert','FrontDoorDiagnostics')} { 'rg-emerald-rsjm-global' }
+    'ExtractionStandby' { 'rg-emerald-rsjm-eastus' }
+    'Standby' { 'rg-emerald-rsjm-canadaeast' }
+    default { 'rg-emerald-rsjm-'+$Region }
 }
 if (-not $Execute) {
     Write-Output "PREPARATION ONLY: $Stage uses infra/$template. No Azure commands executed."
@@ -36,6 +38,7 @@ if ($Stage -in @('Primary','Standby')) {
     if($parameters.parameters.code.value -ne $code) { throw 'Regional resource-name code differs from stage.' }
     if($Stage -eq 'Standby' -and -not $parameters.parameters.primaryDatabaseId.value) { throw 'Standby must reference the primary database; do not create an unrelated database.' }
     if ($parameters.parameters.region.value -ne $region) { throw 'Region does not match deployment stage.' }
+    if ($Stage -eq 'Standby' -and $parameters.parameters.standbyReadEndpoint.value -notmatch '^https://[a-z0-9-]+\.cognitiveservices\.azure\.com/?$') { throw 'Verified East US custom endpoint required.' }
     if ($parameters.parameters.readAvailabilityVerified.value -ne $true) { throw 'Read model/API/SKU availability must be verified in the selected region.' }
 }
 if ($Stage -eq 'Budget') {
@@ -53,7 +56,7 @@ if ($Stage -eq 'Budget') {
     $argsBase=@('deployment','sub')
     $scope=@('--location','canadacentral')
 } else {
-    Invoke-Azure @('group','create','--name',$group,'--location',$(if($Stage -eq 'Standby'){'canadaeast'}else{'canadacentral'}),'--tags','company=Emerald','workload=resume-job-matcher','--output','none')
+    Invoke-Azure @('group','create','--name',$group,'--location',$(if($Stage -eq 'ExtractionStandby'){'eastus'}elseif($Stage -eq 'Standby'){'canadaeast'}else{'canadacentral'}),'--tags','company=Emerald RSJM','workload=resume-job-matcher','--output','none')
     $argsBase=@('deployment','group'); $scope=@('--resource-group',$group)
 }
 $files=@('--template-file',(Join-Path $root "infra/$template"),'--parameters',"@$ParametersFile")

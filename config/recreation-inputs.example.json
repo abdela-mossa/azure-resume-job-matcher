@@ -11,14 +11,32 @@
     "queueAndPoisonBindingsDisabled": true
   },
   "reusableDesign": {
-    "regions": ["canadacentral", "canadaeast"],
+    "regions": [
+      "canadacentral",
+      "canadaeast"
+    ],
     "sharedLinuxPlanSku": "B1",
     "sqlSku": "S0",
     "sqlDatabaseName": "emerald",
     "frontDoorSku": "Standard_AzureFrontDoor",
     "sqlFailoverPolicy": "Manual",
     "recoveryControlInitialState": "Serving disabled, no serving region",
-    "jobAndAnalyticsCategoryInitialization": "Empty, no automatic seeding"
+    "jobAndAnalyticsCategoryInitialization": "Empty, no automatic seeding",
+    "resourceGroups": [
+      "rg-emerald-rsjm-global",
+      "rg-emerald-rsjm-canadacentral",
+      "rg-emerald-rsjm-canadaeast",
+      "rg-emerald-rsjm-eastus"
+    ],
+    "extractionRegions": {
+      "primary": "canadacentral",
+      "standby": "eastus"
+    },
+    "sqlBackups": {
+      "redundancy": "Geo",
+      "pitrDays": 7,
+      "ltrEnabled": false
+    }
   },
   "freshInputs": {
     "subscriptionAndFunding": "Owner verifies eligible subscription, current funding/currency/tax, credit expiry or separately approved later funding",

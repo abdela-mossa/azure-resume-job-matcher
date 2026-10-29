@@ -53,8 +53,8 @@ class OwnerPreparationTests(unittest.TestCase):
         self.assertFalse(data['parameters']['ownerRequestsBudgetCreation']['defaultValue'])
         notices=budget['properties']['notifications']
         for amount in (100,175,225):
-            self.assertAlmostEqual(notices['Actual'+str(amount)]['threshold']*283.31/100,amount)
-        self.assertAlmostEqual(notices['CalendarForecast']['threshold']*283.31/100,240)
+            self.assertAlmostEqual(notices['Actual'+str(amount)]['threshold']*283.31/100,amount,delta=.04)
+        self.assertAlmostEqual(notices['CalendarForecast']['threshold']*283.31/100,240,delta=.02)
         self.assertEqual(notices['CalendarForecast']['thresholdType'],'Forecasted')
 
     def test_operations_do_not_require_paid_front_door_or_standby(self):
@@ -82,7 +82,7 @@ class OwnerPreparationTests(unittest.TestCase):
         for field in ('supportCleanupVerified','pendingExternalDeletionCount','backupAndSoftDeleteResponsibilitiesRecorded','approvedResourceIds','emerald-sql-protection'):
             self.assertIn(field,source)
         self.assertLess(source.index('supportCleanupVerified'),source.index("Invoke-Azure @('account'"))
-        self.assertIn("'rg-emerald-resume-job-matcher-canadaeast','rg-emerald-resume-job-matcher-global'",source)
+        self.assertIn("'rg-emerald-rsjm-canadaeast','rg-emerald-rsjm-eastus','rg-emerald-rsjm-global'",source)
         self.assertIn("$exists -eq 'false'",source)
 
 if __name__=='__main__': unittest.main()

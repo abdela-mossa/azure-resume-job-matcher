@@ -52,6 +52,10 @@
     "owner": {
       "type": "string"
     },
+    "standbyReadEndpoint": {
+      "type": "string",
+      "defaultValue": ""
+    },
     "readAvailabilityVerified": {
       "type": "bool",
       "defaultValue": false
@@ -71,7 +75,7 @@
     "topic": "[concat(parameters('prefix'),'-',parameters('code'),'-scan')]",
     "storage": "[concat(parameters('prefix'),parameters('code'),'storage')]",
     "tags": {
-      "company": "Emerald",
+      "company": "Emerald RSJM",
       "workload": "resume-job-matcher",
       "environment": "project",
       "owner": "[parameters('owner')]",
@@ -246,6 +250,9 @@
         "retentionInDays": 30,
         "workspaceCapping": {
           "dailyQuotaGb": 0.1
+        },
+        "features": {
+          "enableLogAccessUsingOnlyResourcePermissions": false
         }
       },
       "location": "[parameters('region')]",
@@ -327,7 +334,7 @@
         "maxSizeBytes": 268435456000,
         "createMode": "[if(empty(parameters('primaryDatabaseId')),'Default','Secondary')]",
         "sourceDatabaseId": "[if(empty(parameters('primaryDatabaseId')),json('null'),parameters('primaryDatabaseId'))]",
-        "requestedBackupStorageRedundancy": "Local"
+        "requestedBackupStorageRedundancy": "Geo"
       },
       "location": "[parameters('region')]",
       "sku": {
@@ -368,7 +375,68 @@
       "sku": {
         "name": "S0"
       },
-      "condition": "[parameters('readAvailabilityVerified')]"
+      "condition": "[and(equals(parameters('region'),'canadacentral'),parameters('readAvailabilityVerified'))]"
+    },
+    {
+      "type": "Microsoft.Sql/servers/databases/backupShortTermRetentionPolicies",
+      "apiVersion": "2023-08-01",
+      "name": "[concat(variables('sql'),'/emerald/default')]",
+      "properties": {
+        "retentionDays": 7
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Sql/servers/databases',variables('sql'),'emerald')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Sql/servers/databases/backupLongTermRetentionPolicies",
+      "apiVersion": "2023-08-01",
+      "name": "[concat(variables('sql'),'/emerald/default')]",
+      "properties": {
+        "weeklyRetention": "PT0S",
+        "monthlyRetention": "PT0S",
+        "yearlyRetention": "PT0S",
+        "weekOfYear": 0
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Sql/servers/databases',variables('sql'),'emerald')]"
+      ]
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[concat(variables('logs'),'/AppTraces')]",
+      "properties": {
+        "retentionInDays": 30,
+        "totalRetentionInDays": 30
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces',variables('logs'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[concat(variables('logs'),'/AppServiceConsoleLogs')]",
+      "properties": {
+        "retentionInDays": 30,
+        "totalRetentionInDays": 30
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces',variables('logs'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[concat(variables('logs'),'/AzureDiagnostics')]",
+      "properties": {
+        "retentionInDays": 30,
+        "totalRetentionInDays": 30
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces',variables('logs'))]"
+      ]
     },
     {
       "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
@@ -515,7 +583,7 @@
             },
             {
               "name": "EMERALD_READ_ENDPOINT",
-              "value": "[concat('https://',variables('read'),'.cognitiveservices.azure.com')]"
+              "value": "[if(equals(parameters('region'),'canadacentral'),concat('https://',variables('read'),'.cognitiveservices.azure.com'),parameters('standbyReadEndpoint'))]"
             },
             {
               "name": "EMERALD_SCAN_TOPIC",
@@ -638,7 +706,7 @@
             },
             {
               "name": "EMERALD_READ_ENDPOINT",
-              "value": "[concat('https://',variables('read'),'.cognitiveservices.azure.com')]"
+              "value": "[if(equals(parameters('region'),'canadacentral'),concat('https://',variables('read'),'.cognitiveservices.azure.com'),parameters('standbyReadEndpoint'))]"
             },
             {
               "name": "EMERALD_SCAN_TOPIC",
@@ -834,7 +902,7 @@
         "principalType": "ServicePrincipal"
       },
       "scope": "[resourceId('Microsoft.CognitiveServices/accounts',variables('read'))]",
-      "condition": "[parameters('readAvailabilityVerified')]",
+      "condition": "[and(equals(parameters('region'),'canadacentral'),parameters('readAvailabilityVerified'))]",
       "dependsOn": [
         "[resourceId('Microsoft.Web/sites',variables('worker'))]",
         "[resourceId('Microsoft.CognitiveServices/accounts',variables('read'))]"

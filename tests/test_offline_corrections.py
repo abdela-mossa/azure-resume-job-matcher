@@ -248,7 +248,7 @@ class WorkerIsolationTests(unittest.TestCase):
     def test_source_delete_failure_does_not_relabel_completed_processing(self):
         from test_backend import WorkflowTests,pdf
         helper=WorkflowTests(); backend=helper.backend(); data=pdf()
-        helper.repo.claim_processing.return_value={'name':'a','etag':'e','sha256':hashlib.sha256(data).hexdigest(),'extension':'.pdf','lease_token':'lease'}
+        helper.repo.claim_processing.return_value={'name':'a','etag':'e','sha256':hashlib.sha256(data).hexdigest(),'extension':'.pdf','lease_token':'lease','expires_at':datetime.now(timezone.utc)+timedelta(hours=1)}
         helper.blobs.read_clean.return_value=data; helper.read.extract.return_value='Isolated test only'; helper.repo.jobs.return_value=[]
         helper.blobs.delete.side_effect=Unavailable('isolated deletion failure')
         with patch.dict(os.environ,{'EMERALD_WORKERS_ENABLED':'true'}): self.assertTrue(backend.process('id'))

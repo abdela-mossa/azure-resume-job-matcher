@@ -20,5 +20,18 @@
   "targetCleanupDate": "2026-11-22",
   "targetsAreAutomaticSchedules": false,
   "operator": "Abdela",
-  "currentCreditValueVerified": false
+  "currentCreditValueVerified": false,
+  "provisionalPlanningEstimateCad": 227.95,
+  "estimateDate": "2026-10-27",
+  "sharedTransfersBackupsDiagnosticsCleanupAllowanceCad": 20,
+  "existingBudgetName": "Emerald-RSJM-Project-Budget",
+  "budgetTimeGrain": "Quarterly",
+  "budgetPeriodStart": "2026-10-01",
+  "budgetPeriodEnd": "2026-12-31",
+  "actualCostThresholdPercentages": [
+    35.29,
+    61.76,
+    79.41
+  ],
+  "forecastThresholdPercentage": 84.71
 }

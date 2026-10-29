@@ -20,7 +20,7 @@ class ProductionUITests(unittest.TestCase):
             self.assertEqual(h.count("<h1"), 1)
             for forbidden in ("synthetic", "demo", "preview", "not implemented", "temporary hosting", "being developed"):
                 self.assertNotIn(forbidden, h.lower())
-            self.assertIn("AI-generated campus illustration", h)
+            self.assertIn("AI-edited composite · campus photo supplied by owner", h)
         for path in ("/__preview/", "/__preview/results/five", "/admin", "/dashboard"):
             self.assertEqual(c.get(path).status_code, 404)
 

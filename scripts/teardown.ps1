@@ -1,10 +1,11 @@
 param([string]$SubscriptionId,[string]$ApprovalFile,[switch]$Execute)
 . "$PSScriptRoot/azure-common.ps1"
-$groups=@('rg-emerald-resume-job-matcher-canadacentral','rg-emerald-resume-job-matcher-canadaeast','rg-emerald-resume-job-matcher-global')
+$groups=@('rg-emerald-rsjm-canadacentral','rg-emerald-rsjm-canadaeast','rg-emerald-rsjm-eastus','rg-emerald-rsjm-global')
 if(-not $Execute) { Write-Output ('PREPARATION ONLY: authorized teardown would remove '+($groups -join ', ')); return }
 # Teardown must remain possible at/after the budget/day limit; use its own scoped approval.
 $approval=Get-Content -LiteralPath $ApprovalFile -Raw | ConvertFrom-Json
 if($approval.operation -ne 'teardown' -or $approval.approved -ne $true -or $approval.subscriptionId -ne $SubscriptionId -or $approval.evidenceExported -ne $true) { throw 'Explicit teardown approval and exported evidence required.' }
+if ($approval.extractionCleanupVerified -ne $true) { throw 'Both extraction endpoints and both account journals must be reconciled before teardown.' }
 if ($approval.supportCleanupVerified -ne $true -or $approval.pendingExternalDeletionCount -ne 0 -or $approval.backupAndSoftDeleteResponsibilitiesRecorded -ne $true) { throw 'Complete and evidence support/attachment/Boards/Gmail cleanup before destructive teardown; unresolved deletion needs operator escalation.' }
 Invoke-Azure @('account','set','--subscription',$SubscriptionId)
 Assert-OwnerSession $approval

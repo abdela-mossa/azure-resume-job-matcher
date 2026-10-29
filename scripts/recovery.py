@@ -83,6 +83,28 @@ def recovery_lease(credential,storage_name):
     finally: lease.release()
 
 
+def update_monitoring(data,target):
+    """Re-target global metric alert; target is now serving, source is inactive."""
+    import copy
+    alert=data['activeOriginAlertId']
+    if '/providers/Microsoft.Insights/metricAlerts/' not in alert: raise ValueError('Reviewed origin alert ID required')
+    current=az('rest','--method','get','--url',alert+'?api-version=2018-03-01')
+    props=copy.deepcopy(current['properties'])
+    criteria=props['criteria']['allOf']
+    if len(criteria)!=1 or criteria[0]['metricName']!='OriginHealthPercentage': raise ValueError('Unexpected origin alert')
+    dimensions=criteria[0]['dimensions']
+    if len(dimensions)!=1 or dimensions[0]['name']!='Origin': raise ValueError('Unexpected origin dimensions')
+    dimensions[0]['values']=[data['apps'][target]['originUrl']]
+    props['enabled']=True
+    az('rest','--method','put','--url',alert+'?api-version=2018-03-01','--body',json.dumps({'location':'global','properties':props}),'--output','none')
+    # Both workspaces keep operational alerts. Standby observation on the serving
+    # target would falsely report inactivity; re-enable source only after its return.
+    for region in ('canadacentral','canadaeast'):
+        rule=data['apps'][region]['standbyAlertId']
+        if '/providers/Microsoft.Insights/scheduledQueryRules/' not in rule: raise ValueError('Reviewed standby alert ID required')
+        az('rest','--method','patch','--url',rule+'?api-version=2023-12-01','--body',json.dumps({'properties':{'enabled':False}}),'--output','none')
+
+
 def execute(data,operation):
     from azure.identity import AzureCliCredential
     from emerald.config import Settings
@@ -94,7 +116,7 @@ def execute(data,operation):
     target='canadacentral' if operation=='failback' else 'canadaeast'
     source='canadaeast' if operation=='failback' else 'canadacentral'
     def origin(region,state):
-        az('afd','origin','update','-g','rg-emerald-resume-job-matcher-global','--profile-name',data['profile'],'--origin-group-name','origins','--origin-name','central' if region=='canadacentral' else 'east','--enabled-state',state,'--output','none')
+        az('afd','origin','update','-g','rg-emerald-rsjm-global','--profile-name',data['profile'],'--origin-group-name','origins','--origin-name','central' if region=='canadacentral' else 'east','--enabled-state',state,'--output','none')
     identity=az('ad','signed-in-user','show','--query','id','--output','json')
     if identity!=data.get('operatorObjectId'): raise ValueError('Authenticated operator differs from approval')
     with recovery_lease(credential,data['storage']['canadaeast']):
@@ -102,25 +124,26 @@ def execute(data,operation):
         origin(source,'Disabled'); origin(target,'Disabled')
         for region in (source,target):
             apps=data['apps'][region]
-            try: gates('rg-emerald-resume-job-matcher-'+region,apps['web'],apps['worker'],False)
+            try: gates('rg-emerald-rsjm-'+region,apps['web'],apps['worker'],False)
             except subprocess.CalledProcessError:
                 if region==target: raise
                 # An unreachable source remains fenced by origin + shared SQL serving region.
         if data.get('switchSql'):
-            args=['sql','failover-group','set-primary','-g','rg-emerald-resume-job-matcher-'+target,'--server',data['apps'][target]['sql'],'--name',data['failoverGroup']]
+            args=['sql','failover-group','set-primary','-g','rg-emerald-rsjm-'+target,'--server',data['apps'][target]['sql'],'--name',data['failoverGroup']]
             if data.get('forceSql'): args+=['--allow-data-loss']
-            role=az('sql','failover-group','show','-g','rg-emerald-resume-job-matcher-'+target,'--server',data['apps'][target]['sql'],'--name',data['failoverGroup'],'--query','replicationRole','--output','json')
+            role=az('sql','failover-group','show','-g','rg-emerald-rsjm-'+target,'--server',data['apps'][target]['sql'],'--name',data['failoverGroup'],'--query','replicationRole','--output','json')
             if role!='Primary': az(*args,'--output','none')
         # The listener can be unreachable until an approved SQL promotion completes.
         # Both public origins and target worker bindings are already closed.
         with repo.transaction() as c: repo.set_serving_region(c,target,False)
         # Verify target resource state through management calls without paid per-probe work.
-        apps=data['apps'][target]; group='rg-emerald-resume-job-matcher-'+target
+        apps=data['apps'][target]; group='rg-emerald-rsjm-'+target
         for app,kind in [(apps['web'],'webapp'),(apps['worker'],'functionapp')]:
             if az(kind,'show','-g',group,'-n',app,'--query','state','--output','json')!='Running': raise RuntimeError('Target app is not running')
         if not repo.query("SELECT 1 AS ready WHERE DATABASEPROPERTYEX(DB_NAME(),'Updateability')='READ_WRITE'"):
             raise RuntimeError('Listener does not reach writable SQL')
         # The fresh evidence must already include real target scan/extraction/application probes.
+        update_monitoring(data,target)
         with repo.transaction() as c: repo.set_serving_region(c,target,True)
         gates(group,apps['web'],apps['worker'],True)
         origin(target,'Enabled')

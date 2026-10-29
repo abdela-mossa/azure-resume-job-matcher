@@ -1,5 +1,5 @@
 """Azure SDK edges. Constructors/operations are called only by explicitly configured runtime."""
-from datetime import timezone
+from datetime import datetime,timezone,timedelta
 import hashlib
 import json
 import struct
@@ -116,14 +116,68 @@ class QueueAdapter:
         self.client.send_message(json.dumps({'id':reference}))
 
 class ReadAdapter:
+    """Cleanup receipts live outside SQL so a SQL restore cannot erase them.
+
+    Journal contains opaque IDs/deadlines only, never submitted or extracted text.
+    Uncertain submission is retained for operator reconciliation, never called deleted.
+    """
     def __init__(self,settings,credential):
         from azure.ai.documentintelligence import DocumentIntelligenceClient
-        self.client=DocumentIntelligenceClient(settings.read_endpoint,credential,retry_total=0,logging_enable=False)
-    def extract(self,data):
+        from azure.storage.blob import ContainerClient
+        self.endpoint=settings.read_endpoint.rstrip('/')
+        self.client=DocumentIntelligenceClient(self.endpoint,credential,api_version='2024-11-30',retry_total=0,logging_enable=False)
+        self.journal=ContainerClient(settings.blob_endpoint,'ops-locks',credential=credential,retry_total=2,logging_enable=False)
+    def extract(self,data,*,upload_id,expires_at):
         import io
+        import uuid
         from .documents import bound_extracted_text
+        from .security import utcnow
+        if expires_at.tzinfo is None: expires_at=expires_at.replace(tzinfo=timezone.utc)
+        if expires_at<=utcnow(): raise Unavailable('Extraction deadline expired')
+        upload_id=str(uuid.UUID(str(upload_id)))
+        for item in self.journal.list_blobs(name_starts_with='extraction/'):
+            prior=json.loads(self.journal.get_blob_client(item.name).download_blob().readall())
+            if prior.get('upload_id')==upload_id and prior.get('state')!='confirmed':
+                raise Unavailable('Prior extraction cleanup pending; no new submission')
+        receipt={'upload_id':str(uuid.UUID(str(upload_id))),'endpoint':self.endpoint,
+                 'expires_at':expires_at.isoformat(),'submitted_at':utcnow().isoformat(),
+                 'result_id':None,'state':'uncertain'}
+        blob=self.journal.get_blob_client('extraction/'+str(uuid.uuid4())+'.json')
+        blob.upload_blob(json.dumps(receipt),overwrite=False)  # Must commit before paid submission.
         poller=self.client.begin_analyze_document('prebuilt-read',body=io.BytesIO(data),content_type='application/octet-stream')
-        return bound_extracted_text(poller.result(timeout=120).content)
+        receipt['result_id']=str(uuid.UUID(poller.details['operation_id']))
+        receipt['state']='pending'
+        blob.upload_blob(json.dumps(receipt),overwrite=True)
+        try:
+            return bound_extracted_text(poller.result(timeout=120).content)
+        finally:
+            # A failure propagates, preserves the receipt and prevents completion.
+            self._delete_result(blob,receipt)
+    def _delete_result(self,blob,receipt):
+        from .security import utcnow
+        if receipt['endpoint']!=self.endpoint or not receipt.get('result_id'):
+            raise Unavailable('Extraction cleanup requires endpoint reconciliation')
+        # A 404/timeout is not silently accepted as a successful deletion.
+        self.client.delete_analyze_result('prebuilt-read',str(__import__('uuid').UUID(receipt['result_id'])))
+        receipt['state']='confirmed'; receipt['confirmed_at']=utcnow().isoformat()
+        blob.upload_blob(json.dumps(receipt),overwrite=True)
+    def cleanup(self):
+        from .security import utcnow
+        from .telemetry import measurement
+        failures=0
+        for item in self.journal.list_blobs(name_starts_with='extraction/'):
+            blob=self.journal.get_blob_client(item.name)
+            try:
+                receipt=json.loads(blob.download_blob().readall())
+                # Never cancel an extraction during the five-minute worker lease.
+                submitted=datetime.fromisoformat(receipt['submitted_at'])
+                if utcnow()-submitted<timedelta(minutes=5) and datetime.fromisoformat(receipt['expires_at'])>utcnow(): continue
+                if receipt['state']!='confirmed': self._delete_result(blob,receipt)
+                if datetime.fromisoformat(receipt['expires_at'])<=utcnow(): blob.delete_blob()
+            except Exception: failures+=1
+        if failures:
+            measurement('cleanup_failed',failures)
+            raise Unavailable('Extraction deletions remain pending')
 
 class EventGridAdapter:
     """Entry only from the authenticated Functions Event Grid trigger, not a public HTTP body.

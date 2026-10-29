@@ -1,3 +1,5 @@
+> October 28 Final6 operational update: follow [Final6 alignment](Final6_Alignment.md) and [restricted SQL restore](SQL_Restore.md) for current naming, extraction, backup, diagnostics and cost verification. Earlier contradictory preparation notes below are superseded; they are not live evidence.
+
 # Owner proof, early erasure and recorded submission
 
 Current owner decisions, 26 October 2026. This is offline preparation for **Abdela**

@@ -9,7 +9,7 @@ if($approval.subscriptionId -ne $SubscriptionId -or $approval.appName -ne $AppNa
 if((Get-FileHash -LiteralPath $Package -Algorithm SHA256).Hash -ne $approval.packageSha256) { throw 'Package differs from the reviewed artifact.' }
 Invoke-Azure @('account','set','--subscription',$SubscriptionId)
 Assert-OwnerSession $approval
-$group='rg-emerald-resume-job-matcher-'+$Region
+$group='rg-emerald-rsjm-'+$Region
 $kind=if($Target -eq 'Web'){'webapp'}else{'functionapp'}
 $settings=& az $kind config appsettings list -g $group -n $AppName --output json
 if($LASTEXITCODE -ne 0) { throw 'Could not verify closed gates.' }

@@ -3,10 +3,12 @@
   "contentVersion": "1.0.0.0",
   "parameters": {
     "startDate": {
-      "type": "string"
+      "type": "string",
+      "defaultValue": "2026-10-01"
     },
     "endDate": {
-      "type": "string"
+      "type": "string",
+      "defaultValue": "2026-12-31"
     },
     "emails": {
       "type": "array"
@@ -21,11 +23,11 @@
     {
       "type": "Microsoft.Consumption/budgets",
       "apiVersion": "2023-05-01",
-      "name": "emerald-lifecycle",
+      "name": "Emerald-RSJM-Project-Budget",
       "properties": {
         "category": "Cost",
         "amount": 283.31,
-        "timeGrain": "Annually",
+        "timeGrain": "Quarterly",
         "timePeriod": {
           "startDate": "[parameters('startDate')]",
           "endDate": "[parameters('endDate')]"
@@ -34,28 +36,28 @@
           "Actual100": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 35.29702446083795,
+            "threshold": 35.29,
             "thresholdType": "Actual",
             "contactEmails": "[parameters('emails')]"
           },
           "Actual175": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 61.76979280646641,
+            "threshold": 61.76,
             "thresholdType": "Actual",
             "contactEmails": "[parameters('emails')]"
           },
           "Actual225": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 79.41830503688539,
+            "threshold": 79.41,
             "thresholdType": "Actual",
             "contactEmails": "[parameters('emails')]"
           },
           "CalendarForecast": {
             "enabled": true,
             "operator": "GreaterThanOrEqualTo",
-            "threshold": 84.71285870601109,
+            "threshold": 84.71,
             "thresholdType": "Forecasted",
             "contactEmails": "[parameters('emails')]"
           }

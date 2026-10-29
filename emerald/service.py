@@ -111,7 +111,7 @@ class Backend:
             if hashlib.sha256(data).hexdigest()!=row['sha256']: raise Denied('File changed')
             info=validate_document(data,'resume'+row['extension'])
             self.repo.reserve_bytes('read-pages',info.get('pages',5),1000)
-            text=self.read.extract(data)
+            text=self.read.extract(data,upload_id=uid,expires_at=row['expires_at'])
             # Job-required terms are exact spellings, not semantic inferences.
             jobs=self.repo.jobs()
             rules=dict(self.rules)
@@ -223,6 +223,7 @@ class Backend:
         for name,value in self.repo.operational_counts().items(): measurement(name,int(value))
     def cleanup(self):
         self.require_worker(); self.repo.prepare_cleanup(); self.pump()
+        self.read.cleanup()
         # Recover failed staging/SQL writes without deleting accepted records. A
         # database failure aborts reconciliation; there is no deletion on lookup error.
         for record in self.blobs.orphan_candidates(utcnow()-timedelta(hours=24)):

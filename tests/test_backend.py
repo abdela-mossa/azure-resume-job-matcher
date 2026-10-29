@@ -188,7 +188,7 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(Unavailable): b.process('id')
         self.repo.claim_processing.assert_not_called()
     def test_changed_file_never_extracts(self):
-        b=self.backend(); self.repo.claim_processing.return_value={'name':'a','etag':'e','sha256':'incorrect','extension':'.pdf','lease_token':'lease'}
+        b=self.backend(); self.repo.claim_processing.return_value={'name':'a','etag':'e','sha256':'incorrect','extension':'.pdf','lease_token':'lease','expires_at':datetime.now(timezone.utc)+timedelta(hours=1)}
         self.blobs.read_clean.return_value=pdf()
         with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             with self.assertRaises(Denied): b.process('id')
@@ -211,7 +211,7 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(AwaitingScan): b.transfer(item)
         self.boards.ensure_case.assert_not_called()
     def test_outbox_failures_retry_not_ack(self):
-        b=self.backend(); self.repo.claim_outbox.side_effect=[[{'id':'id','lease_token':'lease'}],[]]
+        b=self.backend(); self.repo.claim_outbox.side_effect=[[{'id':'id','lease_token':'lease','expires_at':datetime.now(timezone.utc)+timedelta(hours=1)}],[]]
         b.transfer=Mock(side_effect=Unavailable('test-only'))
         with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             with self.assertRaises(Unavailable): b.pump()
@@ -233,7 +233,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_successful_worker_uses_real_adapter_contract_then_deletes_source(self):
         b=self.backend(); data=pdf()
-        self.repo.claim_processing.return_value={'name':'a','etag':'e','sha256':hashlib.sha256(data).hexdigest(),'extension':'.pdf','lease_token':'lease'}
+        self.repo.claim_processing.return_value={'name':'a','etag':'e','sha256':hashlib.sha256(data).hexdigest(),'extension':'.pdf','lease_token':'lease','expires_at':datetime.now(timezone.utc)+timedelta(hours=1)}
         self.blobs.read_clean.return_value=data
         self.read.extract.return_value='Explicit test-only input'
         self.repo.jobs.return_value=[]

@@ -23,10 +23,25 @@
   "resources": [
     {
       "type": "Microsoft.Cdn/profiles",
-      "apiVersion": "2023-05-01",
+      "apiVersion": "2025-06-01",
       "name": "[concat(parameters('prefix'),'-frontdoor')]",
       "properties": {
-        "originResponseTimeoutSeconds": 30
+        "originResponseTimeoutSeconds": 30,
+        "logScrubbing": {
+          "state": "Enabled",
+          "scrubbingRules": [
+            {
+              "matchVariable": "RequestIPAddress",
+              "selectorMatchOperator": "EqualsAny",
+              "state": "Enabled"
+            },
+            {
+              "matchVariable": "RequestUri",
+              "selectorMatchOperator": "EqualsAny",
+              "state": "Enabled"
+            }
+          ]
+        }
       },
       "location": "global",
       "sku": {
@@ -35,12 +50,52 @@
     },
     {
       "type": "Microsoft.Network/frontdoorWebApplicationFirewallPolicies",
-      "apiVersion": "2022-05-01",
+      "apiVersion": "2025-03-01",
       "name": "[concat(parameters('prefix'),'waf')]",
       "properties": {
         "policySettings": {
           "enabledState": "Enabled",
-          "mode": "Prevention"
+          "mode": "Prevention",
+          "logScrubbing": {
+            "state": "Enabled",
+            "scrubbingRules": [
+              {
+                "matchVariable": "RequestIPAddress",
+                "selectorMatchOperator": "EqualsAny",
+                "state": "Enabled"
+              },
+              {
+                "matchVariable": "RequestUri",
+                "selectorMatchOperator": "EqualsAny",
+                "state": "Enabled"
+              },
+              {
+                "matchVariable": "QueryStringArgNames",
+                "selectorMatchOperator": "EqualsAny",
+                "state": "Enabled"
+              },
+              {
+                "matchVariable": "RequestHeaderNames",
+                "selectorMatchOperator": "EqualsAny",
+                "state": "Enabled"
+              },
+              {
+                "matchVariable": "RequestCookieNames",
+                "selectorMatchOperator": "EqualsAny",
+                "state": "Enabled"
+              },
+              {
+                "matchVariable": "RequestBodyPostArgNames",
+                "selectorMatchOperator": "EqualsAny",
+                "state": "Enabled"
+              },
+              {
+                "matchVariable": "RequestBodyJsonArgNames",
+                "selectorMatchOperator": "EqualsAny",
+                "state": "Enabled"
+              }
+            ]
+          }
         },
         "customRules": {
           "rules": [

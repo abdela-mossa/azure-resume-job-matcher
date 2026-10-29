@@ -1,13 +1,21 @@
 # Azure deployment recovery and retention preparation
 
-Current alignment: 26 October 2026. [Owner readiness review](Owner_Azure_Readiness_2026-10-26.md)
-compares both Final4 Word documents and diagrams with code/templates/scripts. It
-supersedes historical budget/staging notes. Working ceiling: **CA$283.31**, current
-displayed US$200 credit equivalent, expiring **24 November 2026** (exact time must
-be verified). **CA$100 contingency is not planned funding**. Maximum 30 deployed
-days remains separate. Cost controls are now **owner-approved**: actual CA$100/175/225, daily review CA$15,
-inclusive lifecycle closeout CA$240. See [exact proof, closeout and recording steps](Owner_Proof_Closeout_and_Recording.md).
+Current operational baseline: **Final6, October 28, 2026**. Owner-led Azure implementation is **paused**. This document prepares later owner-executed work; it does not authorise resumption. Abdela personally performs Azure changes with Implementation Guidance after the required review and approval. The current local task permits documentation, public-source research and the requested UI work only.
 
+Emerald RSJM uses four resource groups, two Canadian SQL S0 databases with one logical schema of **14 tables including SchemaVersions and eight SQL foreign keys**, and the complete **migrations 001–013**. Both databases select **GRS backups, seven-day PITR and disabled LTR**, configured and verified independently. The [Final6 alignment record](Final6_Alignment.md), [SQL restore procedure](SQL_Restore.md) and [WAF pricing correction and Planning & Architecture handoff](WAF_Pricing_Review.md) accompany this runbook. The October 26 review is historical evidence of earlier local preparation, not the current design authority.
+
+Planned funding remains **CA$283.31**; the October 27 provisional estimate remains **CA$227.95**, including the **CA$20 shared allowance**. The inclusive lifecycle closeout trigger is **CA$240**, leaving **CA$43.31** uncertainty reserve. Up to **CA$100** personal contingency covers unexpected costs only. Maximum deployment is **30 days**, with credit expiry **November 24, 2026** (exact cutoff still requires owner verification). Working targets remain **November 20 submission** and **November 22 cleanup**, subject to verification. See [proof, closeout and recording steps](Owner_Proof_Closeout_and_Recording.md).
+
+## Resource organisation and identifier mapping
+
+| Intended resource group | Role |
+|---|---|
+| `rg-emerald-rsjm-global` | Front Door Standard/custom WAF, shared Action Group, Service Health and active-origin alerts. |
+| `rg-emerald-rsjm-canadacentral` | Primary web/Functions/shared B1, SQL S0, independent Blob/Queue/scanning, Key Vault, network, Central workspace/Insights and primary Document Intelligence. |
+| `rg-emerald-rsjm-canadaeast` | Standby application/shared B1, SQL S0 replica, independent Blob/Queue/scanning, Key Vault, network and East workspace/Insights. No extraction account here. |
+| `rg-emerald-rsjm-eastus` | Standby S0 Document Intelligence only, used by Canada East Functions. |
+
+Use Emerald RSJM for project/company labels and service-valid `emerald-rsjm` or `emeraldrsjm` identifiers. Inventory actual full IDs before any later execution. Existing legacy identifiers must be explicitly mapped to these roles; do not rename, move or recreate resources for consistency. Script defaults are fresh-creation preparation and must not create replacements for mapped existing resources. Keep technical contracts such as database `emerald`, environment-variable names and SQL lock names unchanged unless separately reviewed. The historical identifier candidates are listed in Final6_Alignment.md, outside this current naming schedule.
 
 These are reviewed-source preparation steps, not executed commands or proof of a
 working deployment. All scripts default to preparation-only output. Never run an
@@ -32,13 +40,15 @@ The deployment templates contain no application seed data or signing-secret valu
 |---|---|
 | `operations.json` | Existing global email/mobile Action Group and Service Health, deployed independently for proof; no Front Door or standby dependency. |
 | `global.json` | Standard Front Door/custom WAF, both origins disabled, HTTPS HEAD /health/ready every 30 seconds, sample 4/success 3, Central priority 1/East 2. Deploy later; Operations supplies the same Action Group. |
-| `regional.json` | One Linux B1 instance shared by two apps, Always On/Python 3.13, closed gates, regional Storage/Queue/Defender/Event Grid/Read/Key Vault, outbound subnet/NSG, Entra-only SQL S0, monitoring and identity-role preparation. |
+| `regional.json` | One Linux B1 instance shared by two apps, Always On/Python 3.13, closed gates, regional Storage/Queue/Defender/Event Grid/Key Vault, Central-only Read, outbound subnet/NSG, Entra-only SQL S0, monitoring and identity-role preparation. |
 | `failover.json` | S0 failover group, stable listener and Manual policy. |
 | `scan-subscription.json` | Post-code authenticated Functions delivery, exact type/path filtering, retries and identity-protected dead letters. Deploy only after the Function is indexed. |
 | `attachment-access.json` | Conditional Helpdesk read only at released-container scope. No tag/write or quarantine/SQL grant. Audit every alternative grant/access path. |
 | `monitoring.json` | Numeric operational alerts and a separate standby observation alert; enable only after expected telemetry is verified. |
 | `origin-alert.json` | Health alert for the active origin only; update its dimension during recovery. |
-| `budgets.json` | CA$283.31 with approved actual alerts 100/175/225 and informative calendar forecast notification. Reuse the portal budget; creation defaults false and refuses existing/unknown budget inventories. No automatic lifecycle closeout. |
+| `extraction-standby.json` | East US S0 Read only; scoped Canada East worker identity. |
+| `frontdoor-diagnostics.json` | Existing Canada East workspace; WAF logs gated by masking proof, detailed access/probe logs off. |
+| `budgets.json` | Existing Emerald-RSJM-Project-Budget, quarterly October–December 2026, CA$283.31; actual 35.29/61.76/79.41%, forecast 84.71%. Reuse the portal budget; creation defaults false and refuses existing/unknown budget inventories. No automatic lifecycle closeout. |
 
 1. Confirm actual subscription, currency/tax, region/SKU access, Read API availability,
    group IDs, private support project and alert receivers. Preserve the four staff
@@ -55,20 +65,20 @@ The deployment templates contain no application seed data or signing-secret valu
    the web ingress allow list is empty and default Deny remains. No operator web
    bypass is added; SCM operator access is separately restricted. See the proof plan.
 4. `scripts/deploy.ps1` prepares explicit Operations/Global/Primary/Standby/Failover/Monitoring/
-   Budget/ScanSubscription/AttachmentAccess/OriginAlert stages. Approval records bind
+   Budget/ScanSubscription/AttachmentAccess/OriginAlert/ExtractionStandby/FrontDoorDiagnostics stages. Approval records bind
    operation, subscription, parameter SHA-256, forecast, expiry and lifecycle limits.
    Use the correct `-Region` for regional post-deployment stages. No generic all-resource
    deployment or automatic gate opening occurs.
-5. Obtain actual web/Functions outbound addresses, configure permitted addresses on
-   both SQL servers and service firewalls, then follow the complete fresh/upgrade
-   [SQL checklist through 013](Database_Corrections.md), including updated 002–004,
-   prerequisites, version tracking and every GO batch, followed in order by 010,
-   011 (Jobs-only rename/salary), 012 (guarded authority/JobSkills removal), and 013
-   (file authority). Final result: 14 tables including SchemaVersions, eight SQL FKs.
-   Operator-only SQL is not a migration; never skip data/dependency refusal guards.
-   Configure managed-identity SQL users/roles separately on both servers as needed.
-   No migration or job population runs at web startup. Database Admins maintain real
-   reviewed postings using SSMS; there is no Excel/Drive runtime dependency.
+5. Obtain actual web/Functions outbound addresses and configure permitted SQL/service
+   firewall addresses. Follow the [complete database checklist](Database_Corrections.md)
+   in order: **001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012, 013**.
+   Include all prerequisites, refusal guards and GO batches. Verify actual objects,
+   permissions and definitions, not SchemaVersions alone. Final schema: **14 tables
+   including SchemaVersions, eight SQL foreign keys**, identical on the two S0 databases.
+   Configure server identities, Entra users/roles and firewalls separately as needed.
+   Do not reapply historical procedure definitions after their replacements. Operator
+   SQL is not a migration; no migration or job population runs at application startup.
+   Database Admins maintain reviewed jobs through SSMS; no Excel/Drive runtime dependency.
 6. Set the SAME strong signing secret in both vaults through an authorized secured
    operator step. It is a Key Vault reference in application configuration. Verify
    the value matches without displaying/exporting it. No script supplies a fake key.
@@ -88,8 +98,12 @@ The deployment templates contain no application seed data or signing-secret valu
    worker/web flags during the restricted proof. A verification flag is an attestation
    of completed checks, never a substitute for them. Keep support off until Boards
    licensing, state mappings, ABAC and retention responsibilities are verified.
-10. Add East and SQL replication only after the primary proof. Keep East worker
-    bindings and serving gate disabled. Complete controlled-recovery drills before
+10. Add Canada East and SQL replication only after the primary proof and separately
+    approved continuation. Create the East worker identity before assigning it scoped
+    Cognitive Services User access to East US extraction. Use the actual East US custom
+    endpoint as `standbyReadEndpoint`; verify subscription eligibility, S0 prebuilt-read
+    API 2024-11-30/SDK compatibility, network paths and analyze/read/delete permissions.
+    Keep East worker bindings and serving gate disabled. Complete controlled-recovery drills before
     public release. No automatic SQL failover, autoscale or automatic failback.
 
 The prepared NSG allows DNS, SQL Proxy on 1433 and outbound HTTPS, then denies other
@@ -99,6 +113,51 @@ NSG effects on every dependency. The default private Storage rules intentionally
 deny unconfigured external Helpdesk access; supply narrowly approved staff access
 paths and prove ABAC denials rather than broadening storage to everyone. The design
 continues to use restricted public service endpoints, not private endpoints.
+
+## SQL backup configuration and restricted restoration
+
+For **each** S0 database, configure GRS (`requestedBackupStorageRedundancy=Geo`),
+seven-day PITR and disabled weekly/monthly/yearly LTR. Independently read back requested
+and effective redundancy, PITR retention, earliest usable restore point, LTR policy and
+any previously retained copies. Replication does not copy all settings or establish an
+independently usable standby backup history. Record evidence separately for Central and
+East; an unresolved policy or unsupported setting blocks release and requires coordination.
+
+The failover group is the main regional recovery method. Backup restoration is a separate
+fallback with separately verified timing/data-loss characteristics. Follow [SQL_Restore.md](SQL_Restore.md):
+price the temporary target before creation (including S3 or greater if required), use a
+separate restricted database name, and keep both origins/apps/workers blocked through
+controls outside that database. Reconcile original resume/session expiry, first-closure
+history, deletion confirmations, both extraction endpoints and restored pending work before
+operator-approved reopening. Uncertain work remains blocked; previously deleted files or
+cases must not be recreated. Run the expired-resume/post-restore-point support-closure test.
+Seven-day PITR is not a physical-erasure guarantee for every backup copy.
+
+## Existing budget and cost communications
+
+**Reuse** `Emerald-RSJM-Project-Budget`: CA$283.31, quarterly October 1–December 31, 2026,
+actual thresholds **35.29%, 61.76%, 79.41%** (approximately CA$100/175/225), forecast
+**84.71%** (approximately CA$240), direct email recipients, **Action Group=None**.
+Creation stays disabled by default; the existing-budget inventory guard remains. No new
+budget or portal-setting change is requested. Global Action Group notifications serve
+operational/outage alerts, separately from budget emails.
+
+Daily cost summaries are scheduled for **9 a.m. local time October 28–December 1**.
+The weekly summary is configured; exact day/time/timezone/end date and recipients still
+need operational evidence. Preserve both. Scheduled summaries arrive independently of
+threshold breaches and are not threshold alerts. One received email verifies only its
+identified delivery, not every schedule, alert type or mobile channel. **CA$15** remains
+manual daily investigation and owner notification; no custom daily-cost Functions monitor.
+Azure's quarterly forecast does not replace the lifecycle forecast including incurred and
+unreported costs, remaining work, tax and cleanup. No email or budget stops billing.
+
+Front Door Standard custom WAF policy, custom rules and WAF-specific request processing
+have **no additional charge**. Ordinary Standard base, request and traffic meters still
+apply, including requests blocked by WAF. See the dated [pricing review](WAF_Pricing_Review.md)
+for exact meters, current public rates and the correction to the earlier alignment report.
+Keep Standard, the existing historical estimate/export, funding and architecture unchanged.
+Direct Front Door diagnostics delivery has no separate export fee; ingestion/extra alerts
+can add usage within the existing CA$20 shared allowance and CA$240 lifecycle forecast.
 
 ## Monitoring and privacy
 
@@ -118,7 +177,8 @@ durable incidents after investigation; logging a message is not alert-delivery p
 Standby observations query SQL/Queue metadata only; no paid Read or malware scan is
 run per readiness probe. Intentional readiness 503 is not a standby dependency alarm.
 Enable standby liveness expectations only after its backend metadata checks work.
-The 0.1 GB/day log cap and chosen retention need cost review; ingestion limits can
+Each regional workspace keeps 30-day retention without archive, including applicable
+table-level settings. The existing 0.1 GB/day cap per workspace needs measured cost/visibility review; ingestion limits can
 also impair alerting. Test actual Action Group email AND Azure mobile push delivery.
 
 ## Controlled recovery and failback
@@ -147,7 +207,11 @@ evidence and a planned switch; forced failback is rejected. Reconfirm target rea
 from a protected operator session before activation; the evidence and command sequence
 must be validated together in Azure, not treated as a tested recovery script.
 
-Update the active-origin alert dimension and standby expectations during the drill.
+Recovery/failback updates the active-origin alert dimension before enabling the target,
+and disables standby-observation expectations during transition. Keep operational failure
+alerts in both workspaces. Re-enable source standby observation only after its real dependency
+checks succeed. Supply actual origin/alert IDs in fresh evidence; verify email/mobile delivery
+with Central application and log paths unavailable. Do not treat intentional 503 as an outage.
 Measure operator response, probe behavior, RTO/RPO, session continuity, lost writes,
 all-origins-unhealthy behavior and controlled return. The 60-minute/five-minute targets
 remain objectives, not guarantees. On errors keep gates closed and investigate; no
@@ -193,7 +257,10 @@ Export only sanitized evidence. Close gates and stop workers first; reconcile su
 cases, attachments and Gmail before losing their records. `scripts/teardown.ps1` requires
 specific approval, subscription and inventoried resource IDs. It rejects unrelated
 resources and unexpected locks, removes only the named project SQL delete lock, and
-deletes only the three exact project groups. Verify actual group deletion afterward.
+deletes only the **four mapped project groups** listed above. Reconcile both extraction
+endpoints and both account journals first (`extractionCleanupVerified`), then remove
+Canadian groups/East US extraction with Global notifications last. Verify each actual
+group deletion afterward; skip groups never created. Resolve legacy mappings before execution.
 
 Subscription budgets, Entra test accounts/role assignments, private Boards cases and
 delegated Gmail need separately scoped cleanup. Never delete the tenant or a shared
@@ -249,66 +316,28 @@ region/enable values and coordinate the web/worker environment gates separately.
 Do not include this file in a wildcard migration runner. The scan inbox and upload
 state changes remain worker-only; the web identity has no added Clean-setting grant.
 
-## Current policy amendment — 21 October 2026
+## Current application and database contracts
 
-[Approved policy decisions](Approved_Policy_Decisions.md) supersedes earlier
-unresolved public-analytics scope and five-state support wording in these notes.
-Public analytics is job-posting-only; counting/refresh conventions are approved and implemented offline;
-actual metadata review and live SQL verification remain. Application stages are New, In progress, Waiting for requester and
-Closed, with explicit actual Boards mapping still required. Closed requires verified
-delegated Gmail reply and completed handling, not Boards delivery. Apply migration
-006 and 008 under owner review (with 001–007 prerequisites); never run the
-operator evidence reference as a migration. The evidence procedure is created by
-008; see [Support reconciliation](Support_Reconciliation.md). Relevance phrase proposals remain inactive. No source
-documents, Azure topology, budget or lifecycle limits were changed.
+Public analytics is job-posting-only. Counts use the approved category/country/Unknown,
+duplicate-vacancy and UTC retrieval conventions, with actual metadata/live SQL verification
+still required. Preserve 30–50 reviewed launch jobs, uncapped collection and all 128 collected
+records; no automatic posting activation or seeding. See [Job_Analytics.md](Job_Analytics.md).
 
-## Analytics completion — 22 October 2026
+Apply the full 001–013 sequence before this application version. Migration 011 supplies
+Jobs.JobDetails/optional salary, 012 removes obsolete JobSkills authority, and 013 consolidates
+file identity. Final inventory is **14 tables including SchemaVersions and eight SQL foreign
+keys**. Jobs columns own current posting metadata/salary; JobDetails owns requirements and
+nonduplicated details. Results snapshots and deletion-task snapshots remain intentional.
+Released copies have independent exact-file scan identities and application-only SourceUploadId
+links; Blob names are derived from full BlobUri. Do not reinstall old SaveReviewedJob definitions.
+See [Database_Corrections.md](Database_Corrections.md), [Database_Redundancy.md](Database_Redundancy.md)
+and [Jobs_and_Salary.md](Jobs_and_Salary.md).
 
-[Job analytics](Job_Analytics.md) supersedes earlier pending-convention notes.
-Migration 007 and the counts query are prepared, with data access and public route
-wired. Country labels, Unknown handling, duplicate-vacancy responsibility and UTC
-retrieval timestamps follow the approved conventions. The category list is empty
-until staff approve real labels. Migration 007 is independent of support 006;
-approved support reconciliation is now implemented offline; actual Boards mapping,
-permissions and live SQL behavior still require verification. No live operation or posting activation
-occurred. Retain 30–50 reviewed launch jobs, uncapped collection and all 128
-collected records. Owner-run SQL verification is still required.
-
-## Database corrections and final schema — 22 October 2026
-
-The complete authoritative repository checklist is [Database_Corrections.md](Database_Corrections.md).
-Use it instead of older partial migration sequences. Final schema after 009 is 14
-application/operational tables plus SchemaVersions (15 total), replicated across
-both S0 databases. SQL execution is unverified. Review retention risks, manual
-Boards follow-up relationship and inactive-by-default job maintenance before release.
-
-## Current final Jobs schema — 24 October 2026
-
-Follow the migration checklist through **011**, including 010's receipt safeguard.
-011 must precede this app version: Jobs now uses JobDetails and optional salary
-columns. Only historical pre-011 scripts use Jobs.Payload. Follow
-[Jobs_and_Salary.md](Jobs_and_Salary.md) for byte-preservation and maintenance checks;
-no salary values, job activation or other application data are seeded. Do not
-reinstall historical procedure 003 after 011. No live execution is claimed.
-
-
-## Current storage authority after migrations 012/013 — 24 October 2026
-
-Apply verified 001–011, then 012_job_authority.sql and 013_file_authority.sql,
-with serving/worker gates closed, before this application version. Historical
-scripts remain unchanged; do not reapply old SaveReviewedJob definitions afterward.
-[Database_Redundancy.md](Database_Redundancy.md) supersedes earlier JobSkills,
-duplicated JSON metadata/salary, BlobName and ReleasedUri/ReleasedETag guidance.
-It includes refusal/reconciliation steps, current maintenance contracts, file retry/
-scan/deletion boundaries and the Planning & Architecture handoff. The executable
-final inventory/ERD is now **14 tables including SchemaVersions, eight SQL FKs**.
-Jobs columns own current posting metadata/salary; JobDetails owns requirements and
-nonduplicate details. Released-copy rows own their exact identity and scan lifecycle,
-with application-only SourceUploadId links; names are derived from full BlobUri.
-Results and deletion-task snapshots remain intentional. No SQL/Azure execution or
-real data reconciliation is claimed. All live verification, retention deadlines,
-controlled recovery, amended CA$283.31 lifecycle ceiling and 30-day maximum apply.
-
+Support stages are New, In progress, Waiting for requester and Closed, with actual Boards
+mapping verified separately. Resolved maps to In progress. Closed needs verified delegated
+Gmail reply and completed handling; later evidence cannot validate an earlier closure.
+Migrations 006/008 are steps within 001–013, not an alternative partial deployment sequence.
+The operator evidence reference is never a migration. Preserve original first-closure deadlines.
 
 ## Restricted proof and closeout boundaries
 
@@ -365,3 +394,11 @@ restored. Old secrets/private parameters are excluded; fresh identities/endpoint
 and a new shared signing secret are configured securely. Public, worker/support and
 release-access gates initially remain closed. Read the external Entra/Boards/Gmail
 reuse-versus-fresh checklist and expired-funding prerequisites before future setup.
+
+## Historical preparation records
+
+The October 21–26 policy, analytics, database and readiness reviews document intermediate
+implementation states only. Older table counts, partial migration endpoints and Final4
+comparisons must not be used as current deployment instructions. Historical scripts 001–013
+remain part of the ordered migration history and are not edited or skipped. Consult dated
+records only for provenance; this Final6 runbook supplies the current operational baseline.
