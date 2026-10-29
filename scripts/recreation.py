@@ -23,7 +23,7 @@ DOCS=('Fresh_Recreation.md','Azure_Runbook.md','Owner_Proof_Closeout_and_Recordi
       'Support_Reconciliation.md','Homepage_Image.md','Branding_Assets.md','Final6_Alignment.md','SQL_Restore.md','WAF_Pricing_Review.md')
 CONFIG=('azure.env.example','deployment-controls.json','recreation-inputs.example.json','job-relevance.empty.json','support-followup.example.json')
 OPERATORS=('analytics_counts.sql','operator_serving_gate.sql','operator_support_reply_evidence.sql','operator_early_cleanup.sql','operator_fresh_database_check.sql')
-STATIC=('assistant-avatar.svg','assistant.js','contact.js','emerald-rsjm-script.webp','emerald-gem.webp',
+STATIC=('assistant-avatar.svg','assistant.js','contact.js','emerald-rsjm-original-green.webp','emerald-gem-original-green.webp',
         'graduates-george-brown-small.webp','graduates-george-brown.webp','navigation.js','processing.js','style.css')
 
 def selected_paths(root=ROOT):

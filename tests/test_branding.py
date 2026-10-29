@@ -12,8 +12,8 @@ from scripts.recreation import app_package, read_sources
 class BrandingTests(unittest.TestCase):
     def test_transparent_assets_load_with_preserved_proportions(self):
         client = app.test_client()
-        for name, size in [('emerald-gem.webp', (1612, 976)),
-                           ('emerald-rsjm-script.webp', (2140, 735))]:
+        for name, size in [('emerald-gem-original-green.webp', (1612, 976)),
+                           ('emerald-rsjm-original-green.webp', (2138, 735))]:
             with self.subTest(name=name):
                 data = (Path(__file__).resolve().parents[1] / 'static' / name).read_bytes()
                 with Image.open(BytesIO(data)) as image:
@@ -33,7 +33,7 @@ class BrandingTests(unittest.TestCase):
     def test_fresh_web_package_includes_current_brand_assets(self):
         sources = read_sources()
         with ZipFile(BytesIO(app_package(sources, 'Web'))) as archive:
-            for name in ('static/emerald-gem.webp', 'static/emerald-rsjm-script.webp'):
+            for name in ('static/emerald-gem-original-green.webp', 'static/emerald-rsjm-original-green.webp'):
                 self.assertEqual(archive.read(name), sources[name])
 
 
