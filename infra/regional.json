@@ -74,6 +74,16 @@
     "nsg": "[concat(parameters('prefix'),'-',parameters('code'),'-nsg')]",
     "topic": "[concat(parameters('prefix'),'-',parameters('code'),'-scan')]",
     "storage": "[concat(parameters('prefix'),parameters('code'),'storage')]",
+    "regionalNetworks": {
+      "canadacentral": {
+        "vnet": "10.60.0.0/24",
+        "integration": "10.60.0.0/26"
+      },
+      "canadaeast": {
+        "vnet": "10.61.0.0/24",
+        "integration": "10.61.0.0/26"
+      }
+    },
     "tags": {
       "company": "Emerald RSJM",
       "workload": "resume-job-matcher",
@@ -170,14 +180,14 @@
       "properties": {
         "addressSpace": {
           "addressPrefixes": [
-            "10.42.0.0/16"
+            "[variables('regionalNetworks')[parameters('region')].vnet]"
           ]
         },
         "subnets": [
           {
             "name": "integration",
             "properties": {
-              "addressPrefix": "10.42.1.0/24",
+              "addressPrefix": "[variables('regionalNetworks')[parameters('region')].integration]",
               "delegations": [
                 {
                   "name": "app-service",

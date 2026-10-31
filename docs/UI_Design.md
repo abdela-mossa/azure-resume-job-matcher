@@ -8,8 +8,7 @@ for remaining work and acceptance evidence.
 
 ## Branding and layout
 
-Emerald is the Resume Scanner and Job Matcher student project by Abdela Ahmed Mossa
-and Michael Zewde. Keep the faceted emerald gemstone, white backgrounds, dark emerald
+Emerald is the individual Resume Scanner and Job Matcher student project by Abdela Ahmed Mossa. Keep the faceted emerald gemstone, white backgrounds, dark emerald
 (`#047857`) actions/header, pale-green surfaces, readable dark text and visible
 keyboard focus. Do not imply an established recruitment business or endorsement.
 

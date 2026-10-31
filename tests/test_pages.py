@@ -45,7 +45,7 @@ class PageTests(unittest.TestCase):
                 self.assertIn(b'<title>Emerald RSJM', response.data)
                 self.assertEqual(response.data.count(b'class="career-hero"'), 1)
                 self.assertIn('A new chapter. A world of possibilities.', response.get_data(as_text=True))
-                self.assertIn('Discover jobs that match your skills, experience and education—with EMERALD.', response.get_data(as_text=True))
+                self.assertIn('Discover jobs that match your skills, experience and education—with EMERALD RSJM.', response.get_data(as_text=True))
                 self.assertIn(b'class="button banner-cta" href="/#resume-upload">Explore my matches', response.data)
                 self.assertIn(b'href="/#resume-upload"', response.data)
                 self.assertIn(b'aria-current="page"', response.data)

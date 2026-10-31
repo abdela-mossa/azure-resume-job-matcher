@@ -36,6 +36,22 @@
       "redundancy": "Geo",
       "pitrDays": 7,
       "ltrEnabled": false
+    },
+    "regionalNetworks": {
+      "canadacentral": {
+        "vnetName": "<prefix>-cc-vnet",
+        "vnetAddressSpace": "10.60.0.0/24",
+        "subnetName": "integration",
+        "subnetAddressPrefix": "10.60.0.0/26",
+        "delegation": "Microsoft.Web/serverFarms"
+      },
+      "canadaeast": {
+        "vnetName": "<prefix>-ce-vnet",
+        "vnetAddressSpace": "10.61.0.0/24",
+        "subnetName": "integration",
+        "subnetAddressPrefix": "10.61.0.0/26",
+        "delegation": "Microsoft.Web/serverFarms"
+      }
     }
   },
   "freshInputs": {
@@ -47,7 +63,8 @@
     "signingSecret": "Generate a new secret through a secured owner procedure; same value in the two new vaults; never place it here or in Git/package/manifest",
     "notificationsAndBudgets": "Verify current receivers/currency and reuse a reviewed portal budget rather than creating a duplicate",
     "boards": "Review organization/private project, process/type/state mapping, marker field, effective scoped permissions and free Basic slots for new identities",
-    "gmail": "Review delegated mailbox, individual delegation and manual deletion/Trash responsibilities; do not copy any messages or attachments"
+    "gmail": "Review delegated mailbox, individual delegation and manual deletion/Trash responsibilities; do not copy any messages or attachments",
+    "networkRangeReview": "Owner must verify existing Azure VNet/subnet ranges and all intended connected-network ranges for overlap before creation; record actual inventory and evidence, including verified absence of connections"
   },
   "neverInclude": [
     "SQL exports, BACPACs, backups or data scripts",

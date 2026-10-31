@@ -1,6 +1,6 @@
 # Azure deployment recovery and retention preparation
 
-Current operational baseline: **Final6, October 28, 2026**. Owner-led Azure implementation is **paused**. This document prepares later owner-executed work; it does not authorise resumption. Abdela personally performs Azure changes with Implementation Guidance after the required review and approval. The current local task permits documentation, public-source research and the requested UI work only.
+Current operational baseline: **Final6, October 28, 2026**, with limited owner approval recorded **October 29, 2026**. Abdela authorises resuming **owner-led identity and resource-group setup only**, using the agreed metadata locations and tags below. Abdela will personally perform the Azure actions with Implementation Guidance, confirming each explained operation before performing it. This supersedes the implementation pause only for that limited setup stage. Later paid deployment stages retain all budget controls, readiness reviews and separate owner-approval requirements. No assistant or agent is authorised to access or operate the Azure account; assistant work remains offline preparation and guidance.
 
 Emerald RSJM uses four resource groups, two Canadian SQL S0 databases with one logical schema of **14 tables including SchemaVersions and eight SQL foreign keys**, and the complete **migrations 001–013**. Both databases select **GRS backups, seven-day PITR and disabled LTR**, configured and verified independently. The [Final6 alignment record](Final6_Alignment.md), [SQL restore procedure](SQL_Restore.md) and [WAF pricing correction and Planning & Architecture handoff](WAF_Pricing_Review.md) accompany this runbook. The October 26 review is historical evidence of earlier local preparation, not the current design authority.
 
@@ -8,12 +8,32 @@ Planned funding remains **CA$283.31**; the October 27 provisional estimate remai
 
 ## Resource organisation and identifier mapping
 
-| Intended resource group | Role |
+The resource-group location below is the Azure location for its **management metadata**, not a private-network boundary or a rule that moves the services. Record the actual location at creation. The Global group's metadata is placed in Canada East to avoid tying its management metadata to the primary application region. Front Door and the Global Action Group retain their own global service locations; regional services retain the locations in Final6. This choice does not guarantee management access during every regional outage.
+
+| Intended resource group | Azure metadata location | `RegionalRole` tag | Intended contents |
+|---|---|---|---|
+| `rg-emerald-rsjm-global` | **Canada East** (`canadaeast`) | `Global` | Front Door Standard/custom WAF, shared Global Action Group, Service Health and active-origin alerts. |
+| `rg-emerald-rsjm-canadacentral` | **Canada Central** (`canadacentral`) | `Primary` | Primary web/Functions/shared B1, SQL S0, independent Blob/Queue/scanning, Key Vault, network, Central workspace/Insights and primary Document Intelligence. |
+| `rg-emerald-rsjm-canadaeast` | **Canada East** (`canadaeast`) | `WarmStandby` | Standby application/shared B1, SQL S0 replica, independent Blob/Queue/scanning, Key Vault, network and East workspace/Insights. No extraction account here. |
+| `rg-emerald-rsjm-eastus` | **East US** (`eastus`) | `StandbyExtraction` | Standby S0 Document Intelligence only, used by Canada East Functions. |
+
+Apply all five tag keys to **each** resource group, using the exact spelling and case below. The first four values are shared; the fifth value comes from the resource-group table.
+
+| Required tag key | Required value |
 |---|---|
-| `rg-emerald-rsjm-global` | Front Door Standard/custom WAF, shared Action Group, Service Health and active-origin alerts. |
-| `rg-emerald-rsjm-canadacentral` | Primary web/Functions/shared B1, SQL S0, independent Blob/Queue/scanning, Key Vault, network, Central workspace/Insights and primary Document Intelligence. |
-| `rg-emerald-rsjm-canadaeast` | Standby application/shared B1, SQL S0 replica, independent Blob/Queue/scanning, Key Vault, network and East workspace/Insights. No extraction account here. |
-| `rg-emerald-rsjm-eastus` | Standby S0 Document Intelligence only, used by Canada East Functions. |
+| `Company` | `Emerald RSJM` |
+| `Workload` | `emerald-rsjm` |
+| `Environment` | `Project` |
+| `Owner` | `Emerald-RSJM-Super-Admins` |
+| `RegionalRole` | `Global`, `Primary`, `WarmStandby` or `StandbyExtraction`, as mapped above |
+
+`Environment=Project` identifies this project's deployment; it does not label resources as a demonstration or change public-release requirements. The `Owner` tag names the responsible project group; it grants no permissions and does not change Abdela's responsibility for Azure operations. Group IDs and RBAC assignments must still be verified separately. Do not put secrets, personal contact details or resume/support information in tags.
+
+Resource-group tags are **not automatically inherited by contained resources**. Apply the same five values explicitly to tag-supporting resources through the reviewed portal forms or deployment templates. Check actual resource tags in the inventory; do not claim automated inheritance or enforcement. Merge these tags with existing legitimate tags rather than overwriting unrelated entries. No new Azure Policy assignment or tagging service is introduced.
+
+Before creation, check the selected subscription and whether the group already exists. Reuse mapped existing groups; do not delete, move or recreate them solely to match this metadata schedule. If an existing group's location differs, record its actual value and refer the difference to Planning & Architecture before further structural changes. Empty group creation does not authorise deployment of the services listed in it.
+
+Microsoft guidance: [resource-group locations](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/manage-resource-groups-portal) and [tag inheritance and safe tag content](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/tag-resources).
 
 Use Emerald RSJM for project/company labels and service-valid `emerald-rsjm` or `emeraldrsjm` identifiers. Inventory actual full IDs before any later execution. Existing legacy identifiers must be explicitly mapped to these roles; do not rename, move or recreate resources for consistency. Script defaults are fresh-creation preparation and must not create replacements for mapped existing resources. Keep technical contracts such as database `emerald`, environment-variable names and SQL lock names unchanged unless separately reviewed. The historical identifier candidates are listed in Final6_Alignment.md, outside this current naming schedule.
 
@@ -23,14 +43,57 @@ execution path without separate explicit approval, a current cost forecast and
 reviewed private parameter/evidence files. No script installs dependencies or logs
 in for you. Never put signing secrets, system keys or tokens in those files or Git.
 
+## Network address review before creation
+
+Adopted October 31, 2026 for offline preparation. `infra/build_templates.py` and
+its generated `infra/regional.json` select addresses by the `region` parameter.
+
+| Setting | Canada Central | Canada East |
+|---|---|---|
+| VNet name | `<prefix>-cc-vnet` | `<prefix>-ce-vnet` |
+| VNet address space | `10.60.0.0/24` | `10.61.0.0/24` |
+| Integration subnet name | `integration` | `integration` |
+| Integration subnet range | `10.60.0.0/26` | `10.61.0.0/26` |
+| Delegation | `Microsoft.Web/serverFarms` | `Microsoft.Web/serverFarms` |
+
+Use matching `region` / `code` pairs: `canadacentral` / `cc` and `canadaeast` / `ce`.
+VNet naming remains `<prefix>-<code>-vnet`. Both apps' integration IDs, NSG attachment
+and Storage/Key Vault network rules continue to reference the `integration` subnet.
+The regional VNet ranges do not overlap, and each subnet fits within its VNet.
+The recreation input example records the same design. These replace the former
+shared address defaults. No connected-network ranges are documented in the repository;
+absence of documentation does not establish live compatibility.
+
+Portal Setup must have Abdela confirm existing Azure VNet address spaces and subnet
+ranges in the intended subscription and any connected networks, including peered
+VNets, VPN/ExpressRoute and on-premises routes, **before VNet creation**. Record the
+actual names/IDs, ranges and overlap review in the owner-maintained inventory. If
+there are no connections, explicitly record that verification. Resolve any overlap
+before creation; do not assume an empty resource-group inventory proves this check.
+
+Do not rename or recreate existing resources merely to match this address schedule.
+Address-plan adoption changes no services, NSG rules, service endpoints, firewalls,
+Route All, delegation, closed gates or staged deployment approvals; Canada East
+remains deferred until its approved stage. No Azure operations were performed.
+
 ## Files and deployment sequence
 
 The project owner will personally create and configure Azure resources and execute
 any reviewed deployment/recovery commands. The assistant's current authorization
 is offline application readiness only: code, tests, SQL, configuration examples and
-instructions. Do not execute Azure provisioning, configuration, deployment or live
-service calls during this milestone. Script execution switches and approval-file
+instructions and guidance for the approved owner-led setup. Assistants and agents
+must not execute Azure provisioning, configuration, deployment or live service calls. Script execution switches and approval-file
 examples are preparation for the owner's later use, not authorization to run them.
+
+Owner approval recorded October 29, 2026 permits Abdela to resume identity and
+resource-group setup only, using the metadata locations and tags above. Abdela
+personally performs these Azure actions with guidance; no agent is authorised to
+operate the Azure account. This limited approval is not script-execution approval
+or evidence that setup has been completed. Empty resource-group creation does not
+approve paid service creation, application deployment, public access, live tests,
+recovery or deletion; each retains its applicable budget, readiness and separate
+owner-approval gates. All existing budget controls and deployment safeguards remain
+in force.
 
 `infra/build_templates.py` deterministically creates the checked-in ARM JSON. It
 uses only the Python standard library, creates no resources and contacts no service.
