@@ -1,11 +1,11 @@
 {% extends 'base.html' %}{% block content %}
 <article class="content-page"><p class="eyebrow">Frequently asked questions</p><h1>A few things to know.</h1><div class="faq-list">
 <details><summary>Which files can I use?</summary><p>PDF or DOCX, up to 5 MB. Resume processing is limited to five PDF pages or 15,000 DOCX text characters. Encrypted documents are not supported. Save image-only Word resumes as PDF.</p></details>
-<details><summary>Do I need an account?</summary><p>No. Job seekers use the website without registration. There is no website administrator dashboard or staff sign-in.</p></details>
+<details><summary>Do I need an account?</summary><p>No. You can use the website without registration.</p></details>
 <details><summary>What does a match percentage mean?</summary><p>Alignment with a job’s recorded skills, relevant experience and completed education requirements. It is not a hiring probability or guarantee. Missing information may be shown as not identified in the resume.</p></details>
-<details><summary>Why are there up to five matches?</summary><p>Only jobs meeting the qualifying threshold are included. If fewer qualify, fewer appear. No qualifying matches is different from a failed request or unavailable results.</p></details>
-<details><summary>Why can’t I see results?</summary><p>Job matching may be temporarily unavailable, your request may still be processing, or your results may have expired. Check the message on your results page. A file-format check alone does not create results.</p></details>
-<details><summary>How long are results available?</summary><p>When matching is available, sessions, profiles and results are limited to 24 hours. Keep your results in the same browser session. See Privacy for deletion and backup-retention details.</p></details>
-<details><summary>How do I contact support?</summary><p>Contact Us provides seven enquiry categories. Messages are limited to 2,000 characters. You may attach up to two PDF, PNG or JPEG files, 5 MB each. Submission may be unavailable; a request is accepted only when a receipt is shown.</p></details>
+<details><summary>Why are there up to five matches?</summary><p>We show up to five qualifying jobs. You may see fewer when fewer jobs match your resume.</p></details>
+<details><summary>Why can’t I see results?</summary><p>Your request may still be processing, your results may have expired, or the service may be temporarily unavailable. Follow the message on your status or results page.</p></details>
+<details><summary>How long are results available?</summary><p>Results expire after 24 hours. View them in the same browser session. Read our <a href="{{ url_for('privacy') }}">Privacy information</a> for data handling details.</p></details>
+<details><summary>How do I contact support?</summary><p>Use <a href="{{ url_for('contact') }}">Contact Us</a> for questions, feedback or privacy concerns. The form explains message and attachment limits.</p></details>
 </div><div class="page-cta"><a class="button" href="{{ url_for('index') }}#resume-upload">Start with your resume</a><a href="{{ url_for('privacy') }}">Privacy</a></div></article>
 {% endblock %}

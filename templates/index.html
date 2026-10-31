@@ -8,7 +8,7 @@
   <ul class="fine" id="file-requirements"><li>PDF or DOCX, maximum 5 MB.</li><li>For resume processing: up to five PDF pages or 15,000 DOCX text characters.</li><li>Use an unencrypted document. If your Word file contains only scanned images, save it as a PDF.</li></ul>
   {% if error %}<div class="notice error" id="upload-feedback" role="alert"><strong>Upload needs attention</strong><p>{{ error }}</p><p>Please select your file again.</p></div>{% endif %}
   {% if success %}<div class="notice success" id="upload-feedback" role="status"><strong>File check complete</strong><p>{{ success }}</p></div>{% endif %}
-  <p class="fine">Extraction normally uses Canada Central. During approved recovery, Canada East uses Document Intelligence in East US, so your resume may be processed and temporarily stored in the United States. Submitted content and analysis results require service-side cleanup as well as file deletion; failed deletion is retried and escalated. See our <a href="{{ url_for('privacy') }}">privacy information</a> before uploading.</p><form method="post" action="{{ url_for('index') }}" enctype="multipart/form-data">
+  <form method="post" action="{{ url_for('index') }}" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="file-zone">
       <span class="upload-icon" aria-hidden="true">↑</span>
@@ -19,7 +19,7 @@
     </div>
     <button type="submit" class="wide">Find matching jobs <span aria-hidden="true">→</span></button>
   </form>
-  <p class="fine center upload-privacy">Read about data handling in our <a href="{{ url_for('privacy') }}">Privacy information</a>.</p>
+  <p class="fine center upload-privacy">Your resume is used to find job matches. Results expire after 24 hours. Read our <a href="{{ url_for('privacy') }}">Privacy information</a> before uploading.</p>
 </section>
 </div>
 {% endblock %}

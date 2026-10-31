@@ -27,7 +27,7 @@
       <button type="submit" {% if not service_available %}disabled{% endif %}>Send request</button>
     </fieldset>
     {% if service_available %}</form>{% endif %}
-    <p class="fine">A receipt confirms that your request has been recorded; it does not mean the issue has been resolved. You will only see a receipt after a request is accepted. Read our <a href="{{ url_for('privacy') }}">Privacy information</a>.</p>
+    <p class="fine">You will receive a reference when your request is accepted. Read our <a href="{{ url_for('privacy') }}">Privacy information</a> before sending.</p>
   </section>
 </section>
 {% endblock %}

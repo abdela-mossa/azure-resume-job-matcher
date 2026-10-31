@@ -96,9 +96,30 @@ class PageTests(unittest.TestCase):
             self.assertIn(category, contact)
         self.assertEqual(self.client.post("/contact", data={"attachment": (BytesIO(b"synthetic"), "test.pdf")}).status_code, 503)
         privacy = self.client.get("/privacy").get_data(as_text=True)
-        self.assertIn("including temporary profiles and results", privacy)
-        self.assertIn("hourly cleanup", privacy)
+        self.assertIn("expire after 24 hours", privacy)
+        self.assertIn("within 30 days", privacy)
         self.assertNotIn("They cannot view resumes or individual profiles", privacy)
+
+    def test_public_copy_excludes_internal_operations(self):
+        for url in ("/", "/how-it-works", "/about", "/contact", "/faq",
+                    "/privacy", "/processing", "/results", "/analytics"):
+            with self.subTest(url=url):
+                text = self.client.get(url).get_data(as_text=True).lower()
+                for internal in ("canada central", "canada east", "east us",
+                                 "document intelligence", "regional sql", "database admins",
+                                 "quarantine", "hourly cleanup", "retried and escalated",
+                                 "service-side cleanup", "operating-system temporary storage",
+                                 "email trash", "administrator dashboard", "clean scan reduces risk",
+                                 "clean check cannot guarantee"):
+                    self.assertNotIn(internal, text)
+        privacy = self.client.get("/privacy").get_data(as_text=True)
+        for essential in ("use your resume", "Essential cookies", "authorised personnel",
+                          "24 hours", "30 days", "Backup copies", "United States",
+                          "IP addresses", 'href="/contact"'):
+            self.assertIn(essential, privacy)
+        for path in ("/docs/Azure_Runbook.md", "/docs/Approved_Policy_Decisions.md",
+                     "/infra/regional.json", "/design-preview/preview.js"):
+            self.assertEqual(self.client.get(path).status_code, 404)
 
     def test_upload_stream_closed_for_success_and_rejections(self):
         # Invoke the route with tracked uploads to check its finally block directly.
