@@ -19,8 +19,8 @@ def validate_evidence(data,operation,*,now=None):
     now=now or datetime.now(timezone.utc)
     if data.get('operation')!=operation or data.get('approved') is not True:
         raise ValueError('Explicit approval for this operation is required')
-    if data.get('operator') not in {'Abdela','Michael'}:
-        raise ValueError('Final recovery approver/operator is required')
+    if data.get('operator') != 'Abdela':
+        raise ValueError('Abdela is the required recovery approver/operator')
     checked=datetime.fromisoformat(data['verifiedUtc'].replace('Z','+00:00'))
     if checked.tzinfo is None or not now-timedelta(hours=1)<=checked<=now:
         raise ValueError('Fresh verification evidence is required')

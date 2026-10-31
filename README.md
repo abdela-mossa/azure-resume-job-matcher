@@ -1,6 +1,8 @@
 Current local preparation and owner release blockers: [Final6 alignment](docs/Final6_Alignment.md). No Azure verification is implied.
 
-# Emerald Resume Scanner and Job Matcher
+# Emerald RSJM — Resume Scanner and Job Matcher
+
+Emerald RSJM is an individual Work Integrated Project (WIP) by **Abdela Ahmed Mossa**.
 
 The supplied Final proposal and corrected Azure architecture are authoritative. See [architecture](docs/Architecture_Final.md), [current backend implementation](docs/Backend_Implementation.md) and [production UI](docs/Production_UI.md).
 

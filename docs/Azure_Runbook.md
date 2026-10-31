@@ -247,7 +247,7 @@ also impair alerting. Test actual Action Group email AND Azure mobile push deliv
 ## Controlled recovery and failback
 
 `scripts/recovery.py recover` and `failback` print offline preparation by default.
-Execution requires a fresh explicit evidence file from Abdela or Michael; their
+Execution requires a fresh explicit evidence file from Abdela; his
 signed-in Entra object ID must match. Evidence must identify the actual apps,
 subscription, failover group and existing Canada East storage account, with real
 verification of identity, signing-secret parity, storage, scan gate, extraction,

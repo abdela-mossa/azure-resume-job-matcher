@@ -35,7 +35,7 @@ Local sources originally inspected read-only:
 
 - `D:/GBP/WIP/Resume Scanner/Dataset/job postions.docx`: the two named target-role
   columns contain ten roles each. Positions below refer to that table's numbered
-  rows and Abdela/Michael columns.
+  rows and first/second target-role columns.
 - `D:/GBP/WIP/Resume Scanner/Dataset/Job_Postings_Dataset.xlsx`, `Job Postings`:
   row 1 contains 14 headers; rows 2–51 contain no posting values. It is a blank
   template, not evidence of real vacancies. No runtime application data was loaded.
@@ -51,26 +51,26 @@ not the approved public analytics taxonomy.
 
 | Proposed category | Candidate title phrase | Target-table evidence | Explicit exclusions |
 |---|---|---|---|
-| data_science | Data Scientist | Abdela 1 | Data/AI skills lists; analyst title alone |
-| data_analysis | Data Analyst | Abdela 2 | Excel/SQL skill alone; scientist title alone |
-| data_engineering | Data Engineer | Abdela 3 | Database use alone; analyst title alone |
-| machine_learning | ML Engineer | Abdela 4 | ML coursework title/skills without relevant duties |
-| ai_engineering | AI Engineer | Abdela 5 | AI tool use alone; ML equivalence unapproved |
-| devops | DevOps Engineer | Abdela 6 | Cloud skills alone; infrastructure title alone |
-| software_engineering | Software Engineer | Abdela 7 | Programming skill/course title alone |
-| database_administration | Database Administrator | Abdela 8 | SQL use alone; data engineering title alone |
-| it_support | IT Support Specialist | Abdela 9 | Personal troubleshooting/skills alone |
-| bank_branch_management | Bank Branch Manager | Abdela 10 | Generic management; bank customer experience |
-| microsoft_365_administration | Microsoft 365 Administrator | Michael 1 | Microsoft 365 user skills alone |
-| cloud_administration | Cloud Administrator | Michael 2 | Cloud course/skills alone; architect equivalence |
-| cloud_architecture | Cloud Solution Architect | Michael 3 | Cloud administration alone |
-| cloud_engineering | Cloud Engineer | Michael 4 | Cloud skills alone; support equivalence |
-| cloud_support | Cloud Support Engineer | Michael 5 | Generic support title alone |
-| network_administration | Network Administrator | Michael 6 | Network skills alone; cloud title alone |
-| cybersecurity_analysis | Cybersecurity Analyst | Michael 7 | Security awareness/skills alone |
-| accounting | Accountant | Michael 8 | Spreadsheet use alone; banking title alone |
-| human_resources_coordination | Human Resource Coordinator | Michael 9 | General coordination; interviewing alone |
-| marketing_coordination | Marketing Coordinator | Michael 10 | General coordination; social media use alone |
+| data_science | Data Scientist | First column, row 1 | Data/AI skills lists; analyst title alone |
+| data_analysis | Data Analyst | First column, row 2 | Excel/SQL skill alone; scientist title alone |
+| data_engineering | Data Engineer | First column, row 3 | Database use alone; analyst title alone |
+| machine_learning | ML Engineer | First column, row 4 | ML coursework title/skills without relevant duties |
+| ai_engineering | AI Engineer | First column, row 5 | AI tool use alone; ML equivalence unapproved |
+| devops | DevOps Engineer | First column, row 6 | Cloud skills alone; infrastructure title alone |
+| software_engineering | Software Engineer | First column, row 7 | Programming skill/course title alone |
+| database_administration | Database Administrator | First column, row 8 | SQL use alone; data engineering title alone |
+| it_support | IT Support Specialist | First column, row 9 | Personal troubleshooting/skills alone |
+| bank_branch_management | Bank Branch Manager | First column, row 10 | Generic management; bank customer experience |
+| microsoft_365_administration | Microsoft 365 Administrator | Second column, row 1 | Microsoft 365 user skills alone |
+| cloud_administration | Cloud Administrator | Second column, row 2 | Cloud course/skills alone; architect equivalence |
+| cloud_architecture | Cloud Solution Architect | Second column, row 3 | Cloud administration alone |
+| cloud_engineering | Cloud Engineer | Second column, row 4 | Cloud skills alone; support equivalence |
+| cloud_support | Cloud Support Engineer | Second column, row 5 | Generic support title alone |
+| network_administration | Network Administrator | Second column, row 6 | Network skills alone; cloud title alone |
+| cybersecurity_analysis | Cybersecurity Analyst | Second column, row 7 | Security awareness/skills alone |
+| accounting | Accountant | Second column, row 8 | Spreadsheet use alone; banking title alone |
+| human_resources_coordination | Human Resource Coordinator | Second column, row 9 | General coordination; interviewing alone |
+| marketing_coordination | Marketing Coordinator | Second column, row 10 | General coordination; social media use alone |
 
 Before activation: approve keys and accepted title/duties phrases per real posting,
 record stable internal Job ID, source URL and exact supporting duties/qualifications,

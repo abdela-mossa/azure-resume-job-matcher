@@ -99,7 +99,7 @@ No sample scores are populated. See ../docs/UI_Design.md for the full inventory.
 
 ## Information pages
 
-#about identifies Emerald RSJM and its student authors honestly. #contact validates
+#about identifies Emerald RSJM and its individual student author honestly. #contact validates
 required fields and email locally; no contents are transmitted or stored, and no
 success-delivery claim is made. #faq explains the public flow and planned privacy.
 Future contact delivery needs a real destination and retention policy; see the UI
