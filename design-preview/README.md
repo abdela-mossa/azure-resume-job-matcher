@@ -1,6 +1,6 @@
-# Emerald historical design preview
+# Emerald RSJM historical design preview
 
-Emerald — Resume Scanner and Job Matcher. This static prototype has no job
+Emerald RSJM — Resume Scanner and Job Matcher. This static prototype has no job
 records, match scores, resume profiles, or measured analytics. Resume processing
 and Microsoft sign-in are not connected yet.
 
@@ -60,7 +60,7 @@ No unrelated browser storage is touched.
 
 ## Retained layouts
 
-- index.html: Emerald header/footer, normal navigation, confirmation dialog, and
+- index.html: Emerald RSJM header/footer, normal navigation, confirmation dialog, and
   inert templates for job cards, circular overall indicators, three alignment bars,
   daily chart bars, and match-category chart rows. Templates contain no data and
   are not presented as real results.
@@ -99,7 +99,7 @@ No sample scores are populated. See ../docs/UI_Design.md for the full inventory.
 
 ## Information pages
 
-#about identifies Emerald and its student authors honestly. #contact validates
+#about identifies Emerald RSJM and its student authors honestly. #contact validates
 required fields and email locally; no contents are transmitted or stored, and no
 success-delivery claim is made. #faq explains the public flow and planned privacy.
 Future contact delivery needs a real destination and retention policy; see the UI

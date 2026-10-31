@@ -36,7 +36,7 @@ class AssistantTests(unittest.TestCase):
                     self.assertLess(html.index('Hi! How can we help you today?'), html.index('id="assistant-message"'))
                     self.assertIn('src="/static/assistant-avatar.svg" alt=""', html)
                     self.assertIn('aria-controls="assistant-panel"', html)
-                    self.assertIn('aria-label="Open Emerald Assistant"', html)
+                    self.assertIn('aria-label="Open Emerald RSJM Assistant"', html)
                     launcher = html.split('id="assistant-toggle"', 1)[1].split('</button>', 1)[0]
                     self.assertIn('<svg', launcher)
                     self.assertNotIn('> Chat', launcher)
@@ -50,8 +50,8 @@ class AssistantTests(unittest.TestCase):
                     self.assertNotIn('name', field)
                     self.assertEqual(field['autocomplete'], 'off')
                     self.assertEqual(field['rows'], '1')
-                    self.assertEqual(field['aria-label'], 'Ask EMERALD a question')
-                    self.assertEqual(field['placeholder'], 'Ask EMERALD a question…')
+                    self.assertEqual(field['aria-label'], 'Ask EMERALD RSJM a question')
+                    self.assertEqual(field['placeholder'], 'Ask EMERALD RSJM a question…')
                     self.assertEqual(buttons[-1]['aria-label'], 'Send message (unavailable)')
 
     def test_script_has_no_transport_or_persistence(self):

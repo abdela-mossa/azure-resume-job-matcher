@@ -39,7 +39,8 @@ class PageTests(unittest.TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(b"Emerald", response.data)
+                self.assertIn(b"Emerald RSJM", response.data)
+                self.assertNotRegex(response.get_data(as_text=True), r'\b(?:Emerald|EMERALD)\b(?! RSJM)')
                 self.assertIn(b'class="brand-wordmark" src="/static/emerald-rsjm-original-green.webp"', response.data)
                 self.assertIn('aria-label="Emerald RSJM — Home"', response.get_data(as_text=True))
                 self.assertIn(b'<title>Emerald RSJM', response.data)

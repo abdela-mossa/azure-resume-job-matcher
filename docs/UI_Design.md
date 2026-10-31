@@ -8,6 +8,11 @@ for remaining work and acceptance evidence.
 
 ## Branding and layout
 
+Always use **Emerald RSJM** (or **EMERALD RSJM** in uppercase copy) for the company
+name in public text, page titles, accessibility labels and future updates. Do not
+shorten the company name to Emerald. Technical identifiers and gemstone/color
+descriptions retain their existing names.
+
 Emerald is the individual Resume Scanner and Job Matcher student project by Abdela Ahmed Mossa. Keep the faceted emerald gemstone, white backgrounds, dark emerald
 (`#047857`) actions/header, pale-green surfaces, readable dark text and visible
 keyboard focus. Do not imply an established recruitment business or endorsement.
