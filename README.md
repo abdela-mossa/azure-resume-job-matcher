@@ -1,3 +1,5 @@
+Current application compatibility (November 5, 2026): migrations **001–013** only. Support intake, automatic Boards delivery and staff retrieval are safely unavailable in this release, regardless of environment flags. See [compatibility summary and database-call inventory](docs/Database_013_Application_Compatibility.md). This supersedes older compatibility notes below; it does not approve deployment.
+
 Current local preparation and owner release blockers: [Final6 alignment](docs/Final6_Alignment.md). No Azure verification is implied.
 
 # Emerald RSJM — Resume Scanner and Job Matcher

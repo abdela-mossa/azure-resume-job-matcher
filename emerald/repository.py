@@ -5,6 +5,7 @@ import json
 import uuid
 import hashlib
 from .scan import canonical_etag
+from .schema_compat import require_support_schema
 from .errors import Denied, Unavailable, Invalid, LeaseLost, PolicyRequired
 from .support_states import STATES,reconcile
 
@@ -152,6 +153,7 @@ class SqlRepository:
     def fail_processing(self,uid,lease_token,reference):
         self.query_write("UPDATE dbo.Uploads SET State=CASE WHEN Attempts>=3 THEN 'failed' ELSE 'queued' END,LeaseUntil=NULL,ErrorReference=? WHERE UploadId=? AND State='processing' AND LeaseToken=?",reference,uid,lease_token)
     def support_receipt(self,owner,key,fields,attachments):
+        require_support_schema()
         with self.transaction() as c:
             c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;")
             c.execute("SELECT RequestId,RequestHash FROM dbo.SupportRequests WITH(UPDLOCK,HOLDLOCK) WHERE SessionHash=? AND IdempotencyKey=?",(owner,key))
@@ -164,10 +166,19 @@ class SqlRepository:
             for attachment in attachments: self.add_upload(c,attachment,rid)
             c.execute("INSERT dbo.Outbox(OutboxId,Kind,AggregateId,Payload) VALUES(?,'support',?,?)",(str(uuid.uuid4()),rid,payload({'id':rid})))
         return rid  # transaction committed before caller can confirm receipt
-    def claim_outbox(self):
-        # One item per claim avoids handing a batch leases that expire while waiting.
-        # READCOMMITTEDLOCK permits READPAST under Azure SQL's default RCSI.
-        return self.query(";WITH pending AS(SELECT TOP(1) * FROM dbo.Outbox WITH(UPDLOCK,READPAST,READCOMMITTEDLOCK) WHERE CompletedAt IS NULL AND AvailableAt<=SYSUTCDATETIME() AND (LeaseUntil IS NULL OR LeaseUntil<SYSUTCDATETIME()) AND (Attempts<3 OR Kind IN ('delete-blob','delete-board')) ORDER BY CreatedAt) UPDATE pending SET LeaseUntil=DATEADD(minute,5,SYSUTCDATETIME()),LeaseToken=NEWID(),Attempts=Attempts+1 OUTPUT inserted.OutboxId AS id,inserted.LeaseToken AS lease_token,inserted.Kind AS kind,inserted.AggregateId AS aggregate_id,inserted.Payload AS payload,inserted.Attempts AS attempt")
+    def begin_board_create(self,oid,token,rid):
+        # No SQL fallback can replace the deferred irreversible create boundary.
+        require_support_schema()
+
+    def staff_case(self,rid,context=False):
+        # Never substitute broad table access for the deferred EXECUTE-only API.
+        require_support_schema()
+
+    def claim_outbox(self,include_support=False):
+        # Compatibility argument cannot enable support on the 013 release.
+        # Cleanup and resume work remain claimable without consuming support attempts.
+        # READCOMMITTEDLOCK permits READPAST under RCSI.
+        return self.query("DECLARE @claimed TABLE(id uniqueidentifier,lease_token uniqueidentifier,kind varchar(20),aggregate_id uniqueidentifier,payload nvarchar(max),attempt int); ;WITH pending AS(SELECT TOP(1) * FROM dbo.Outbox WITH(UPDLOCK,READPAST,READCOMMITTEDLOCK) WHERE Kind<>'support' AND CompletedAt IS NULL AND AvailableAt<=SYSUTCDATETIME() AND (LeaseUntil IS NULL OR LeaseUntil<SYSUTCDATETIME()) AND (Attempts<3 OR Kind IN ('delete-blob','delete-board')) ORDER BY CreatedAt) UPDATE pending SET LeaseUntil=DATEADD(minute,5,SYSUTCDATETIME()),LeaseToken=NEWID(),Attempts=Attempts+1 OUTPUT inserted.OutboxId AS id,inserted.LeaseToken AS lease_token,inserted.Kind AS kind,inserted.AggregateId AS aggregate_id,inserted.Payload AS payload,inserted.Attempts AS attempt INTO @claimed; SELECT * FROM @claimed")
     def _lease_write(self,oid,token,assignment,params=()):
         with self.transaction() as c:
             c.execute("UPDATE dbo.Outbox SET "+assignment+" OUTPUT inserted.OutboxId WHERE OutboxId=? AND LeaseToken=? AND LeaseUntil>SYSUTCDATETIME() AND CompletedAt IS NULL",(*params,oid,token))

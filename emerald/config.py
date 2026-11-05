@@ -3,6 +3,7 @@ import json
 import os
 from urllib.parse import urlsplit
 from .errors import Unavailable
+from .schema_compat import require_support_schema
 from .matching import Policy, term, initial_education
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class Settings:
         value.validate('web')
         return value
     def validate(self,component):
+        if component=='support': require_support_schema()
         required={'web':{'region','sql_server','sql_database','secret'},
                   'queue':{'queue_endpoint','queue'},
                   'scan':{'blob_endpoint','quarantine','scan_topic'},

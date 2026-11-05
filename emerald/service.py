@@ -8,6 +8,7 @@ import uuid
 import time
 import logging
 from .telemetry import measurement
+from .schema_compat import require_support_schema
 from .documents import validate_document,validate_upload
 from .errors import Denied, Invalid, Unavailable, LeaseLost
 from .security import SessionTokens, digest, owns, check_csrf, utcnow
@@ -72,6 +73,7 @@ class Backend:
         sid=self.tokens.read(cookie)
         return row,self.repo.results(str(row['id']),digest(sid))
     def contact(self,cookie,csrf,key,fields,files):
+        require_support_schema()
         self.require_serving()
         sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
         if not re.fullmatch(r'[A-Za-z0-9_-]{16,100}',key or ''): raise Invalid('Invalid request reference.')
@@ -132,6 +134,7 @@ class Backend:
             self.repo.fail_processing(uid,token,str(uuid.uuid4()))
             raise
     def transfer(self,item):
+        if item['kind']=='support': require_support_schema()
         self.require_worker()
         self.repo.renew_outbox(str(item['id']),str(item['lease_token']))
         reference=str(item['aggregate_id']); body=json.loads(item['payload'])
@@ -174,7 +177,7 @@ class Backend:
         self.repo.reconcile_scans()
         failures=0
         for _ in range(10):
-            batch=self.repo.claim_outbox()
+            batch=self.repo.claim_outbox(include_support=False)
             if not batch: break
             item=batch[0]; oid=str(item['id']); token=str(item['lease_token'])
             try:
