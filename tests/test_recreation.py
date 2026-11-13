@@ -79,6 +79,8 @@ class RecreationTests(unittest.TestCase):
             with self.assertRaises(ValueError): zipped({name:b'isolated'})
 
     def test_candidate_bundle_hashes_tamper_detection_and_no_overwrite(self):
+        # The ignored fixture parent must also exist in a fresh checkout.
+        (ROOT/'.artifacts').mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT/'.artifacts') as folder:
             output=Path(folder)/'candidate'
             result=build(output)

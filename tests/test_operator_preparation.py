@@ -53,6 +53,8 @@ class OperatorApprovalTests(unittest.TestCase):
 
     def test_harness_uses_real_form_and_does_not_mistake_http200_unavailable_for_success(self):
         from emerald.errors import Unavailable
+        # Fresh checkouts do not contain the ignored artifact directory.
+        (Path.cwd()/'.artifacts').mkdir(exist_ok=True)
         for unavailable in (False,True):
             with self.subTest(unavailable=unavailable), tempfile.TemporaryDirectory(dir=Path.cwd()/'.artifacts') as folder:
                 root=Path(folder); resume=root/'owner-fixture.pdf'; resume.write_bytes(b'%PDF-fixture\n%%EOF')

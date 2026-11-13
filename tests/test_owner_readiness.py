@@ -38,7 +38,9 @@ class ScanBoundaryTests(unittest.TestCase):
         self.assertIsInstance(uid,str); helper.repo.create_upload.assert_called_once()
         helper.read.extract.assert_not_called()
 
-    def test_clean_support_original_must_pass_deep_validation_before_copy(self):
+    # Fake adapters isolate deep-validation behavior; production support stays closed.
+    @patch("emerald.service.require_support_schema", return_value=None)
+    def test_clean_support_original_must_pass_deep_validation_before_copy(self, _schema):
         from test_storage_authority import StorageAuthorityTests
         helper=StorageAuthorityTests(); backend,item=helper.worker([helper.attachment()])
         backend.blobs.read_clean.return_value=b'not-a-PDF'

@@ -148,12 +148,17 @@ class RepositoryTests(unittest.TestCase):
         args=c.cursor.return_value.execute.call_args[0]
         self.assertEqual(args[0],'UPDATE dbo.Jobs SET Title=? WHERE JobId=?')
         self.assertIn('DROP TABLE',args[1][0]); c.commit.assert_called_once(); c.close.assert_called_once()
-    def test_rollback_and_no_receipt_on_failure(self):
+    @patch("emerald.repository.require_support_schema", return_value=None)
+    def test_rollback_and_no_receipt_on_failure(self, _schema):
         c=self.connection(); c.cursor.return_value.execute.side_effect=RuntimeError('test-only SQL failure')
         repo=SqlRepository(lambda:c)
-        with self.assertRaises(RuntimeError): repo.support_receipt('owner','key',{},[])
+        with self.assertRaisesRegex(RuntimeError, '^test-only SQL failure$'):
+            repo.support_receipt('owner','key',{},[])
         c.rollback.assert_called_once(); c.commit.assert_not_called(); c.close.assert_called_once()
-    def test_duplicate_support_returns_existing_after_commit(self):
+    # Exercise the retained transaction algorithm with fake SQL only. The real
+    # release refusal is tested separately without patching this boundary.
+    @patch("emerald.repository.require_support_schema", return_value=None)
+    def test_duplicate_support_returns_existing_after_commit(self, _schema):
         c=self.connection(); c.cursor.return_value.fetchone.return_value=('existing-receipt','same')
         result=SqlRepository(lambda:c).support_receipt('owner','key',{'_request_hash':'same'},[])
         self.assertEqual(result,'existing-receipt'); c.commit.assert_called_once()
@@ -204,7 +209,9 @@ class WorkflowTests(unittest.TestCase):
         repo.scan_result.assert_called_with('event','uri','"etag"',True,deadline)
         event.get_json=lambda:{'blobUri':'uri','eTag':'etag','scanResultType':'Not scanned'}
         adapter.handle_authenticated_trigger(event); repo.scan_result.assert_called_with('event','uri','"etag"',False,deadline)
-    def test_pending_or_release_copy_does_not_reach_boards(self):
+    # Isolate pending-scan behavior behind the closed production support gate.
+    @patch("emerald.service.require_support_schema", return_value=None)
+    def test_pending_or_release_copy_does_not_reach_boards(self, _schema):
         b=self.backend(); self.repo.support.return_value={'BoardItemId':None}; self.repo.pending_attachments.return_value=True
         item={'id':'outbox','lease_token':'lease','kind':'support','aggregate_id':'id','payload':'{}','attempt':1}
         with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
@@ -250,7 +257,8 @@ class WorkflowTests(unittest.TestCase):
         with patch.dict(os.environ,{'EMERALD_SERVING_ENABLED':'true','EMERALD_WORKERS_ENABLED':'true'}):
             with self.assertRaises(Unavailable): b.cleanup()
         self.blobs.delete.assert_not_called()
-    def test_different_content_cannot_reuse_receipt_key(self):
+    @patch("emerald.repository.require_support_schema", return_value=None)
+    def test_different_content_cannot_reuse_receipt_key(self, _schema):
         c=RepositoryTests().connection()
         c.cursor.return_value.fetchone.return_value=('receipt','original-hash')
         with self.assertRaises(Invalid):

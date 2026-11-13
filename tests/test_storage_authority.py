@@ -1,7 +1,7 @@
 """Storage contracts and isolated worker fixtures; no SQL server or Azure execution."""
 from datetime import datetime,timezone,timedelta,date
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 import json
 import unittest
 from emerald.repository import SqlRepository
@@ -107,7 +107,9 @@ class StorageAuthorityTests(unittest.TestCase):
                     IsReleaseCopy=copy,HasReleaseCopy=registered,BlobUri=self.copy()['uri'] if copy else self.source()['BlobUri'],
                     BlobName='file.pdf',ETag='"v2"' if copy else '"v1"')
 
-    def test_new_copy_waits_for_its_own_scan_instead_of_publishing_original(self):
+    # Exercise the retained scan algorithm behind the closed release boundary.
+    @patch("emerald.service.require_support_schema", return_value=None)
+    def test_new_copy_waits_for_its_own_scan_instead_of_publishing_original(self, _schema):
         backend,item=self.worker([self.attachment()])
         backend.blobs.release.return_value=self.copy()
         from test_backend import pdf
@@ -116,7 +118,8 @@ class StorageAuthorityTests(unittest.TestCase):
         backend.repo.add_release_copy.assert_called_once()
         backend.blobs.publish.assert_not_called(); backend.boards.ensure_case.assert_not_called()
 
-    def test_registered_failed_copy_is_not_recreated_and_clean_copy_publishes_its_own_etag(self):
+    @patch("emerald.service.require_support_schema", return_value=None)
+    def test_registered_failed_copy_is_not_recreated_and_clean_copy_publishes_its_own_etag(self, _schema):
         backend,item=self.worker([self.attachment(registered=True)])
         backend.transfer(item)
         backend.blobs.release.assert_not_called(); backend.blobs.publish.assert_not_called()
