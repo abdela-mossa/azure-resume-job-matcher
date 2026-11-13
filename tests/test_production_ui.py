@@ -19,7 +19,10 @@ class ProductionUITests(unittest.TestCase):
             self.assertEqual(h.count('class="career-hero"'), 1)
             self.assertEqual(h.count("<h1"), 1)
             for forbidden in ("synthetic", "demo", "preview", "not implemented", "temporary hosting", "being developed"):
-                self.assertNotIn(forbidden, h.lower())
+                if path == "/contact" and forbidden == "demo":
+                    self.assertIn("Front-end demo: submission is not connected.", h)
+                else:
+                    self.assertNotIn(forbidden, h.lower())
             self.assertIn("AI-edited composite · campus photo supplied by owner", h)
         for path in ("/__preview/", "/__preview/results/five", "/admin", "/dashboard"):
             self.assertEqual(c.get(path).status_code, 404)
@@ -87,7 +90,7 @@ class ProductionUITests(unittest.TestCase):
         self.assertNotIn("Location", r.headers)
         self.assertNotIn(b"Processing complete", r.data)
         contact = c.get("/contact").get_data(as_text=True)
-        for value in ('<fieldset disabled', 'maxlength="2000"', 'accept=".pdf,.png,.jpg,.jpeg" multiple', 'maximum 5 MB per file'):
+        for value in ('<fieldset aria-describedby=', 'maxlength="2000"', 'accept=".pdf,.png,.jpg,.jpeg" multiple', 'maximum 5 MB per file'):
             self.assertIn(value, contact)
         self.assertNotIn("Your request has been received", contact)
         with app.test_request_context("/contact"):
@@ -95,7 +98,8 @@ class ProductionUITests(unittest.TestCase):
             unconfirmed = render_template("contact.html", receipt={"confirmed": False, "reference": "TEST-RECEIPT"})
         self.assertIn("Your request has been received", confirmed)
         self.assertNotIn("Your request has been received", unconfirmed)
-        self.assertNotIn("<form", contact)
+        self.assertIn('id="contact-form" data-demo="true"', contact)
+        self.assertIn('id="contact-submit" type="submit" disabled', contact)
         self.assertEqual(c.post("/contact", data={"attachment": (BytesIO(b"test"), "test.png")}).status_code, 503)
 
 

@@ -75,8 +75,11 @@ class PageTests(unittest.TestCase):
 
     def test_unfinished_features_cannot_submit_or_open_admin(self):
         contact = self.client.get("/contact").get_data(as_text=True)
-        self.assertIn("<fieldset disabled", contact)
-        self.assertNotIn("<form", contact)
+        self.assertNotIn("<fieldset disabled", contact)
+        self.assertIn('id="contact-form" data-demo="true"', contact)
+        self.assertIn('id="contact-submit" type="submit" disabled', contact)
+        self.assertIn("No request or attachment will be sent.", contact)
+        self.assertIn("JavaScript is required for the demo check.", contact)
         self.assertNotIn("<script>", contact)
         self.assertIn('src="/static/navigation.js" defer', contact)
         self.assertIn("Contact submission is currently unavailable", contact)

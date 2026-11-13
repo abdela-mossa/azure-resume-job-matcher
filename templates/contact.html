@@ -12,8 +12,8 @@
     {% if contact_error|default(none) %}<div class="notice error" role="alert">{{ contact_error }}</div>{% endif %}
     {% if not service_available %}<p class="availability-note" id="contact-availability">Contact submission is currently unavailable. Please try again later.</p>{% endif %}
     <p class="muted" id="contact-guidance">Email, category, subject and message are required. Name, error reference and attachments are optional.</p>
-    {% if service_available %}<form method="post" action="{{ url_for('contact') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">{% endif %}
-    <fieldset {% if not service_available %}disabled{% endif %} aria-describedby="contact-guidance{% if not service_available %} contact-availability{% endif %}">
+    <form id="contact-form" data-demo="true" method="post" action="{{ url_for('contact') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <fieldset aria-describedby="contact-guidance{% if not service_available %} contact-availability{% endif %}">
       <legend class="fine">Contact request</legend>
       <div class="form-grid">
         <label for="contact-name">Name <span class="required-note">(optional)</span><input id="contact-name" name="name" type="text" maxlength="120" autocomplete="off"></label>
@@ -24,10 +24,10 @@
         <label class="full" for="contact-message">Message <span class="required-note">(required)</span><span class="fine" id="contact-message-limit">Maximum 2,000 characters.</span><textarea id="contact-message" name="message" required maxlength="2000" rows="6" aria-describedby="contact-message-limit contact-message-count"></textarea><span class="fine" id="contact-message-count" role="status" aria-live="polite" aria-atomic="true">0 of 2,000 characters used</span></label>
         <label class="full" for="contact-attachment">Attachments <span class="required-note">(optional)</span><input id="contact-attachment" name="attachments" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple aria-describedby="contact-attachment-help"><span class="fine" id="contact-attachment-help">Up to two optional PDF, PNG or JPEG files, maximum 5 MB per file. Do not attach resumes or sensitive personal information.</span></label>
       </div>
-      <button type="submit" {% if not service_available %}disabled{% endif %}>Send request</button>
+      <p class="availability-note">Front-end demo: submission is not connected. No request or attachment will be sent.</p><p id="contact-feedback" class="notice" role="status" aria-live="polite" tabindex="-1" hidden></p><button id="contact-submit" type="submit" disabled>Check request (demo)</button>
     </fieldset>
-    {% if service_available %}</form>{% endif %}
-    <p class="fine">You will receive a reference when your request is accepted. Read our <a href="{{ url_for('privacy') }}">Privacy information</a> before sending.</p>
+    </form><noscript><p>JavaScript is required for the demo check. Submission is unavailable; nothing will be sent.</p></noscript>
+    <p class="fine">This demo validates your entries only. It does not create a support request or reference. Read our <a href="{{ url_for('privacy') }}">Privacy information</a> before sending.</p>
   </section>
 </section>
 {% endblock %}
