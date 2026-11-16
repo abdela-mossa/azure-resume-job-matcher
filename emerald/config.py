@@ -43,7 +43,7 @@ class Settings:
         if component not in required: raise Unavailable('Unknown component')
         keys=required['web'] | required[component]
         if any(not getattr(self,k) for k in keys): raise Unavailable('Component configuration is incomplete')
-        if self.region not in {'canadacentral','canadaeast'} or len(self.secret)<32: raise Unavailable('Invalid region or secret')
+        if self.region not in {'westus2','westcentralus'} or len(self.secret)<32: raise Unavailable('Invalid region or secret')
         import re
         if not re.fullmatch(r'[a-z0-9-]+\.database\.windows\.net',self.sql_server) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',self.sql_database): raise Unavailable('Azure SQL listener required')
         if component=='support' and self.release_access_ready!='true': raise Unavailable('Released attachment access controls must be verified')

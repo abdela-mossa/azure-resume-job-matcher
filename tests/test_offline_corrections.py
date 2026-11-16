@@ -143,7 +143,7 @@ class ClosureAndConfigTests(unittest.TestCase):
         self.assertEqual(last,2); self.assertEqual(changes[1]['state'],'Closed')
     def settings(self):
         values={k:'' for k in Settings.__dataclass_fields__}
-        values.update(region='canadacentral',sql_server='listener.database.windows.net',sql_database='emerald',secret='isolated-test-secret-'*3)
+        values.update(region='westus2',sql_server='listener.database.windows.net',sql_database='emerald',secret='isolated-test-secret-'*3)
         return Settings(**values)
     def test_web_and_resume_do_not_require_support_config(self):
         s=self.settings(); s.validate('web')
