@@ -6,6 +6,8 @@ import struct
 from urllib.parse import urlsplit
 from .errors import Denied, Invalid, Unavailable
 from .scan import canonical_etag,issue_lifecycle,read_lifecycle
+from .storage_paths import container_for, validate_name
+from .upload_diagnostics import upload_stage
 
 class ManagedSql:
     def __init__(self,settings,credential): self.settings=settings; self.credential=credential
@@ -26,12 +28,18 @@ class BlobAdapter:
         expected=self.settings.blob_endpoint.rstrip('/')+'/'+container+'/'+name
         if uri!=expected: raise Denied('Original-region storage requires operator reconciliation')
     def put(self,name,data,*,kind,owner_expires_at):
-        blob=self.client.get_blob_client(self.settings.quarantine,name)
+        upload_stage('B01')
+        validate_name(name,kind)
+        blob=self.client.get_blob_client(container_for(self.settings,kind),name)
         sha=hashlib.sha256(data).hexdigest()
+        upload_stage('B02')
         token,_=issue_lifecycle(self.settings.secret,blob.url,kind,sha,owner_expires_at)
+        upload_stage('B03')
         props=blob.upload_blob(data,overwrite=False,metadata={'emerald_scan_lifecycle':token},logging_enable=False)
+        upload_stage('B04')
         lifecycle=read_lifecycle(self.settings.secret,token,blob.url)
         if lifecycle is None: raise Unavailable('Original scan window expired during upload')
+        upload_stage('B05')
         return {'name':name,'uri':blob.url,'etag':canonical_etag(props['etag']),'sha256':sha,'size':len(data),
                 **{k:lifecycle[k] for k in ('created_at','scan_deadline','expires_at')}}
     def scan_lifecycle(self,uri,etag):
@@ -56,10 +64,11 @@ class BlobAdapter:
         data=self.client.get_blob_client(self.settings.quarantine,name).download_blob(etag=etag,match_condition=MatchConditions.IfNotModified,max_concurrency=1).readall()
         if len(data)>5*1024*1024: raise Invalid('File too large')
         return data
-    def delete(self,name,etag):
+    def delete(self,name,etag,*,kind='resume'):
+        validate_name(name,kind)
         from azure.core import MatchConditions
         from azure.core.exceptions import ResourceNotFoundError
-        try: self.client.get_blob_client(self.settings.quarantine,name).delete_blob(etag=etag,match_condition=MatchConditions.IfNotModified)
+        try: self.client.get_blob_client(container_for(self.settings,kind),name).delete_blob(etag=etag,match_condition=MatchConditions.IfNotModified)
         except ResourceNotFoundError: pass
     def release(self,name,etag,*,owner_expires_at=None):
         # Only called from a SQL-confirmed Clean row. Download is conditional on immutable ETag.

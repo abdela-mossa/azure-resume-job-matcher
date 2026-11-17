@@ -142,8 +142,10 @@ class PageTests(unittest.TestCase):
         with app.test_request_context("/", method="POST"):
             with patch("app.request", SimpleNamespace(method="POST", files={"resume": upload})):
                 with patch("app.validate_format", side_effect=RuntimeError("validation failure")):
-                    with self.assertRaises(RuntimeError):
-                        index()
+                    response, status = index()
+                    self.assertEqual(status, 503)
+                    self.assertIn("could not be completed", response)
+                    self.assertNotIn("validation failure", response)
         self.assertTrue(stream.closed)
 
 

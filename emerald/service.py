@@ -7,7 +7,9 @@ import secrets
 import uuid
 import time
 import logging
+import os
 from .telemetry import measurement
+from .upload_diagnostics import upload_attempt, upload_stage, upload_failure
 from .schema_compat import require_support_schema
 from .documents import validate_document,validate_upload
 from .errors import Denied, Invalid, Unavailable, LeaseLost
@@ -42,24 +44,42 @@ class Backend:
         owns(row,sid)
         return sid,row
     def new_session(self):
-        self.require_serving()
+        # The database gate is checked by the INSERT itself, not a second
+        # standalone serving read. Keep the independent environment gate.
+        if os.environ.get('EMERALD_SERVING_ENABLED')!='true':
+            raise Unavailable('Service is unavailable')
         sid,cookie=self.tokens.issue(); csrf=secrets.token_urlsafe(32)
-        self.repo.create_session(digest(sid),csrf)
+        self.repo.create_session(digest(sid),csrf,self.settings.region)
         return cookie,csrf
     def upload(self,cookie,csrf,data,filename):
+        with upload_attempt():
+            return self._upload(cookie,csrf,data,filename)
+
+    def _upload(self,cookie,csrf,data,filename):
+        upload_stage('U01')
         self.require_serving()
-        sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
+        upload_stage('U02')
+        sid,session=self.session(cookie)
+        upload_stage('U03')
+        check_csrf(session['csrf'],csrf)
+        upload_stage('U04')
         self.require_component('resume')
+        upload_stage('U05')
         validate_upload(data,filename)
+        upload_stage('U06')
         self.repo.reserve_quota('resumes',400)
+        upload_stage('U07')
         self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
         extension='.'+filename.rsplit('.',1)[-1].lower()
+        upload_stage('U08')
         uid=str(uuid.uuid4()); record=self.blobs.put(uid+extension,data,kind='resume',owner_expires_at=session['expires_at'])
+        upload_stage('U09')
         record.update(id=uid,session_hash=digest(sid),kind='resume',extension=extension)
         try: self.repo.create_upload(record)
         except Exception:
             try: self.blobs.delete(record['name'],record['etag'])
-            except Exception: pass  # lifecycle cleanup independently removes orphaned quarantine files
+            except Exception:
+                upload_failure('U10')  # independent lifecycle cleanup still owns orphans
             raise
         return uid
     def status(self,cookie):

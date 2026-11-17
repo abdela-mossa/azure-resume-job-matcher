@@ -26,6 +26,8 @@ class Settings:
     released_container: str
     release_access_ready: str
     client_id: str = ''
+    resume_quarantine: str = ''
+    support_quarantine: str = ''
     @classmethod
     def load(cls):
         mapping={k:os.environ.get('EMERALD_'+k.upper(),'') for k in cls.__dataclass_fields__}
@@ -37,10 +39,13 @@ class Settings:
         required={'web':{'region','sql_server','sql_database','secret'},
                   'queue':{'queue_endpoint','queue'},
                   'scan':{'blob_endpoint','quarantine','scan_topic'},
-                  'resume':{'blob_endpoint','quarantine','scan_topic','queue_endpoint','queue','read_endpoint'},
+                  'resume':{'blob_endpoint','resume_quarantine','scan_topic','queue_endpoint','queue','read_endpoint'},
                   'support':{'blob_endpoint','quarantine','scan_topic','released_container','release_access_ready','boards_org','boards_project','boards_type','boards_marker'},
                   'boards':{'boards_org','boards_project','boards_type','boards_marker'}}
         if component not in required: raise Unavailable('Unknown component')
+        if component=='resume':
+            from .storage_paths import container_for
+            container_for(self,'resume')
         keys=required['web'] | required[component]
         if any(not getattr(self,k) for k in keys): raise Unavailable('Component configuration is incomplete')
         if self.region not in {'westus2','westcentralus'} or len(self.secret)<32: raise Unavailable('Invalid region or secret')

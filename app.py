@@ -10,6 +10,7 @@ import hmac
 import uuid
 import time
 from emerald.telemetry import measurement
+from emerald.upload_diagnostics import upload_attempt, upload_stage
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from emerald.errors import Invalid, Denied, Unavailable
 from emerald.runtime import get_backend
@@ -87,37 +88,38 @@ def validate_format(data, extension):
 def index():
     if request.method == "GET":
         return render_template("index.html")
-    upload = request.files.get("resume")
-    if upload is None:
-        return render_template("index.html", error="Choose a PDF or DOCX resume first."), 400
-    try:
-        if not upload.filename or not upload.filename.strip():
-            return render_template("index.html", error="Choose a PDF or DOCX resume first."), 400
-        extension = Path(upload.filename).suffix.lower()
-        if extension not in {".pdf", ".docx"}:
-            return render_template("index.html", error="Only PDF and DOCX files are supported."), 400
-        data = upload.stream.read(MAX_FILE_BYTES + 1)
-        if not data:
-            return render_template("index.html", error="The selected file is empty. Choose a resume with content."), 400
-        if len(data) > MAX_FILE_BYTES:
-            return render_template("index.html", error="The file is too large. Choose a file of 5 MB or less."), 413
-        error = validate_format(data, extension)
-        upload_bytes=data
-        del data
-        if error:
-            return render_template("index.html", error=error), 400
+    upload=None
+    with upload_attempt() as trace:
         try:
-            enforce_csrf()
-            if g.available:
-                uid=g.backend.upload(request.cookies.get('__Host-emerald-session',''),request.form['csrf_token'],upload_bytes,upload.filename)
-                return redirect(url_for('processing'),code=303)
-            return render_template('index.html',error='Job matching is currently unavailable. Please try again later.'),503
-        except Invalid as exc:
-            return render_template('index.html',error=str(exc) if not isinstance(exc,Denied) else 'Your request could not be verified. Refresh the page and try again.'),400
-        except Exception:
-            return render_template('index.html',error='Your request could not be completed. Please try again later.'),503
-    finally:
-        upload.close()
+            upload_stage('R03')
+            upload=request.files.get('resume')
+            upload_stage('R04')
+            if upload is None or not upload.filename or not upload.filename.strip(): raise Invalid('Choose a PDF or DOCX resume first.')
+            extension=Path(upload.filename).suffix.lower()
+            if extension not in {'.pdf','.docx'}: raise Invalid('Only PDF and DOCX files are supported.')
+            data=upload.stream.read(MAX_FILE_BYTES+1)
+            if not data: raise Invalid('The selected file is empty. Choose a resume with content.')
+            if len(data)>MAX_FILE_BYTES: raise RequestEntityTooLarge()
+            error=validate_format(data,extension)
+            if error: raise Invalid(error)
+            upload_stage('R01'); enforce_csrf()
+            if not g.available:
+                upload_stage(getattr(g,'upload_preflight_stage','R02'))
+                raise Unavailable('Unavailable')
+            upload_stage('R02')
+            g.backend.upload(request.cookies.get('__Host-emerald-session',''),request.form['csrf_token'],data,upload.filename)
+            return redirect(url_for('processing'),code=303)
+        except Exception as exc:
+            trace.failure()
+            if isinstance(exc,RequestEntityTooLarge):
+                message='The file is too large or the request exceeds a safety limit. Choose one PDF or DOCX file of 5 MB or less, without extra form fields.'; status=413
+            elif isinstance(exc,Invalid):
+                # Only our fixed local validator messages are shown. Provider exceptions never are.
+                message=(str(exc) if trace.stage=='R04' else 'The resume could not be accepted. Check the file requirements, refresh the page and try again.'); status=400
+            else: message='Your request could not be completed. Please try again later.'; status=503
+            return render_template('index.html',error=message,error_reference=trace.reference,error_stage=trace.stage),status
+        finally:
+            if upload is not None: upload.close()
 
 
 @app.get("/how-it-works")

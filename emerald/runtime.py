@@ -23,5 +23,5 @@ def get_backend():
             if self.instance is None: self.instance=self.factory(settings,credential)
             return getattr(self.instance,name)
     policy,rules=settings.policy()
-    return Backend(settings,SqlRepository(ManagedSql(settings,credential)),Component('scan',BlobAdapter),
+    return Backend(settings,SqlRepository(ManagedSql(settings,credential)),Component('resume',BlobAdapter),
                    Component('queue',QueueAdapter),Component('resume',ReadAdapter),Component('boards',BoardsAdapter),policy,rules)

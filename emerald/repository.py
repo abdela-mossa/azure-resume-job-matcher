@@ -5,6 +5,7 @@ import json
 import uuid
 import hashlib
 from .scan import canonical_etag
+from .upload_diagnostics import upload_stage
 from .schema_compat import require_support_schema
 from .errors import Denied, Unavailable, Invalid, LeaseLost, PolicyRequired
 from .support_states import STATES,reconcile
@@ -42,8 +43,15 @@ class SqlRepository:
     def session(self,key):
         data=self.query("SELECT SessionHash AS session_hash,CsrfToken AS csrf,ExpiresAt AS expires_at FROM dbo.Sessions WHERE SessionHash=? AND ExpiresAt>SYSUTCDATETIME()",key)
         return data[0] if data else None
-    def create_session(self,key,csrf):
-        self.query_write("INSERT dbo.Sessions(SessionHash,CsrfToken,CreatedAt,ExpiresAt) VALUES(?,?,SYSUTCDATETIME(),DATEADD(hour,24,SYSUTCDATETIME()))",key,csrf)
+    def create_session(self,key,csrf,region):
+        # char(64) matches Sessions.SessionHash (001, unchanged through 014).
+        # HOLDLOCK retains the gate-row lock until this short transaction ends.
+        # Captured rows alone do not authorize a cookie: commit must also succeed.
+        with self.transaction() as c:
+            c.execute("DECLARE @created TABLE(SessionHash char(64)); INSERT dbo.Sessions(SessionHash,CsrfToken,CreatedAt,ExpiresAt) OUTPUT inserted.SessionHash INTO @created SELECT ?,?,SYSUTCDATETIME(),DATEADD(hour,24,SYSUTCDATETIME()) FROM dbo.RecoveryControl WITH(HOLDLOCK) WHERE Id=1 AND ServingEnabled=1 AND ServingRegion=? AND DATABASEPROPERTYEX(DB_NAME(),'Updateability')='READ_WRITE'; SELECT SessionHash FROM @created",(key,csrf,region))
+            row=c.fetchone()
+            if not row or row[0]!=key:
+                raise Unavailable('Session creation unavailable')
     def query_write(self,sql,*params):
         with self.transaction() as c: c.execute(sql,params)
     def serving(self,region):
@@ -69,7 +77,11 @@ class SqlRepository:
         c.execute("INSERT dbo.Uploads(UploadId,SessionHash,SupportId,Kind,BlobUri,ETag,ContentHash,ContentBytes,Extension,ContainerRole,IsReleaseCopy,CreatedAt,ScanDeadline,ExpiresAt,SourceUploadId) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                   (record['id'],record['session_hash'],support_id,record['kind'],record['uri'],canonical_etag(record['etag']),record['sha256'],record['size'],record['extension'],record.get('container_role','quarantine'),bool(record.get('released_copy')),created,deadline,expiry,record.get('source_upload_id')))
     def create_upload(self,record):
-        with self.transaction() as c: self.add_upload(c,record)
+        upload_stage('S01')
+        with self.transaction() as c:
+            upload_stage('S02')
+            self.add_upload(c,record)
+            upload_stage('S03')  # transaction commits on context exit
     def request(self,request_id,owner):
         data=self.query("SELECT UploadId AS id,SessionHash AS session_hash,ExpiresAt AS expires_at,CASE WHEN ScanState='Pending' AND ScanDeadline<=SYSUTCDATETIME() THEN 'timed-out' ELSE State END AS state,ResultsState AS result_state,ErrorReference AS error_reference FROM dbo.Uploads WHERE UploadId=? AND SessionHash=?",request_id,owner)
         return data[0] if data else None

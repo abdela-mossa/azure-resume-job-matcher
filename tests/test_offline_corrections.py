@@ -147,7 +147,7 @@ class ClosureAndConfigTests(unittest.TestCase):
         return Settings(**values)
     def test_web_and_resume_do_not_require_support_config(self):
         s=self.settings(); s.validate('web')
-        s=replace(s,blob_endpoint='https://example.blob.core.windows.net',quarantine='quarantine',scan_topic='topic',queue_endpoint='https://example.queue.core.windows.net',queue='resumes',read_endpoint='https://example.cognitiveservices.azure.com')
+        s=replace(s,blob_endpoint='https://example.blob.core.windows.net',resume_quarantine='resume-quarantine',scan_topic='topic',queue_endpoint='https://example.queue.core.windows.net',queue='resumes',read_endpoint='https://example.cognitiveservices.azure.com')
         s.validate('resume')
         with self.assertRaises(Unavailable): s.validate('support')
         with self.assertRaises(Unavailable): replace(s,read_endpoint='').validate('resume')
