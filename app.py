@@ -208,7 +208,7 @@ def results():
         row,matches=g.backend.results(request.cookies.get('__Host-emerald-session',''))
         if not row: raise Denied('Missing')
         if row['state']!='completed':
-            return render_template('results.html',title='Job matches',state='loading' if row['state'] in {'waiting','queued','processing'} else 'failed',results_confirmed=True,matches=[])
+            return render_template('results.html',title='Job matches',state='loading' if row['state'] in {'waiting','queued','processing'} else 'failed',results_confirmed=True,processing_state=row['state'],matches=[])
         return render_template('results.html',title='Job matches',state=row.get('result_state') or ('ready' if matches else 'empty'),results_confirmed=True,matches=matches)
     except Denied:
         return render_template('results.html',title='Job matches',state='expired',results_confirmed=True,matches=[])

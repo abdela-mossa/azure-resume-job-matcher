@@ -1,5 +1,5 @@
 {% set statuses = {
- 'unavailable': ('Request unavailable', 'There is no active processing request to display. Please return to the upload page.'),
+ 'unavailable': ('Request unavailable', 'We cannot confirm the current status right now. Try again shortly; completion has not been confirmed.'),
  'waiting': ('Waiting for security checks', 'Your request is waiting for security checks. Processing cannot begin until the file is cleared.'),
  'queued': ('In the queue', 'Your request is waiting to be processed. You can leave this page open to check its status.'),
  'processing': ('Processing your resume', 'Reading your resume and comparing your skills, relevant experience and completed education with job requirements.'),
@@ -13,6 +13,7 @@
 <h2 id="processing-title">{{ statuses[current][0] }}</h2><p role="status" aria-live="polite" aria-atomic="true">{{ statuses[current][1] }}</p>
 {% if current in ['waiting','queued','processing'] %}<div class="spinner" aria-hidden="true"></div><p class="fine">Keep this page open, or check back in the same browser session.</p>{% endif %}
 {% if error_reference|default(none) and current in ['failed','timed-out'] %}<p>Error reference: <strong>{{ error_reference }}</strong></p>{% endif %}
+{% if current == 'unavailable' %}<p><a class="button secondary" href="{{ url_for('processing') }}">Try loading status again</a></p>{% endif %}
 {% if current == 'completed' %}<p><a class="button" href="{{ url_for('results') }}">View results</a></p>{% endif %}
 <p><a href="{{ url_for('index') }}#resume-upload">Back to upload</a></p>
 </div>

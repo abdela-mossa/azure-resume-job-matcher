@@ -16,11 +16,12 @@
 {% set destination = job.url|default('')|job_link %}{% if destination %}<a class="button secondary" href="{{ destination }}" target="_blank" rel="noopener noreferrer">View job posting <span class="fine">(opens a new tab)</span></a>{% else %}<p>Job link unavailable</p>{% endif %}
 </article>{% endfor %}</div>
 {% else %}<div class="notice" role="status">
-{% if current == 'empty' %}<h2>No qualifying matches</h2><p>No jobs met the qualifying threshold for this request. You can upload an updated resume.</p>
+{% if current == 'empty' %}<h2>No qualifying matches</h2><p>No jobs met the qualifying threshold this time. Thanks for giving Emerald RSJM a try! You can upload an updated resume or come back anytime.</p>
 {% elif current == 'no-jobs' %}<h2>No active job postings</h2><p>There are no active postings to compare right now. Please try again later.</p>
 {% elif current == 'expired' %}<h2>Your results have expired</h2><p>These results are no longer available. Please upload your resume again.</p>
 {% elif current == 'loading' %}<h2>Finding your results</h2><p>Please wait while we retrieve your matches.</p>
 {% elif current == 'failed' %}<h2>We could not load your results</h2><p>Please try again. If the problem continues, contact support.</p>
-{% else %}<h2>Results unavailable</h2><p>There are no results available for this session. A file-format check alone does not create job matches.</p>{% endif %}
+{% else %}<h2>Results unavailable</h2><p>We cannot load results right now. Try again shortly; no new processing success has been confirmed.</p>{% endif %}
 </div>{% endif %}
+{% if current == 'unavailable' %}<p><a class="button secondary" href="{{ url_for('results') }}">Try loading results again</a></p>{% endif %}
 <p><a class="button" href="{{ url_for('index') }}#resume-upload">Upload another resume</a></p>
