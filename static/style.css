@@ -161,16 +161,11 @@ button,input,select,textarea{font-family:var(--font-ui)}
 .secondary:hover{color:var(--accent-strong);border-color:var(--accent)}
 .text-button:hover{background:var(--accent-soft);color:var(--accent-strong)}
 
-/* Requested wordmarks: preserve the navigation band and brand-row placement. */
+/* Supplied combined logo: proportional sizing only; preserve original image colors. */
 .public-header .header-branding-row{padding-left:16px;padding-right:16px}
-.public-header .brand{width:min(100%,380px);min-width:0;gap:6px}
-.public-header .brand .brand-wordmark{width:57%;max-width:none;min-width:0;height:auto;flex:0 1 auto}
-.public-header .brand .brand-rsjm-wordmark{display:block;width:29%;max-width:100%;min-width:0;height:auto;object-fit:contain;flex:0 1 auto}
-.public-header .brand .brand-gem{width:40px;flex:0 0 40px}
-@media(max-width:650px){.public-header .brand{width:min(100%,300px);gap:5px}.public-header .brand .brand-gem{width:32px;flex-basis:32px}}
+.public-header .brand{width:min(100%,380px);min-width:0;gap:0}
+.public-header .brand .brand-logo{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;filter:none}
+@media(max-width:650px){.public-header .brand{width:min(100%,300px)}}
 
 /* Right-align desktop links; retain the existing mobile disclosure layout. */
 @media(min-width:1001px){.public-header .header-navigation-band{align-items:flex-end}.public-header #public-navigation{justify-content:flex-end}}
-
-/* Match supplied wordmark strokes to the navigation green; leave the gem intact. */
-.public-header .brand .brand-wordmark,.public-header .brand .brand-rsjm-wordmark{filter:url("wordmark-menu-green.svg#menu-green")}

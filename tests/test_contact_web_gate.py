@@ -54,11 +54,17 @@ class ContactWebGate(unittest.TestCase):
         nav=home.split(b'id="public-navigation"')[1].split(b'</nav>')[0]
         self.assertLess(nav.index(b'>Home</a>'),nav.index(b'>How it works</a>'))
         self.assertRegex(nav,rb'href="/"\s+aria-current="page"[^>]*>Home</a>')
-        brand=home.split(b'header-branding-row')[1]
-        order=[brand.index(x) for x in [b'emerald-geometric-wordmark.png',b'emerald-gem-original-green.webp',b'rsjm-geometric-wordmark.svg']]
-        self.assertEqual(order,sorted(order));self.assertLess(home.index(b'</nav>'),home.index(b'header-branding-row'))
-        for name in ['emerald-geometric-wordmark.png','rsjm-geometric-wordmark.svg']:
-            with self.client.get('/static/'+name) as response:self.assertEqual(response.status_code,200)
+        brand=home.split(b'header-branding-row')[1].split(b'</a>')[0]
+        self.assertEqual(brand.count(b'<img'),1)
+        self.assertIn(b'class="brand-logo" src="/static/emerald-gem-rsjm-v3.png"',brand)
+        self.assertIn(b'width="4400" height="376"',brand)
+        self.assertNotIn(b'brand-gem',brand)
+        self.assertLess(home.index(b'</nav>'),home.index(b'header-branding-row'))
+        with self.client.get('/static/emerald-gem-rsjm-v3.png') as response:
+            self.assertEqual(response.status_code,200)
+            self.assertIn('image/png',response.content_type)
+            import hashlib
+            self.assertEqual(hashlib.sha256(response.data).hexdigest(),'abd7d99062078f9aeb9ed329c64b48eeaac6d5f702f8a29ddcebfa1f64e910ff')
     def test_unknown_mode_cannot_activate_live(self):
         with patch.dict(os.environ,{'EMERALD_CONTACT_MODE':'unexpected'}):
             self.assertIn(b'data-available="true"',self.page.data)
