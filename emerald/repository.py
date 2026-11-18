@@ -165,7 +165,10 @@ class SqlRepository:
     def fail_processing(self,uid,lease_token,reference):
         self.query_write("UPDATE dbo.Uploads SET State=CASE WHEN Attempts>=3 THEN 'failed' ELSE 'queued' END,LeaseUntil=NULL,ErrorReference=? WHERE UploadId=? AND State='processing' AND LeaseToken=?",reference,uid,lease_token)
     def support_receipt(self,owner,key,fields,attachments):
-        require_support_schema()
+        if len(attachments)>1: raise Invalid('Choose at most one attachment.')
+        if any(a.get('kind')!='support' or a.get('released_copy') or a.get('container_role','quarantine')!='quarantine' for a in attachments):
+            raise Invalid('Invalid original support attachment')
+        require_support_schema(self.support_schema_ready)
         with self.transaction() as c:
             c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;")
             c.execute("SELECT RequestId,RequestHash FROM dbo.SupportRequests WITH(UPDLOCK,HOLDLOCK) WHERE SessionHash=? AND IdempotencyKey=?",(owner,key))
@@ -178,6 +181,9 @@ class SqlRepository:
             for attachment in attachments: self.add_upload(c,attachment,rid)
             c.execute("INSERT dbo.Outbox(OutboxId,Kind,AggregateId,Payload) VALUES(?,'support',?,?)",(str(uuid.uuid4()),rid,payload({'id':rid})))
         return rid  # transaction committed before caller can confirm receipt
+    def support_schema_ready(self):
+        data=self.query("SELECT CAST(CASE WHEN COL_LENGTH('dbo.Outbox','BoardsCreateStartedAt')=8 AND EXISTS(SELECT 1 FROM sys.triggers WHERE object_id=OBJECT_ID('dbo.PreserveBoardsCreateStart','TR') AND parent_id=OBJECT_ID('dbo.Outbox') AND is_disabled=0) THEN 1 ELSE 0 END AS int) AS ready")
+        return len(data)==1 and data[0].get('ready')==1
     def begin_board_create(self,oid,token,rid):
         # No SQL fallback can replace the deferred irreversible create boundary.
         require_support_schema()

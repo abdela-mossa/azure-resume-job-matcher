@@ -29,7 +29,7 @@ def csrf_signer():
 def request_context():
     g.started_at=time.monotonic()
     if request.path=='/contact':
-        request.max_content_length=2*MAX_FILE_BYTES+128*1024
+        request.max_content_length=MAX_FILE_BYTES+128*1024
     g.cookie=None; g.csrf_cookie=None; g.csrf=''; g.backend=None; g.available=False
     if request.path=='/health/ready' or request.path.startswith('/static/'): return
     try:
@@ -66,7 +66,8 @@ def enforce_csrf():
 @app.context_processor
 def public_context():
     return {'csrf_token':getattr(g,'csrf',''), 'service_available':getattr(g,'available',False),
-            'idempotency_key':getattr(g,'idempotency',secrets.token_urlsafe(24))}
+            'idempotency_key':getattr(g,'idempotency',secrets.token_urlsafe(24)),
+            'contact_mode':os.environ.get('EMERALD_CONTACT_MODE','demo')}
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 # Leave room for multipart form headers while separately enforcing the file limit.
@@ -134,27 +135,42 @@ def about():
 
 @app.route("/contact",methods=['GET','POST'])
 def contact():
+    # Explicit Web activation remains off until the Contact cloud gate passes.
+    if request.method=='POST' and os.environ.get('EMERALD_CONTACT_MODE','demo')!='live':
+        return render_template('contact.html',title='Contact Us',contact_error='Contact submission is unavailable. Nothing was accepted.'),503
     if request.method=='GET': return render_template('contact.html',title='Contact Us')
-    files=[]; received=[]
-    try:
-        enforce_csrf()
-        if not g.available: raise Unavailable('Unavailable')
-        received=list(request.files.values())
-        if len(request.files.getlist('attachments'))>2: raise Invalid('Choose at most two files.')
-        for attachment in request.files.getlist('attachments'):
-            if attachment.filename:
-                files.append((attachment.stream.read(MAX_FILE_BYTES+1),attachment.filename))
-        g.idempotency=request.form.get('idempotency_key','')[:100]
-        rid=g.backend.contact(request.cookies.get('__Host-emerald-session',''),request.form['csrf_token'],request.form.get('idempotency_key',''),request.form,files)
-        return render_template('contact.html',title='Contact Us',receipt={'confirmed':True,'reference':rid})
-    except RequestEntityTooLarge:
-        return render_template('contact.html',title='Contact Us',contact_error='Choose at most two files, 5 MB each.'),413
-    except Invalid as exc:
-        return render_template('contact.html',title='Contact Us',contact_error='Please check the request fields and file limits.'),400
-    except Exception:
-        return render_template('contact.html',title='Contact Us',contact_error='Your request could not be accepted. Please try again later.'),503
-    finally:
-        for attachment in received: attachment.close()
+    files=[]; received=[]; values={}
+    with upload_attempt() as trace:
+        try:
+            upload_stage('C11')
+            values={k:request.form.get(k,'')[:limit] for k,limit in [('name',120),('email',254),('category',30),('subject',160),('message',2000),('error_reference',120)]}
+            g.idempotency=request.form.get('idempotency_key','')[:100]
+            received=[part for _,parts in request.files.lists() for part in parts]
+            upload_stage('C04')
+            for field,parts in request.files.lists():
+                if field not in {'attachment','attachments'}: raise Invalid('Use the optional attachment field.')
+                for part in parts:
+                    data=part.stream.read(MAX_FILE_BYTES+1)
+                    if not part.filename and not data: continue
+                    if len(data)>MAX_FILE_BYTES: raise RequestEntityTooLarge()
+                    files.append((data,part.filename or ''))
+            if len(files)>1: raise Invalid('Choose at most one attachment.')
+            from emerald.support import validate_support
+            validate_support(request.form,files)
+            upload_stage('C10'); enforce_csrf()
+            if not g.available:
+                upload_stage(getattr(g,'upload_preflight_stage','C01'))
+                raise Unavailable('Unavailable')
+            rid=g.backend.contact(request.cookies.get('__Host-emerald-session',''),request.form['csrf_token'],request.form.get('idempotency_key',''),request.form,files)
+            return render_template('contact.html',title='Contact Us',receipt={'confirmed':True,'reference':rid})
+        except Exception as exc:
+            trace.failure()
+            if isinstance(exc,RequestEntityTooLarge): message='Choose one PDF, PNG or JPEG attachment of 5 MB or less.'; status=413
+            elif isinstance(exc,Invalid): message=(str(exc) if trace.stage=='C04' else 'Please check the fields, refresh the page and try again.'); status=400
+            else: message='Your request could not be accepted. Please try again later.'; status=503
+            return render_template('contact.html',title='Contact Us',contact_error=message,error_reference=trace.reference,error_stage=trace.stage,values=values),status
+        finally:
+            for attachment in received: attachment.close()
 
 
 

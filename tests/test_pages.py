@@ -41,7 +41,7 @@ class PageTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"Emerald RSJM", response.data)
                 self.assertNotRegex(response.get_data(as_text=True), r'\b(?:Emerald|EMERALD)\b(?! RSJM)')
-                self.assertIn(b'class="brand-wordmark" src="/static/emerald-rsjm-original-green.webp"', response.data)
+                self.assertIn(b'class="brand-wordmark" src="/static/emerald-geometric-wordmark.png"', response.data)
                 self.assertIn('aria-label="Emerald RSJM — Home"', response.get_data(as_text=True))
                 self.assertIn(b'<title>Emerald RSJM', response.data)
                 self.assertEqual(response.data.count(b'class="career-hero"'), 1)
@@ -82,7 +82,7 @@ class PageTests(unittest.TestCase):
         self.assertIn("JavaScript is required for the demo check.", contact)
         self.assertNotIn("<script>", contact)
         self.assertIn('src="/static/navigation.js" defer', contact)
-        self.assertIn("Contact submission is currently unavailable", contact)
+        self.assertIn("Front-end demo: submission is not connected", contact)
         self.assertEqual(self.client.post("/contact", data={"message": "test"}).status_code, 503)
         self.assertEqual(self.client.post("/admin/sign-in").status_code, 404)
         for url in ("/admin/sign-in", "/dashboard", "/admin", "/design-preview/index.html"):
@@ -94,7 +94,7 @@ class PageTests(unittest.TestCase):
         self.assertIn('maxlength="2000"', contact)
         self.assertIn('aria-describedby="contact-message-limit contact-message-count"', contact)
         self.assertIn('0 of 2,000 characters used', contact)
-        self.assertIn('accept=".pdf,.png,.jpg,.jpeg" multiple', contact)
+        self.assertIn('accept=".pdf,.png,.jpg,.jpeg"', contact)
         for category in ("General enquiry", "Resume upload issue", "Job matches or results", "Website or technical issue", "Privacy or data concern", "Feedback or suggestion", "Other"):
             self.assertIn(category, contact)
         self.assertEqual(self.client.post("/contact", data={"attachment": (BytesIO(b"synthetic"), "test.pdf")}).status_code, 503)

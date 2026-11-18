@@ -1,11 +1,15 @@
-"""Release boundary for the approved SQL migrations 001 through 013.
+"""Fail closed unless the caller verifies approved support capabilities.
 
-This is a source policy, not a configurable gate or a live schema probe.
-Support intake/delivery and least-privilege staff retrieval need a separately
-approved database/security design before they can be enabled in this release.
+No environment switch alone proves database readiness. Existing no-argument
+delivery/retrieval callers remain unavailable; this Web gate enables intake only.
 """
 from .errors import Unavailable
 
 
-def require_support_schema():
-    raise Unavailable('Support is unavailable with the approved database release')
+def require_support_schema(check=None):
+    try:
+        ready = check is not None and check() is True
+    except Exception:
+        ready = False
+    if not ready:
+        raise Unavailable('Support database capabilities unavailable')

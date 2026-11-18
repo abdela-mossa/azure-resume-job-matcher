@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Map the supplied #046b4c lettering to menu #1a8000; retain white and alpha. -->
+  <filter id="menu-green" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0.912350598 0 0 0 0.087649402
+      0 0.858108108 0 0 0.141891892
+      0 0 1.424581006 0 -0.424581006
+      0 0 0 1 0"/>
+  </filter>
+</svg>

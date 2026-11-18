@@ -37,7 +37,8 @@ class Backend:
         self.require_serving()
         return self.repo.job_analytics()
     def require_component(self,kind):
-        self.settings.validate(kind)
+        if kind=='support': self.settings.validate(kind,schema_check=self.repo.support_schema_ready)
+        else: self.settings.validate(kind)
     def session(self,cookie):
         sid=self.tokens.read(cookie)
         row=self.repo.session(digest(sid))
@@ -93,31 +94,32 @@ class Backend:
         sid=self.tokens.read(cookie)
         return row,self.repo.results(str(row['id']),digest(sid))
     def contact(self,cookie,csrf,key,fields,files):
-        require_support_schema()
+        upload_stage('C01')
+        if os.environ.get('EMERALD_SUPPORT_ENABLED')!='true': raise Unavailable('Support delivery is disabled')
+        upload_stage('C02'); require_support_schema(self.repo.support_schema_ready)
         self.require_serving()
         sid,session=self.session(cookie); check_csrf(session['csrf'],csrf)
         if not re.fullmatch(r'[A-Za-z0-9_-]{16,100}',key or ''): raise Invalid('Invalid request reference.')
         self.require_component('support')
-        fields=validate_support(fields,files)
+        upload_stage('C04'); fields=validate_support(fields,files)
+        if files:
+            upload_stage('C05'); self.require_component('support_attachment')
         fields['_request_hash']=hashlib.sha256(json.dumps({'fields':fields,'files':[{'hash':hashlib.sha256(data).hexdigest(),'extension':name.rsplit('.',1)[-1].lower()} for data,name in files]},sort_keys=True).encode()).hexdigest()
         existing=self.repo.existing_receipt(digest(sid),key,fields['_request_hash'])
         if existing: return existing
-        for data,name in files: validate_upload(data,name,resume=False)
-        self.repo.reserve_quota('support-requests',100)
+        upload_stage('C07'); self.repo.reserve_quota('support-requests',100)
         staged=[]
-        try:
-            for data,name in files:
-                self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
-                uid=str(uuid.uuid4()); extension='.'+name.rsplit('.',1)[-1].lower()
-                record=self.blobs.put(uid+extension,data,kind='support',owner_expires_at=session['expires_at'])
-                record.update(id=uid,session_hash=digest(sid),kind='support',extension=extension)
-                staged.append(record)
-            return self.repo.support_receipt(digest(sid),key,fields,staged)
-        except Exception:
-            for record in staged:
-                try: self.blobs.delete(record['name'],record['etag'])
-                except Exception: pass
-            raise
+        for data,name in files:
+            self.repo.reserve_bytes('scanned-bytes',len(data),5_000_000_000)
+            upload_stage('C08')
+            uid=str(uuid.uuid4()); extension='.'+name.rsplit('.',1)[-1].lower()
+            record=self.blobs.put(uid+extension,data,kind='support',owner_expires_at=None)
+            record.update(id=uid,session_hash=digest(sid),kind='support',extension=extension)
+            staged.append(record)
+        # An unknown commit can have durably accepted the file. Never delete it
+        # here; existing orphan/retention reconciliation owns uncertain custody.
+        upload_stage('C09')
+        return self.repo.support_receipt(digest(sid),key,fields,staged)
     def process(self,uid):
         self.require_worker()
         self.require_component('resume')
