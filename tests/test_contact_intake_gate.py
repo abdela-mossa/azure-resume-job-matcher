@@ -198,16 +198,12 @@ class ContactIntakeSqlTests(unittest.TestCase):
         self.repo.connect=self.route.connect
         self.accepted(self.post());self.assertEqual(self.counts(),(1,1,0))
 
-    def test_attachment_unknown_commit_keeps_accepted_file_and_original_deadline(self):
+    def test_file_refusal_never_reaches_uncertain_receipt_commit(self):
         self.repo.connect=lambda:FaultConnection(self.route.connect(),'after')
-        self.refused(self.post(attachments=(BytesIO(b'\x89PNG\r\n\x1a\nsynthetic'),'private.png')),503)
-        self.assertEqual(self.counts(),(1,1,1));self.blobs.delete.assert_not_called()
-        self.assertIsNone(self.blobs.put.call_args.kwargs['owner_expires_at'])
-        before=self.sql('SELECT CreatedAt,ScanDeadline,ExpiresAt FROM dbo.Uploads')
-        self.repo.connect=self.route.connect
-        self.accepted(self.post(attachments=(BytesIO(b'\x89PNG\r\n\x1a\nsynthetic'),'renamed.png')))
-        self.assertEqual(self.counts(),(1,1,1));self.blobs.put.assert_called_once()
-        self.assertEqual(before,self.sql('SELECT CreatedAt,ScanDeadline,ExpiresAt FROM dbo.Uploads'))
+        self.refused(self.post(attachments=(BytesIO(b'\x89PNG\r\n\x1a\nsynthetic'),'private.png')),400)
+        self.assertEqual(self.counts(),(0,0,0))
+        self.blobs.put.assert_not_called();self.blobs.delete.assert_not_called()
+        self.assertEqual(self.sql('SELECT COUNT(*) FROM dbo.UsageCounters')[0][0],0)
 
     def test_file_contract_rejects_multiple_and_unknown_fields(self):
         png=b'\x89PNG\r\n\x1a\nsynthetic'
@@ -218,7 +214,7 @@ class ContactIntakeSqlTests(unittest.TestCase):
     def test_file_contract_rejects_mixed_aliases_empty_unsupported_and_oversize(self):
         png=b'\x89PNG\r\n\x1a\nsynthetic'
         self.refused(self.post(attachment=(BytesIO(png),'a.png'),attachments=(BytesIO(png),'b.png')),400)
-        for data,name in ((b'','a.png'),(b'PK\x03\x04','a.docx'),(b'x'*(5*1024*1024+1),'a.png')):
+        for data,name in ((b'',''),(b'','a.png'),(b'PK\x03\x04','a.docx'),(b'x'*(5*1024*1024+1),'a.png')):
             self.refused(self.post(attachments=(BytesIO(data),name)))
         self.assertEqual(self.counts(),(0,0,0));self.blobs.put.assert_not_called()
 
@@ -227,7 +223,7 @@ class ContactIntakeSqlTests(unittest.TestCase):
         self.backend.settings=replace(self.settings,support_quarantine='',release_access_ready='false')
         self.accepted(self.post())
         self.refused(self.post(idempotency_key='attachment_new_key_123',
-                              attachments=(BytesIO(b'\x89PNG\r\n\x1a\nsynthetic'),'a.png')),503)
+                              attachments=(BytesIO(b'\x89PNG\r\n\x1a\nsynthetic'),'a.png')),400)
         self.assertEqual(self.counts(),(1,1,0));self.blobs.put.assert_not_called()
 
     def test_direct_backend_cannot_bypass_disabled_support(self):

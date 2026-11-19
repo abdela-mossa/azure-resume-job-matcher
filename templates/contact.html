@@ -17,8 +17,8 @@
     {% if saved %}<p><a class="button secondary" href="{{ url_for('contact') }}">Start another request</a></p>{% endif %}
     {% if not saved %}
     {% if not demo and not live %}<p class="availability-note" id="contact-availability">Contact submission is currently unavailable. Please try again later.</p>{% endif %}
-    <p class="muted" id="contact-guidance">Email, category, subject and message are required. Name, error reference and one attachment are optional.</p>
-    <form id="contact-form" data-demo="{{ 'true' if demo else 'false' }}" data-available="{{ 'true' if live else 'false' }}" method="post" action="{{ url_for('contact') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <p class="muted" id="contact-guidance">Email, category, subject and message are required. Name and error reference are optional. This Contact form accepts text only; attachments are not accepted.</p>
+    <form id="contact-form" data-demo="{{ 'true' if demo else 'false' }}" data-available="{{ 'true' if live else 'false' }}" method="post" action="{{ url_for('contact') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
     <fieldset aria-describedby="contact-guidance{% if not demo and not live %} contact-availability{% endif %}">
       <legend class="fine">Contact request</legend>
       <div class="form-grid">
@@ -28,13 +28,12 @@
         <label for="contact-reference">Error reference <span class="required-note">(optional)</span><input id="contact-reference" name="error_reference" value="{{ values.get('error_reference','') }}" type="text" maxlength="120" autocomplete="off"></label>
         <label class="full" for="contact-subject">Subject <span class="required-note">(required)</span><input id="contact-subject" name="subject" value="{{ values.get('subject','') }}" type="text" required maxlength="160"></label>
         <label class="full" for="contact-message">Message <span class="required-note">(required)</span><span class="fine" id="contact-message-limit">Maximum 2,000 characters.</span><textarea id="contact-message" name="message" required maxlength="2000" rows="6" aria-describedby="contact-message-limit contact-message-count">{{ values.get('message','') }}</textarea><span class="fine" id="contact-message-count" role="status" aria-live="polite" aria-atomic="true">0 of 2,000 characters used</span></label>
-        <label class="full" for="contact-attachment">Attachment <span class="required-note">(optional)</span><input id="contact-attachment" name="attachments" type="file" accept=".pdf,.png,.jpg,.jpeg" aria-describedby="contact-attachment-help"><span class="fine" id="contact-attachment-help">One optional PDF, PNG or JPEG file, maximum 5 MB. Do not attach resumes or sensitive personal information.</span></label>
       </div>
-      {% if demo %}<p class="availability-note">Front-end demo: submission is not connected. No request or attachment will be sent.</p>{% elif live %}<p class="availability-note">Submission saves your request for support. Attachments remain private and cannot be shared with support until both required scans are Clean.</p>{% endif %}<p id="contact-feedback" class="notice" role="status" aria-live="polite" tabindex="-1" hidden></p><button id="contact-submit" type="submit" {% if not live %}disabled{% endif %}>{{ 'Check request (demo)' if demo else 'Save support request' }}</button>
+      {% if demo %}<p class="availability-note">Front-end demo: submission is not connected. No request will be sent or saved.</p>{% elif live %}<p class="availability-note">Submission saves your text-only request for support. This does not confirm Boards delivery or an email reply.</p>{% endif %}<p id="contact-feedback" class="notice" role="status" aria-live="polite" tabindex="-1" hidden></p><button id="contact-submit" type="submit" {% if not live %}disabled{% endif %}>{{ 'Check request (demo)' if demo else 'Save support request' }}</button>
     </fieldset>
     </form>{% if demo %}<noscript><p>JavaScript is required for the demo check. Submission is unavailable; nothing will be sent.</p></noscript>{% endif %}
     {% endif %}
-    <p class="fine">{% if demo %}This demo validates your entries only. It does not create a support request or reference.{% else %}Only a confirmed receipt means your request was saved. After an error, your text remains below; reselect any attachment before retrying. Support details are shared only with authorised staff through private Azure Boards.{% endif %} Read our <a href="{{ url_for('privacy') }}">Privacy information</a> before sending.</p>
+    <p class="fine">{% if demo %}This demo validates your entries only. It does not create a support request or reference.{% else %}Only a confirmed receipt means your request was saved. After an error, your text remains below. Do not assume the request was saved without a confirmed receipt. Support details are shared only with authorised staff through private Azure Boards.{% endif %} Read our <a href="{{ url_for('privacy') }}">Privacy information</a> before sending.</p>
   </section>
 </section>
 {% endblock %}

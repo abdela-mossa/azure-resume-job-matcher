@@ -147,14 +147,7 @@ def contact():
             g.idempotency=request.form.get('idempotency_key','')[:100]
             received=[part for _,parts in request.files.lists() for part in parts]
             upload_stage('C04')
-            for field,parts in request.files.lists():
-                if field not in {'attachment','attachments'}: raise Invalid('Use the optional attachment field.')
-                for part in parts:
-                    data=part.stream.read(MAX_FILE_BYTES+1)
-                    if not part.filename and not data: continue
-                    if len(data)>MAX_FILE_BYTES: raise RequestEntityTooLarge()
-                    files.append((data,part.filename or ''))
-            if len(files)>1: raise Invalid('Choose at most one attachment.')
+            if received: raise Invalid('Contact accepts text only. Attachments are not accepted.')
             from emerald.support import validate_support
             validate_support(request.form,files)
             upload_stage('C10'); enforce_csrf()
@@ -165,7 +158,7 @@ def contact():
             return render_template('contact.html',title='Contact Us',receipt={'confirmed':True,'reference':rid})
         except Exception as exc:
             trace.failure()
-            if isinstance(exc,RequestEntityTooLarge): message='Choose one PDF, PNG or JPEG attachment of 5 MB or less.'; status=413
+            if isinstance(exc,RequestEntityTooLarge): message='Contact accepts text only. The request exceeds the safety limit.'; status=413
             elif isinstance(exc,Invalid): message=(str(exc) if trace.stage=='C04' else 'Please check the fields, refresh the page and try again.'); status=400
             else: message='Your request could not be accepted. Please try again later.'; status=503
             return render_template('contact.html',title='Contact Us',contact_error=message,error_reference=trace.reference,error_stage=trace.stage,values=values),status
