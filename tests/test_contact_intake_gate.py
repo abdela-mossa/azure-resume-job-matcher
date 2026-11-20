@@ -21,7 +21,7 @@ from emerald.matching import Policy
 from emerald.repository import SqlRepository
 from emerald.service import Backend
 
-ROOT=Path(__file__).resolve().parents[4]
+ROOT=Path(__file__).resolve().parents[1]
 SUCCESS=b'Your request has been received'
 PRIVATE='SYNTHETIC_PRIVATE_M52'
 
@@ -51,7 +51,7 @@ class FaultConnection:
 class ContactIntakeSqlTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        spec=importlib.util.spec_from_file_location('m52_route',ROOT/'.artifacts/module5-m52-local/local_route.py')
+        spec=importlib.util.spec_from_file_location('m52_route',ROOT/'scripts/contact_activation_local/intake/local_route.py')
         cls.route=importlib.util.module_from_spec(spec);spec.loader.exec_module(cls.route)
         assert cls.route.DATABASE=='EmeraldRSJM_M52_Disposable_20261117'
 

@@ -169,3 +169,8 @@ button,input,select,textarea{font-family:var(--font-ui)}
 
 /* Right-align desktop links; retain the existing mobile disclosure layout. */
 @media(min-width:1001px){.public-header .header-navigation-band{align-items:flex-end}.public-header #public-navigation{justify-content:flex-end}}
+
+/* Contact caption spacing and explicit inactive submission state. */
+.contact-message-heading,#contact-message-limit{display:block}
+#contact-message-limit{margin-top:4px}
+#contact-submit:disabled{opacity:.55;cursor:not-allowed}

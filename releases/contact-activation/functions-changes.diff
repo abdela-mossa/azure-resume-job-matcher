@@ -1,0 +1,179 @@
+--- accepted/azure_functions/function_app.py
++++ candidate/azure_functions/function_app.py
+@@ -45,6 +45,11 @@
+             if mode=='support-final-only':
+                 from emerald.final_support import request_id
+                 scopes[mode]={'final_request_id':request_id(os.environ.get('EMERALD_SUPPORT_REQUEST_ID'))}
++            if mode=='support-active-text-only':
++                from emerald.final_support import activation_utc
++                boundary=os.environ.get('EMERALD_SUPPORT_ACCEPT_FROM_UTC')
++                activation_utc(boundary)
++                scopes[mode]={'accept_from_utc':boundary}
+             if mode not in scopes:raise RuntimeError('Invalid outbox mode')
+             outbox_stage('OD01')
+             get_backend().pump(**scopes[mode])
+--- accepted/emerald/final_support.py
++++ candidate/emerald/final_support.py
+@@ -39,3 +39,13 @@
+                 raise Unavailable('Worker is inactive') from None
+             if not allowed: raise Unavailable('Worker is inactive')
+             return
++
++
++def activation_utc(value):
++    """Strict immutable cutover value, bound as UTC datetime2 (no local timezone)."""
++    import re
++    from datetime import datetime
++    if not isinstance(value,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z',value):
++        raise Invalid('A UTC support activation boundary is required')
++    try: return datetime.strptime(value,'%Y-%m-%dT%H:%M:%SZ')
++    except ValueError: raise Invalid('A UTC support activation boundary is required') from None
+--- accepted/emerald/repository.py
++++ candidate/emerald/repository.py
+@@ -233,12 +233,19 @@
+     def has_support_attachments(self,rid):
+         return bool(self.query("SELECT TOP(1) UploadId FROM dbo.Uploads WHERE SupportId=?",rid))
+ 
+-    def begin_board_create(self,oid,token,rid,*,text_only=False):
++    def begin_board_create(self,oid,token,rid,*,text_only=False,accept_from_utc=None):
+         require_support_schema(self.support_schema_ready)
+         # query returns only after commit; an unknown commit outcome raises and
+         # never authorizes HTTP. The latch remains set on every later retry.
++        boundary=None
++        if accept_from_utc is not None:
++            from .final_support import activation_utc
++            boundary=activation_utc(accept_from_utc)
++            text_only=True
+         text_guard=" AND NOT EXISTS(SELECT 1 FROM dbo.Uploads text_upload WHERE text_upload.SupportId=o.AggregateId)" if text_only else ''
+-        return bool(self.query("DECLARE @started TABLE(id uniqueidentifier); UPDATE o SET BoardsCreateStartedAt=SYSUTCDATETIME() OUTPUT inserted.OutboxId INTO @started FROM dbo.Outbox o WHERE o.OutboxId=? AND o.AggregateId=? AND o.LeaseToken=? AND o.LeaseUntil>SYSUTCDATETIME() AND o.Kind='support' AND o.CompletedAt IS NULL AND o.BoardsCreateStartedAt IS NULL AND EXISTS(SELECT 1 FROM dbo.SupportRequests s WHERE s.RequestId=o.AggregateId AND s.BoardItemId IS NULL AND s.DeletionStartedAt IS NULL AND (s.ClosedAt IS NULL OR s.ClosedAt>DATEADD(day,-30,SYSUTCDATETIME()))) AND (SELECT COUNT(*) FROM dbo.Uploads u WHERE u.SupportId=o.AggregateId AND u.IsReleaseCopy=0)<=1 AND NOT EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.SupportId=o.AggregateId AND (u.Kind<>'support' OR u.ScanState<>'Clean' OR u.State<>'completed' OR (u.ExpiresAt IS NOT NULL AND u.ExpiresAt<=SYSUTCDATETIME()) OR (u.IsReleaseCopy=0 AND NOT EXISTS(SELECT 1 FROM dbo.Uploads r WHERE r.SourceUploadId=u.UploadId AND r.SupportId=u.SupportId AND r.IsReleaseCopy=1 AND r.ScanState='Clean' AND r.State='completed'))))"+text_guard+"; SELECT id FROM @started",oid,rid,token))
++        date_guard=" AND o.CreatedAt>=? AND EXISTS(SELECT 1 FROM dbo.SupportRequests active_request WHERE active_request.RequestId=o.AggregateId AND active_request.CreatedAt>=?)" if boundary is not None else ''
++        params=(oid,rid,token,boundary,boundary) if boundary is not None else (oid,rid,token)
++        return bool(self.query("DECLARE @started TABLE(id uniqueidentifier); UPDATE o SET BoardsCreateStartedAt=SYSUTCDATETIME() OUTPUT inserted.OutboxId INTO @started FROM dbo.Outbox o WHERE o.OutboxId=? AND o.AggregateId=? AND o.LeaseToken=? AND o.LeaseUntil>SYSUTCDATETIME() AND o.Kind='support' AND o.CompletedAt IS NULL AND o.BoardsCreateStartedAt IS NULL AND EXISTS(SELECT 1 FROM dbo.SupportRequests s WHERE s.RequestId=o.AggregateId AND s.BoardItemId IS NULL AND s.DeletionStartedAt IS NULL AND (s.ClosedAt IS NULL OR s.ClosedAt>DATEADD(day,-30,SYSUTCDATETIME()))) AND (SELECT COUNT(*) FROM dbo.Uploads u WHERE u.SupportId=o.AggregateId AND u.IsReleaseCopy=0)<=1 AND NOT EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.SupportId=o.AggregateId AND (u.Kind<>'support' OR u.ScanState<>'Clean' OR u.State<>'completed' OR (u.ExpiresAt IS NOT NULL AND u.ExpiresAt<=SYSUTCDATETIME()) OR (u.IsReleaseCopy=0 AND NOT EXISTS(SELECT 1 FROM dbo.Uploads r WHERE r.SourceUploadId=u.UploadId AND r.SupportId=u.SupportId AND r.IsReleaseCopy=1 AND r.ScanState='Clean' AND r.State='completed'))))"+text_guard+date_guard+"; SELECT id FROM @started",*params))
+ 
+     def staff_case(self,rid,context=False):
+         # Retired API contract. Existing 014 retrieval objects remain unused;
+@@ -254,7 +261,13 @@
+         data=self.query(sql)
+         return len(data)==1 and data[0].get('ready')==1
+ 
+-    def claim_outbox(self,include_support=False,*,resume_only=False,support_only=False,support_text_only=False,final_request_id=None):
++    def claim_outbox(self,include_support=False,*,resume_only=False,support_only=False,support_text_only=False,final_request_id=None,accept_from_utc=None):
++        boundary=None
++        if accept_from_utc is not None:
++            from .final_support import activation_utc
++            boundary=activation_utc(accept_from_utc)
++            if final_request_id is not None or resume_only or support_only: raise Invalid('Conflicting outbox scope')
++            support_text_only=True
+         if final_request_id is not None:
+             from .final_support import request_id
+             final_request_id=request_id(final_request_id)
+@@ -285,7 +298,14 @@
+         if final_request_id is not None:
+             sql=sql.replace("WHERE Kind='support' AND ","WHERE Kind='support' AND AggregateId=? AND ",1)
+             return self.query(sql,final_request_id,include_support)
++        if boundary is not None:
++            sql=sql.replace("WHERE Kind='support' AND ","WHERE Kind='support' AND CreatedAt>=? AND EXISTS(SELECT 1 FROM dbo.SupportRequests active_request WHERE active_request.RequestId=dbo.Outbox.AggregateId AND active_request.CreatedAt>=?) AND ",1)
++            return self.query(sql,boundary,boundary,include_support)
+         return self.query(sql,include_support)
++    def active_support_handoff(self,oid,token,rid,accept_from_utc):
++        from .final_support import activation_utc
++        boundary=activation_utc(accept_from_utc)
++        return bool(self.query("SELECT o.OutboxId FROM dbo.Outbox o JOIN dbo.SupportRequests s ON s.RequestId=o.AggregateId WHERE o.OutboxId=? AND o.LeaseToken=? AND o.AggregateId=? AND o.Kind='support' AND o.CompletedAt IS NULL AND o.LeaseUntil>SYSUTCDATETIME() AND o.CreatedAt>=? AND s.CreatedAt>=? AND s.DeletionStartedAt IS NULL AND NOT EXISTS(SELECT 1 FROM dbo.Uploads u WHERE u.SupportId=s.RequestId)",oid,token,rid,boundary,boundary))
+     def process_handoff(self,oid,token,uid):
+         # Read current eligibility and this exact still-owned process intent.
+         data=self.query("SELECT u.UploadId AS id,u.BlobUri AS blob_uri,RIGHT(u.BlobUri,CHARINDEX('/',REVERSE(u.BlobUri))-1) AS name,u.ETag AS etag,u.ContentHash AS sha256 FROM dbo.Uploads u JOIN dbo.Outbox o ON o.AggregateId=u.UploadId WHERE o.OutboxId=? AND o.LeaseToken=? AND o.Kind='process' AND o.CompletedAt IS NULL AND o.LeaseUntil>SYSUTCDATETIME() AND u.UploadId=? AND u.Kind='resume' AND u.ScanState='Clean' AND u.State='queued' AND u.ExpiresAt>SYSUTCDATETIME()",oid,token,uid)
+--- accepted/emerald/service.py
++++ candidate/emerald/service.py
+@@ -215,7 +215,13 @@
+             measurement('processing_failed',1)
+             self.repo.fail_processing(uid,token,trace.reference)
+             raise
+-    def transfer(self,item,*,resume_only=False,support_only=False,support_text_only=False,final_request_id=None,_serving_budget=None):
++    def transfer(self,item,*,resume_only=False,support_only=False,support_text_only=False,final_request_id=None,_serving_budget=None,accept_from_utc=None):
++        if accept_from_utc is not None:
++            from .final_support import activation_utc,ServingReadBudget
++            activation_utc(accept_from_utc)
++            if final_request_id is not None or resume_only or support_only: raise Invalid('Conflicting outbox scope')
++            support_text_only=True
++            _serving_budget=_serving_budget or ServingReadBudget()
+         if final_request_id is not None:
+             from .final_support import request_id,ServingReadBudget
+             final_request_id=request_id(final_request_id)
+@@ -229,11 +235,13 @@
+         if resume_only and item['kind']!='process':
+             raise Denied('Resume process scope required')
+         if item['kind']=='support': require_support_delivery()
+-        if final_request_id is not None: _serving_budget.require_worker(self.repo,self.settings.region)
++        if _serving_budget is not None: _serving_budget.require_worker(self.repo,self.settings.region)
+         else: self.require_worker()
+         if item['kind']=='support': require_support_delivery()
+         if support_text_only and self.repo.has_support_attachments(str(item['aggregate_id'])):
+             raise Denied('Text-only support scope required')
++        if accept_from_utc is not None and not self.repo.active_support_handoff(str(item['id']),str(item['lease_token']),str(item['aggregate_id']),accept_from_utc):
++            raise Denied('Support work is outside activation scope')
+         self.repo.renew_outbox(str(item['id']),str(item['lease_token']))
+         reference=str(item['aggregate_id']); body=json.loads(item['payload'])
+         if item['kind']=='process':
+@@ -266,6 +274,8 @@
+                                       record['Subject'],record['Message'],attachment)
+                 def begin_create():
+                     require_support_delivery()
++                    if accept_from_utc is not None:
++                        return self.repo.begin_board_create(str(item['id']),str(item['lease_token']),reference,text_only=True,accept_from_utc=accept_from_utc)
+                     if support_text_only:
+                         return self.repo.begin_board_create(str(item['id']),str(item['lease_token']),reference,text_only=True)
+                     return self.repo.begin_board_create(str(item['id']),str(item['lease_token']),reference)
+@@ -273,6 +283,8 @@
+                     require_support_delivery()
+                     if support_text_only and self.repo.has_support_attachments(reference):
+                         raise Denied('Text-only support scope required')
++                    if accept_from_utc is not None and not self.repo.active_support_handoff(str(item['id']),str(item['lease_token']),reference,accept_from_utc):
++                        raise Denied('Support work is outside activation scope')
+                     self.repo.renew_outbox(str(item['id']),str(item['lease_token']))
+                 bid=self.boards.ensure_case(delivery,begin_create=begin_create,check_lease=check_lease)
+                 require_support_delivery()
+@@ -287,8 +299,14 @@
+             else: self.blobs.delete(body['name'],body['etag'],kind=kind)
+         elif item['kind']=='delete-board': self.boards.delete_case(body['board_id'],reference)
+         else: raise Invalid('Unknown outbox operation')
+-    def pump(self,*,resume_only=False,support_only=False,support_text_only=False,final_request_id=None):
++    def pump(self,*,resume_only=False,support_only=False,support_text_only=False,final_request_id=None,accept_from_utc=None):
+         serving_budget=None
++        if accept_from_utc is not None:
++            from .final_support import activation_utc,ServingReadBudget
++            activation_utc(accept_from_utc)
++            if final_request_id is not None or resume_only or support_only: raise Invalid('Conflicting outbox scope')
++            support_text_only=True
++            serving_budget=ServingReadBudget()
+         if final_request_id is not None:
+             from .final_support import request_id,ServingReadBudget
+             final_request_id=request_id(final_request_id)
+@@ -297,7 +315,7 @@
+             serving_budget=ServingReadBudget()
+         if sum((resume_only,support_only,support_text_only))>1: raise Invalid('Conflicting outbox scope')
+         outbox_stage('OD02')
+-        if final_request_id is not None: serving_budget.require_worker(self.repo,self.settings.region)
++        if serving_budget is not None: serving_budget.require_worker(self.repo,self.settings.region)
+         else: self.require_worker()
+         if (support_only or support_text_only) and os.environ.get('EMERALD_SUPPORT_ENABLED')!='true': return
+         if not support_text_only: outbox_stage('OD07')
+@@ -309,7 +327,8 @@
+         for _ in range(1 if final_request_id is not None else 10):
+             # Do not claim disabled support: preserve its attempts/latch and let cleanup run.
+             outbox_stage('OD03')
+-            batch=(self.repo.claim_outbox(include_support=True,support_text_only=True,final_request_id=final_request_id) if final_request_id is not None else
++            batch=(self.repo.claim_outbox(include_support=True,support_text_only=True,accept_from_utc=accept_from_utc) if accept_from_utc is not None else
++                   self.repo.claim_outbox(include_support=True,support_text_only=True,final_request_id=final_request_id) if final_request_id is not None else
+                    self.repo.claim_outbox(include_support=True,support_text_only=True) if support_text_only else
+                    self.repo.claim_outbox(include_support=True,support_only=True) if support_only else
+                    self.repo.claim_outbox(resume_only=True) if resume_only else
+@@ -318,7 +337,8 @@
+             item=batch[0]; oid=str(item['id']); token=str(item['lease_token'])
+             try:
+                 outbox_stage('OD05')
+-                if final_request_id is not None: self.transfer(item,support_text_only=True,final_request_id=final_request_id,_serving_budget=serving_budget)
++                if accept_from_utc is not None: self.transfer(item,support_text_only=True,accept_from_utc=accept_from_utc,_serving_budget=serving_budget)
++                elif final_request_id is not None: self.transfer(item,support_text_only=True,final_request_id=final_request_id,_serving_budget=serving_budget)
+                 elif support_text_only: self.transfer(item,support_text_only=True)
+                 elif support_only: self.transfer(item,support_only=True)
+                 elif resume_only: self.transfer(item,resume_only=True)

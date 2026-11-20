@@ -137,7 +137,7 @@ def about():
 def contact():
     # Explicit Web activation remains off until the Contact cloud gate passes.
     if request.method=='POST' and os.environ.get('EMERALD_CONTACT_MODE','demo')!='live':
-        return render_template('contact.html',title='Contact Us',contact_error='Contact submission is unavailable. Nothing was accepted.'),503
+        return render_template('contact.html',title='Contact Us',contact_error='Contact requests are temporarily unavailable'),503
     if request.method=='GET': return render_template('contact.html',title='Contact Us')
     files=[]; received=[]; values={}
     with upload_attempt() as trace:
@@ -160,7 +160,8 @@ def contact():
             trace.failure()
             if isinstance(exc,RequestEntityTooLarge): message='Contact accepts text only. The request exceeds the safety limit.'; status=413
             elif isinstance(exc,Invalid): message=(str(exc) if trace.stage=='C04' else 'Please check the fields, refresh the page and try again.'); status=400
-            else: message='Your request could not be accepted. Please try again later.'; status=503
+            else:
+                message='Contact requests are temporarily unavailable'; status=503; g.available=False
             return render_template('contact.html',title='Contact Us',contact_error=message,error_reference=trace.reference,error_stage=trace.stage,values=values),status
         finally:
             for attachment in received: attachment.close()

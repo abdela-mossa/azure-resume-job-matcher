@@ -1,0 +1,535 @@
+{
+  "stage": "LOCAL_TESTED_RELEASE; Azure activation requires owner approval",
+  "web_base_commit": "1c1448045f99345fbcd3c9bf8395ff3cbef32928",
+  "new_candidate_github": "not pushed",
+  "new_candidate_render": "not verified",
+  "packages": {
+    "functions": {
+      "package": "Emerald-RSJM-Functions-Contact-Activation-2026-11-19-384d6ddd.zip",
+      "sha256": "35b187b057b62da64ab4095022fcba034e3221b5de6d7129e11c1a519c6e2468",
+      "file_count": 33,
+      "source_fingerprint": "384d6ddd6148b8e2a05e630a7b565286a2b1566a364a72ad451c5f34473a7c6f",
+      "changed_files": [
+        "azure_functions/function_app.py",
+        "emerald/final_support.py",
+        "emerald/repository.py",
+        "emerald/service.py"
+      ],
+      "files": [
+        {
+          "path": "azure_functions/__init__.py",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "azure_functions/function_app.py",
+          "size": 5690,
+          "sha256": "04903621cf84887f0026b470e0d6ec6ce4b4027a77bc73bde99ed3587be8530d"
+        },
+        {
+          "path": "config/support-policy.json",
+          "size": 760,
+          "sha256": "f6bc04692b3cab6eeb3f2a9a9386eaaeeeb863024ef3305019f36229bfa7146b"
+        },
+        {
+          "path": "emerald/__init__.py",
+          "size": 87,
+          "sha256": "e418e69c562266ed7817815fa7f3b481a96c5122fe4c04afcbe2615bcdf5b251"
+        },
+        {
+          "path": "emerald/analytics.py",
+          "size": 3362,
+          "sha256": "1ecccee2d696346eb24f8c436ae5a39ba1fd13dd1daaadb9a420e20c55ae6ca3"
+        },
+        {
+          "path": "emerald/azure_adapters.py",
+          "size": 29808,
+          "sha256": "82bcfe6c46f3951dce23de955e119d058d13691b4ec788ef8ab484a2db48730e"
+        },
+        {
+          "path": "emerald/config.py",
+          "size": 4909,
+          "sha256": "1378e6ed671f415f03c53f7c2ea6ce45d94a5dafed2b115b2670902bbbc6db63"
+        },
+        {
+          "path": "emerald/documents.py",
+          "size": 5320,
+          "sha256": "460cb84cb78f6e7daa09b1067f35ea4a621b49b18ef654424dab4f5b6097f647"
+        },
+        {
+          "path": "emerald/errors.py",
+          "size": 353,
+          "sha256": "2484014ae5c816a6a2e214bcbed8e10a69a09c39a8afab99f74faa5754acf525"
+        },
+        {
+          "path": "emerald/experience_rules.py",
+          "size": 1919,
+          "sha256": "130bd3142f359e35ca2728240847602a55ae5219904646c00eb535701e36b05a"
+        },
+        {
+          "path": "emerald/extraction.py",
+          "size": 8816,
+          "sha256": "7f27a1d11d5fd159abf0b3f67fa10a70bb9270529eab0dadd596a7435192bce0"
+        },
+        {
+          "path": "emerald/final_support.py",
+          "size": 1960,
+          "sha256": "1f0a7c502eef9c228413728f590014fabf4c75926b0bd8088b3607379958fe6d"
+        },
+        {
+          "path": "emerald/jobs.py",
+          "size": 2911,
+          "sha256": "c18f02170c88386bdb8dc042c073a489b14ccfbba66444b0f0d30c6d69ce3b68"
+        },
+        {
+          "path": "emerald/matching.py",
+          "size": 6529,
+          "sha256": "7677f0a2a74a4012eaad6a774619f5495b7ddf1e5bc6893fde397f8413bc52f8"
+        },
+        {
+          "path": "emerald/outbox_diagnostics.py",
+          "size": 1300,
+          "sha256": "dd463eec1e57eba4dae13fc71ab508aca3794a1135333d0b4035399f4afa9f71"
+        },
+        {
+          "path": "emerald/parsing.py",
+          "size": 862,
+          "sha256": "4da5872ddd9b877d7d7c9457181693ba11de41a7900a993e08753b121488f187"
+        },
+        {
+          "path": "emerald/pdf_inspect.py",
+          "size": 2159,
+          "sha256": "7a6099a57ef93a3d196b4ef17b243bb41d4e78e3f4124d05fb6f7549f696e216"
+        },
+        {
+          "path": "emerald/relevance.py",
+          "size": 3707,
+          "sha256": "8e37dc4f8e555151a365d394350ec5599fa03563c232394e9b675574619166c8"
+        },
+        {
+          "path": "emerald/repository.py",
+          "size": 46967,
+          "sha256": "a3ba8a03df9c4305cdf42b9bd4c346b2b4be2595200ad161dbb30befc3866ba7"
+        },
+        {
+          "path": "emerald/runtime.py",
+          "size": 1425,
+          "sha256": "403b1f3d0253ba4bb9925ebd37950007136acf8257d06e683bb58df39611bf60"
+        },
+        {
+          "path": "emerald/salary.py",
+          "size": 3209,
+          "sha256": "810d15c478cf25e19912cf1a0c16eca931d82fd985b3d35cd8409142d9480e2a"
+        },
+        {
+          "path": "emerald/scan.py",
+          "size": 3229,
+          "sha256": "d94a6364900af94a5e06ffbc817946d22dbf59ddddee6027ac7f2f7e57e671fa"
+        },
+        {
+          "path": "emerald/schema_compat.py",
+          "size": 519,
+          "sha256": "65197775f24b4068ab737b2938ed8e75f22a396c17d8d3d9dac43c3057506b99"
+        },
+        {
+          "path": "emerald/security.py",
+          "size": 1884,
+          "sha256": "2d5671716e98bebd985a4f2c96e2cdf5de8ac541f85ea0a2662e4dc9cca2bde0"
+        },
+        {
+          "path": "emerald/service.py",
+          "size": 25327,
+          "sha256": "6d2b21047654be96f299d477f5edfa66ae04dd2f7040023b8077bf875b530445"
+        },
+        {
+          "path": "emerald/storage_paths.py",
+          "size": 1777,
+          "sha256": "4b6fecaa5abbaff3769b1cbc0266517b753941e62966c7aadcdca005504ca6e5"
+        },
+        {
+          "path": "emerald/support.py",
+          "size": 5018,
+          "sha256": "ae9be0fe4e2254277c7e2294de4dfc8eb8919d42659e98772c4ff207d62d485f"
+        },
+        {
+          "path": "emerald/support_states.py",
+          "size": 3139,
+          "sha256": "99b614aa5b3006aea8e6dc9a62206ea3afe96c432240817521ebdcc4c57e2365"
+        },
+        {
+          "path": "emerald/telemetry.py",
+          "size": 851,
+          "sha256": "f7ca567e369842e5f54f33a39a9ebbe32594903a75624e0da7520624d3493630"
+        },
+        {
+          "path": "emerald/upload_diagnostics.py",
+          "size": 1931,
+          "sha256": "3a06c336cc767604e4a4dc01d146ec7b25042327971debfcc58f21122ec38158"
+        },
+        {
+          "path": "function_app.py",
+          "size": 120,
+          "sha256": "ec1f0038cf1e082e1783d8b7f557a0eb4399880fa183f00dd98ff84a294eaad8"
+        },
+        {
+          "path": "host.json",
+          "size": 678,
+          "sha256": "4c602976e12ca6d4054dbb0c94c2ad2ce9800cd3476ba0f4d3f1f4f89dc2af5b"
+        },
+        {
+          "path": "requirements.txt",
+          "size": 290,
+          "sha256": "02c0b017cf5be59fb263c726ef02d2be48cdcabb4ead47081276be6b703aaf19"
+        }
+      ]
+    },
+    "web": {
+      "package": "Emerald-RSJM-Web-Contact-Activation-2026-11-19-0fba04e9.zip",
+      "sha256": "c3831f899e1e637b8ee228621bf784461f4c483354bde14384eb17861512dc06",
+      "file_count": 63,
+      "source_fingerprint": "0fba04e97fdcb9db3802a75607d03f472e34a1f4dbf9ef1cd3a3e4078accb7ce",
+      "changed_files": [
+        "app.py",
+        "static/contact.js",
+        "static/style.css",
+        "templates/contact.html"
+      ],
+      "files": [
+        {
+          "path": "app.py",
+          "size": 13186,
+          "sha256": "879f7cbdb705cd7371058a682c72bb5cf7892d35d7ac8720c97c6120a94d149b"
+        },
+        {
+          "path": "emerald/__init__.py",
+          "size": 87,
+          "sha256": "e418e69c562266ed7817815fa7f3b481a96c5122fe4c04afcbe2615bcdf5b251"
+        },
+        {
+          "path": "emerald/analytics.py",
+          "size": 3362,
+          "sha256": "1ecccee2d696346eb24f8c436ae5a39ba1fd13dd1daaadb9a420e20c55ae6ca3"
+        },
+        {
+          "path": "emerald/azure_adapters.py",
+          "size": 25512,
+          "sha256": "ef97dc4eb05f32f3e517fce3251eb6f5514c911c55fe92d08fc1ffad239ceb4a"
+        },
+        {
+          "path": "emerald/config.py",
+          "size": 4565,
+          "sha256": "7a29a8cce5bb15c66e741a9032f3a1fff8afa3f497f60ca4fdede649a9e27bf8"
+        },
+        {
+          "path": "emerald/documents.py",
+          "size": 5307,
+          "sha256": "f48cc715c2b41707742105a5db677e04d08ad3c324975004d0471d0a064678c2"
+        },
+        {
+          "path": "emerald/errors.py",
+          "size": 353,
+          "sha256": "2484014ae5c816a6a2e214bcbed8e10a69a09c39a8afab99f74faa5754acf525"
+        },
+        {
+          "path": "emerald/experience_rules.py",
+          "size": 1960,
+          "sha256": "f27b946e963eb1dcfe151aa3b3a9246c0487f294e7e383c521452578cd97395e"
+        },
+        {
+          "path": "emerald/extraction.py",
+          "size": 8965,
+          "sha256": "9bec0884ff7668f802c88daebe122c6bc44e1480f70163c9ab4714482ab0e577"
+        },
+        {
+          "path": "emerald/jobs.py",
+          "size": 2960,
+          "sha256": "4c6fb41a8386a20feba9556f90257771a70a3f14ebb4f051a8bcafca5e9006cb"
+        },
+        {
+          "path": "emerald/matching.py",
+          "size": 6529,
+          "sha256": "7677f0a2a74a4012eaad6a774619f5495b7ddf1e5bc6893fde397f8413bc52f8"
+        },
+        {
+          "path": "emerald/parsing.py",
+          "size": 862,
+          "sha256": "4da5872ddd9b877d7d7c9457181693ba11de41a7900a993e08753b121488f187"
+        },
+        {
+          "path": "emerald/pdf_inspect.py",
+          "size": 2159,
+          "sha256": "7a6099a57ef93a3d196b4ef17b243bb41d4e78e3f4124d05fb6f7549f696e216"
+        },
+        {
+          "path": "emerald/relevance.py",
+          "size": 3773,
+          "sha256": "35b8829ea08c497596f43b89e5335a000da29a124e65bd144c438f2a327b4425"
+        },
+        {
+          "path": "emerald/repository.py",
+          "size": 34384,
+          "sha256": "c3cedc5635b084ff058d7f7db7575ef8e973cbf429c7afea177d0531d1a25494"
+        },
+        {
+          "path": "emerald/runtime.py",
+          "size": 1400,
+          "sha256": "77f7745618aba5f5f7a9df88e70276943038f6b7a29a06dd58f76f5827698fcb"
+        },
+        {
+          "path": "emerald/salary.py",
+          "size": 3269,
+          "sha256": "5392a8b73413339479a383f8774c72c8a8107b08b4004ad9891fa1d823f7396c"
+        },
+        {
+          "path": "emerald/scan.py",
+          "size": 3290,
+          "sha256": "f55338522394be0a1df5625e65de5f5ab481c160da43228fc81e124b4f0120aa"
+        },
+        {
+          "path": "emerald/schema_compat.py",
+          "size": 521,
+          "sha256": "ac123dff5e32498e36c946d1989eaff0bfc1c7e9d92e1271b58474c7b822916a"
+        },
+        {
+          "path": "emerald/security.py",
+          "size": 1884,
+          "sha256": "2d5671716e98bebd985a4f2c96e2cdf5de8ac541f85ea0a2662e4dc9cca2bde0"
+        },
+        {
+          "path": "emerald/service.py",
+          "size": 14128,
+          "sha256": "9d06c542cf7aedfc481200594d4c0db8a8c12d65ad8590f9f0bcadefb69ea28c"
+        },
+        {
+          "path": "emerald/storage_paths.py",
+          "size": 1777,
+          "sha256": "4b6fecaa5abbaff3769b1cbc0266517b753941e62966c7aadcdca005504ca6e5"
+        },
+        {
+          "path": "emerald/support.py",
+          "size": 1264,
+          "sha256": "d8a76888382b76725dec2f8523b7150642dfbdc7bb8eab318199385b326e2101"
+        },
+        {
+          "path": "emerald/support_states.py",
+          "size": 3197,
+          "sha256": "26fc0cca5a70279ebb3b4e99d0a8069ec216976b17eda5d57e753a0b82525d04"
+        },
+        {
+          "path": "emerald/telemetry.py",
+          "size": 851,
+          "sha256": "f7ca567e369842e5f54f33a39a9ebbe32594903a75624e0da7520624d3493630"
+        },
+        {
+          "path": "emerald/upload_diagnostics.py",
+          "size": 1931,
+          "sha256": "3a06c336cc767604e4a4dc01d146ec7b25042327971debfcc58f21122ec38158"
+        },
+        {
+          "path": "gunicorn.azure.conf.py",
+          "size": 257,
+          "sha256": "792bc3c6a54d3a33d5a2561f1c4ce9a169b724756a397dcee2192b849936fea6"
+        },
+        {
+          "path": "requirements.txt",
+          "size": 290,
+          "sha256": "02c0b017cf5be59fb263c726ef02d2be48cdcabb4ead47081276be6b703aaf19"
+        },
+        {
+          "path": "static/assistant-avatar.svg",
+          "size": 1036,
+          "sha256": "1de5ce3ad5c1db166e812c17140c9674a9d5cd9fad4f3af484f20d564f20cf31"
+        },
+        {
+          "path": "static/assistant.js",
+          "size": 1995,
+          "sha256": "d6ad22fe63abe9d123eebd0d564e9da47a963ac768267330cb86f4591eee2aed"
+        },
+        {
+          "path": "static/contact.js",
+          "size": 1631,
+          "sha256": "9567eb347af94583d440d66f09d0c2cc3993c764de41c529924478121484988d"
+        },
+        {
+          "path": "static/emerald-gem-original-green.webp",
+          "size": 819686,
+          "sha256": "e23c2f9a02ca55ee67c0f5faa8d553b8c19d053f49d8a4c3414b40703bcb1810"
+        },
+        {
+          "path": "static/emerald-gem.webp",
+          "size": 785028,
+          "sha256": "8ea681c6556398031ba607149c61a250a0faf9f65b11768703e255544bf356cb"
+        },
+        {
+          "path": "static/emerald-rsjm-original-green.webp",
+          "size": 941454,
+          "sha256": "feca206e2373fe52e2b5137fbbd469cdb82cfcfa8c223b1107adaacd0071e326"
+        },
+        {
+          "path": "static/emerald-rsjm-script.webp",
+          "size": 982238,
+          "sha256": "87cc9b33a1f9a24250c649d3ba63d392dd18b171dbf94b1584fe606d5a14bd8e"
+        },
+        {
+          "path": "static/emerald-script.webp",
+          "size": 946420,
+          "sha256": "d1c8d5cf54c877ec66f41c41ad5cc0b69dbda0a5ad2f2ad676281360f4e7089a"
+        },
+        {
+          "path": "static/emerald-wordmark.svg",
+          "size": 879,
+          "sha256": "84209e637870f08711c71f782f122d686e6a89d1dfa6dea570471f3eae0f943a"
+        },
+        {
+          "path": "static/emerald.svg",
+          "size": 656,
+          "sha256": "8e81a02a8d55dcce103a04d5642dc8ce448da93ed0cd5d1bfdee11cd71551222"
+        },
+        {
+          "path": "static/graduates-campus-small.webp",
+          "size": 53048,
+          "sha256": "24d63fa51056f42c3af24d7fd4d1d61ab3f755636141bd90ed355c18f727f5c8"
+        },
+        {
+          "path": "static/graduates-campus.webp",
+          "size": 222218,
+          "sha256": "9be9a4517fdd1a0b4a09d0420f2b83c7c5205f1b9d64cc1e143d92cea0455fa9"
+        },
+        {
+          "path": "static/graduates-george-brown-small.webp",
+          "size": 50342,
+          "sha256": "6c61d23507ce4e3407f2213976c4dd99ebe5ceb0d42f8c2570c9f63ed16689c7"
+        },
+        {
+          "path": "static/graduates-george-brown.webp",
+          "size": 226638,
+          "sha256": "76847433f1aceafe567e98d71de8e97507e0479f60eacae6a907297c272c7273"
+        },
+        {
+          "path": "static/logo-c-brand-green.png",
+          "size": 120282,
+          "sha256": "063fb9f874b23cefcc25a381617f64c65f1d3349aa776b7c86e0e16832c0357c"
+        },
+        {
+          "path": "static/navigation.js",
+          "size": 1414,
+          "sha256": "eb2c1323b729c11c7562c42be960c3ea6a1ebf5cbcb462b5e1064b6be6600886"
+        },
+        {
+          "path": "static/processing.js",
+          "size": 1889,
+          "sha256": "b19ee95c6b1054fd0bc2e120b406628a1f2ad55d28a05b471992d44a5baee2d6"
+        },
+        {
+          "path": "static/style.css",
+          "size": 31626,
+          "sha256": "c09008b05097ebac27982b3651afca57c4b59fb220f5731c18e0360ad9d2b310"
+        },
+        {
+          "path": "templates/_assistant.html",
+          "size": 1948,
+          "sha256": "848ebcdafa518a488e16c08a7874dba89691df5c37be4a8b6fc0ef5e7e735b94"
+        },
+        {
+          "path": "templates/_footer.html",
+          "size": 420,
+          "sha256": "c5ae92d139d2aaa760ecba46a3094c134cf502c19b191c338bddaa4a7e1d4057"
+        },
+        {
+          "path": "templates/_graduate_banner.html",
+          "size": 1474,
+          "sha256": "5d48cbd9a286926c546c7cd7e82378f1a24ecfa44203956129f1a95fa0c08e41"
+        },
+        {
+          "path": "templates/_header.html",
+          "size": 1177,
+          "sha256": "b125da3c86c9bf065cf4ba517af13d80604ff02aa9a193e9711a0bb50c4405fd"
+        },
+        {
+          "path": "templates/about.html",
+          "size": 1204,
+          "sha256": "d5094ea686a5f49af6c34c7c4cd6cb98844d5a8e95e9957d76be7c49ddbd9ea4"
+        },
+        {
+          "path": "templates/analytics.html",
+          "size": 176,
+          "sha256": "bbd66afe186c735752dec853e006a454af683a9f0aa15c8bdd5255f307ffc4ba"
+        },
+        {
+          "path": "templates/base.html",
+          "size": 996,
+          "sha256": "43194d4e3ae489e131dcf79469b3830ec86eb0d4fb8e553a89d4c87223c281e2"
+        },
+        {
+          "path": "templates/contact.html",
+          "size": 5506,
+          "sha256": "f2fe5819d48eca83871905f4e8ce143d3c4c473f26db21f1c28655b03c8c476e"
+        },
+        {
+          "path": "templates/faq.html",
+          "size": 1966,
+          "sha256": "3f1e1ae0388185d6adff814d02f56fc0b037552dd02b8c0181a9db092dce6882"
+        },
+        {
+          "path": "templates/how.html",
+          "size": 1196,
+          "sha256": "08c97d0b8d6805db9c8b5e0d8e4247ab3436943ceaf53aaf879f711927907e56"
+        },
+        {
+          "path": "templates/index.html",
+          "size": 2123,
+          "sha256": "95c8fbba481e972217bae91947f16909118bdc5a09ad14d91233cd2f6d0d3496"
+        },
+        {
+          "path": "templates/presentation/_analytics.html",
+          "size": 1631,
+          "sha256": "b184e5a3ac673042b36e022ee475441dfc671ff26f783a771cdc6cd25990a2f9"
+        },
+        {
+          "path": "templates/presentation/_processing.html",
+          "size": 2106,
+          "sha256": "44ce71e68f6c661284b6127f8680fcf2292d181399b0d85d20e11e7b8fc653a5"
+        },
+        {
+          "path": "templates/presentation/_results.html",
+          "size": 3663,
+          "sha256": "eddb8927386782f93da97f6a06932cae6d68f0c54b161ad7160d189893310df7"
+        },
+        {
+          "path": "templates/privacy.html",
+          "size": 1898,
+          "sha256": "9ba93746b827ff24e3ba2ab103405b3921c64013267a33745415a6072fe8cfa6"
+        },
+        {
+          "path": "templates/processing.html",
+          "size": 288,
+          "sha256": "4d47f8fde0f794aa7d69ce79c9b319a5233707f766297a87844b6578a51bc88e"
+        },
+        {
+          "path": "templates/results.html",
+          "size": 476,
+          "sha256": "2a4254a106661c577ab3c51e6fc175091add5370b72c4c8f136d29cb5edddb44"
+        }
+      ]
+    }
+  },
+  "fallbacks": {
+    "functions": {
+      "package": "Emerald-RSJM-Functions-Module5-Final-TextOnly-2026-11-19-5bfad8cc.zip",
+      "sha256": "e9f74a4fb8dc3ad8666a2f5912cc1ca81a3a269b9adac344cdb3242978d072e1",
+      "provenance": "exact accepted deployed ZIP; unchanged copy"
+    },
+    "web": {
+      "package": "Emerald-RSJM-Web-Module5-Final-TextOnly-2026-11-19-1c144804.zip",
+      "sha256": "8165b74e9446964e693858e2225d326ba1b5343d60ea6ae20c46ef2a805be6a0",
+      "provenance": "exact accepted deployed ZIP; unchanged copy"
+    }
+  },
+  "evidence": {
+    "focused-checks.json": "4f72ada195a026672b1d9d558a17016bff4002deb72a6192db00cb0953f0ca4f",
+    "web-checks.json": "0e0801c242c9b4320657197d6093c91525b1893027290b943095d882854b16d8",
+    "integration-results.json": "0044d720dee234d3e0f5be902e3d12f108dfb7bada0a278114606c9c1d36005d",
+    "browser-checks.json": "cc79a8dcf04630a7972bad7bfbefcac54331314b7d3d5c60c17ae715c7a4c05d"
+  },
+  "integrity": "PASS; CRC, all per-file hashes, exact accepted path allowlists, only four changed runtime files per app, tested host snapshot equality, unrelated route/Function AST equality"
+}

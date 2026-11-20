@@ -1,0 +1,35 @@
+{
+  "approved": true,
+  "skill_terms": {},
+  "experience_relevance_terms": {},
+  "completed_qualification_codes": [
+    "advanced diploma",
+    "associate degree",
+    "bachelor",
+    "bachelor's",
+    "bachelor's degree",
+    "bachelor\u2019s",
+    "bachelor\u2019s degree",
+    "certificate",
+    "diploma",
+    "doctorate",
+    "master",
+    "master's",
+    "master's degree",
+    "master\u2019s",
+    "master\u2019s degree",
+    "ph.d.",
+    "phd",
+    "postgraduate certificate",
+    "postgraduate diploma",
+    "secondary school"
+  ],
+  "skill_aliases": {},
+  "education_equivalence": {},
+  "boards_state_map": {
+    "To Do": "New",
+    "Doing": "In progress",
+    "Done": "Closed",
+    "Resolved": "In progress"
+  }
+}

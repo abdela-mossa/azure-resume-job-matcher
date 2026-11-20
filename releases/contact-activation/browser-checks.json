@@ -1,0 +1,110 @@
+{
+  "status": "PASS",
+  "browser": "existing Edge headless via CDP; actual browser DOM/layout/keyboard/network",
+  "checks": [
+    {
+      "width": 1440,
+      "logo": {
+        "natural": [
+          3340,
+          538
+        ],
+        "rendered": [
+          380,
+          61.203125
+        ],
+        "overflow": false,
+        "alt": "Emerald RSJM",
+        "href": "/",
+        "files": 1,
+        "fileDisabled": true,
+        "buttonText": "Send request",
+        "headingBottom": 1171.828125,
+        "limitTop": 1175.828125,
+        "buttonDisabled": false,
+        "nav": [
+          "Home",
+          "How it works",
+          "About Us",
+          "Contact Us"
+        ]
+      },
+      "blank_required_refused": true,
+      "disabled_file_not_selectable_or_serialized": true,
+      "keyboard_skips_disabled_file": true,
+      "message_hint_separated": true
+    },
+    {
+      "width": 768,
+      "logo": {
+        "natural": [
+          3340,
+          538
+        ],
+        "rendered": [
+          380,
+          61.203125
+        ],
+        "overflow": false,
+        "alt": "Emerald RSJM",
+        "href": "/",
+        "files": 1,
+        "fileDisabled": true,
+        "buttonText": "Send request",
+        "headingBottom": 1225.78125,
+        "limitTop": 1229.78125,
+        "buttonDisabled": false,
+        "nav": [
+          "Home",
+          "How it works",
+          "About Us",
+          "Contact Us"
+        ]
+      },
+      "blank_required_refused": true,
+      "disabled_file_not_selectable_or_serialized": true,
+      "keyboard_skips_disabled_file": true,
+      "message_hint_separated": true
+    },
+    {
+      "width": 375,
+      "logo": {
+        "natural": [
+          3340,
+          538
+        ],
+        "rendered": [
+          300,
+          48.3125
+        ],
+        "overflow": false,
+        "alt": "Emerald RSJM",
+        "href": "/",
+        "files": 1,
+        "fileDisabled": true,
+        "buttonText": "Send request",
+        "headingBottom": 1466.90625,
+        "limitTop": 1470.90625,
+        "buttonDisabled": false,
+        "nav": [
+          "Home",
+          "How it works",
+          "About Us",
+          "Contact Us"
+        ]
+      },
+      "blank_required_refused": true,
+      "disabled_file_not_selectable_or_serialized": true,
+      "keyboard_skips_disabled_file": true,
+      "message_hint_separated": true
+    }
+  ],
+  "local_live_posts": 1,
+  "duplicate_click_did_not_duplicate": true,
+  "live_saved_only": true,
+  "unavailable_disabled": true,
+  "logo_home_link": true,
+  "resume_file_input_preserved": true,
+  "azure_calls": 0,
+  "render": "NOT CHECKED"
+}

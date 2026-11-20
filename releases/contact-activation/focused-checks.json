@@ -1,0 +1,12 @@
+{
+  "run": 100,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": true,
+  "database": "EmeraldRSJM_M5_Activation_Disposable_20261119",
+  "source": "asserted frozen candidate",
+  "boards": "controlled double",
+  "transient_errors": "simulated at SELECT over real ODBC connections",
+  "azure_calls": 0
+}

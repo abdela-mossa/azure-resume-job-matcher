@@ -19,11 +19,11 @@ class ContactWebGate(unittest.TestCase):
     def test_live_accepted_is_saved_not_delivery_and_not_email(self):
         self.backend.contact.return_value='00000000-0000-0000-0000-000000000001'
         r=self.post();self.assertEqual(r.status_code,200)
-        self.assertIn(b'Your request was saved for support',r.data);self.assertIn(b'does not confirm Boards delivery or an email reply',r.data)
+        self.assertIn(b'Your request was saved for support',r.data);self.assertNotIn(b'Front-end demo',r.data);self.assertNotIn(b'email was sent',r.data)
         self.backend.contact.assert_called_once()
     def test_demo_default_never_calls_intake_even_direct_post(self):
         with patch.dict(os.environ,{'EMERALD_CONTACT_MODE':'demo'}):
-            self.assertIn(b'data-demo="true"',self.client.get('/contact').data)
+            self.assertIn(b'Contact requests are temporarily unavailable',self.client.get('/contact').data)
             self.assertEqual(self.post().status_code,503)
         self.backend.contact.assert_not_called()
     def test_unavailable_editable_but_no_false_acceptance(self):
@@ -40,11 +40,11 @@ class ContactWebGate(unittest.TestCase):
     def test_uncertain_never_receives_false_receipt(self):
         self.backend.contact.side_effect=TimeoutError('private SDK text')
         r=self.post();self.assertEqual(r.status_code,503);self.assertNotIn(b'Your request has been received',r.data)
-        self.assertIn(b'Do not assume the request was saved',r.data)
+        self.assertEqual(r.data.count(b'Contact requests are temporarily unavailable'),1);self.assertRegex(r.data,rb'<button id="contact-submit"[^>]*disabled')
     def test_text_only_rejects_every_file_part_before_intake(self):
-        self.assertNotIn(b'type="file"',self.page.data)
+        self.assertRegex(self.page.data,rb'<input[^>]*id="contact-attachment"[^>]*disabled')
         self.assertNotIn(b'multipart/form-data',self.page.data)
-        self.assertIn(b'accepts text only',self.page.data)
+        self.assertIn(b'Attachments are currently unavailable.',self.page.data)
         variants=[{'attachments':(BytesIO(b'x'),'a.png')},
                   {'attachments':(BytesIO(b''),'')},
                   {'unknown':(BytesIO(b'x'),'a.png')},
@@ -78,6 +78,23 @@ class ContactWebGate(unittest.TestCase):
             page=self.client.get(route).data
             self.assertIn(b'Contact currently accepts text only; attachments are not accepted.',page)
         self.assertIn(b'Previously submitted attachments remain in private storage',self.client.get('/privacy').data)
+
+    def test_closed_modes_never_offer_demo_or_enabled_submission(self):
+        for mode in ('demo','closed','unknown',''):
+            with patch.dict(os.environ,{'EMERALD_CONTACT_MODE':mode}):
+                page=self.client.get('/contact').data
+                self.assertIn(b'Contact requests are temporarily unavailable',page)
+                self.assertRegex(page,rb'<button id="contact-submit"[^>]*disabled[^>]*>Send request</button>')
+                self.assertNotIn(b'Check request (demo)',page);self.assertNotIn(b'Front-end demo',page)
+                self.assertIn(b'href="/privacy"',page)
+        self.backend.contact.assert_not_called()
+
+    def test_live_caption_spacing_and_disabled_attachment(self):
+        self.assertIn(b'>Send request</button>',self.page.data)
+        self.assertNotIn(b'Front-end demo',self.page.data)
+        self.assertIn(b'class="contact-message-heading"',self.page.data)
+        self.assertIn(b'id="contact-message-limit"',self.page.data)
+        self.assertIn(b'aria-disabled="true"',self.page.data)
 
     def test_unknown_mode_cannot_activate_live(self):
         with patch.dict(os.environ,{'EMERALD_CONTACT_MODE':'unexpected'}):
