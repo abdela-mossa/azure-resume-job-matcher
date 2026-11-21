@@ -204,6 +204,8 @@ def processing():
         if not g.available: raise Unavailable('Unavailable')
         row=g.backend.status(request.cookies.get('__Host-emerald-session',''))
         if not row: raise Denied('Missing')
+        if row['state']=='completed':
+            return redirect(url_for('results'))
         return render_template('processing.html',title='Processing',state=row['state'],processing_confirmed=True,error_reference=row.get('error_reference'))
     except Denied:
         return render_template('processing.html',title='Processing',state='expired',processing_confirmed=True)

@@ -63,16 +63,16 @@ class ContactWebGate(unittest.TestCase):
         self.assertRegex(nav,rb'href="/"\s+aria-current="page"[^>]*>Home</a>')
         brand=home.split(b'header-branding-row')[1].split(b'</a>')[0]
         self.assertEqual(brand.count(b'<img'),1)
-        self.assertIn(b'class="brand-logo" src="/static/logo-c-brand-green.png"',brand)
-        self.assertIn(b'width="3340" height="538"',brand)
+        self.assertIn(b'class="brand-logo" src="/static/logo-final.png"',brand)
+        self.assertIn(b'width="2936" height="204"',brand)
         self.assertNotIn(b'brand-gem',brand)
         self.assertIn(b'alt="Emerald RSJM"',brand)
         self.assertLess(home.index(b'</nav>'),home.index(b'header-branding-row'))
-        with self.client.get('/static/logo-c-brand-green.png') as response:
+        with self.client.get('/static/logo-final.png') as response:
             self.assertEqual(response.status_code,200)
             self.assertIn('image/png',response.content_type)
             import hashlib
-            self.assertEqual(hashlib.sha256(response.data).hexdigest(),'063fb9f874b23cefcc25a381617f64c65f1d3349aa776b7c86e0e16832c0357c')
+            self.assertEqual(hashlib.sha256(response.data).hexdigest(),'9ef0de0f616e3ec56511ad8ac30465124bdea3b827e2fa4fdddcb2806c1c7c51')
     def test_faq_and_privacy_do_not_offer_current_attachment_intake(self):
         for route in ('/faq','/privacy'):
             page=self.client.get(route).data

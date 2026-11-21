@@ -15,7 +15,7 @@ NOW=datetime(2026,10,22,12,30,tzinfo=timezone.utc)
 
 def aggregates():
     # Artificial aggregate rows are confined to this automated test module.
-    return [{'kind':'total','label':None,'count':4},
+    return [{'kind':'total','label':None,'count':4},{'kind':'stored_total','label':None,'count':7},{'kind':'inactive_total','label':None,'count':3},
             {'kind':'category','label':'Reviewed category','count':3},
             {'kind':'category','label':'Unknown','count':1},
             {'kind':'country','label':'Canada','count':1},
@@ -36,7 +36,7 @@ class AggregateContractTests(unittest.TestCase):
         self.assertNotIn('daily',report); self.assertNotIn('sessions',report)
 
     def test_genuine_zero_requires_actual_total_row(self):
-        report=job_count_report([{'kind':'total','label':None,'count':0}],NOW)
+        report=job_count_report([{'kind':k,'label':None,'count':0} for k in ('total','stored_total','inactive_total')],NOW)
         self.assertEqual(report['state'],'zero')
         self.assertEqual(report['active_total'],0)
         self.assertEqual(report['country_counts'],[])
@@ -103,7 +103,7 @@ class AnalyticsRouteTests(unittest.TestCase):
     def test_each_request_queries_and_never_reuses_stale_counts(self):
         backend=self.backend()
         backend.job_analytics.side_effect=[job_count_report(aggregates(),NOW),
-            job_count_report([{'kind':'total','label':None,'count':0}],NOW+timedelta(seconds=1)),
+            job_count_report([{'kind':k,'label':None,'count':0} for k in ('total','stored_total','inactive_total')],NOW+timedelta(seconds=1)),
             Unavailable('private provider detail')]
         with patch.dict(os.environ,{'EMERALD_BACKEND_ENABLED':'true','EMERALD_SECRET':'isolated-test-secret-'*3}),patch('app.get_backend',return_value=backend):
             with app.test_client() as client:

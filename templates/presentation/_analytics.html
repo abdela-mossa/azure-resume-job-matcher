@@ -1,8 +1,8 @@
 {% set current = state if analytics_confirmed|default(false) else 'unavailable' %}
-<p>Active job postings by category and country.</p>
-{% if current in ['ready','zero'] and active_total is defined and active_total is not none and last_updated|default(none) %}
+<p>Stored postings and active matching postings. Only active matching postings are used to match resumes.</p>
+{% if current in ['ready','zero'] and stored_total is defined and stored_total is not none and inactive_total is defined and inactive_total is not none and active_total is defined and active_total is not none and last_updated|default(none) %}
 <p class="fine">Counts retrieved at <time datetime="{{ last_updated }}">{{ retrieved_at_display|default(last_updated) }}</time> UTC.</p>
-<dl class="aggregate-metrics"><div class="card"><dt>Active job postings</dt><dd>{{ active_total }}</dd></div></dl>
+<dl class="aggregate-metrics"><div class="card"><dt>All stored postings</dt><dd>{{ stored_total }}</dd></div><div class="card"><dt>Active matching postings</dt><dd>{{ active_total }}</dd></div><div class="card"><dt>Inactive stored postings</dt><dd>{{ inactive_total }}</dd></div></dl>
 {% if active_total == 0 %}<p role="status">There are no active job postings.</p>{% endif %}
 <div class="charts">
 {% for heading, rows in [('Active postings by job category', category_counts|default([])), ('Active postings by country', country_counts|default([]))] %}

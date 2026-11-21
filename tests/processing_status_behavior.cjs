@@ -4,23 +4,23 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../static/processing.js'),'utf8');
-function harness(state){
+function harness(state,resultsUrl){
  class Element{
   constructor(){this.children=[];this.attrs={};this.events={};this.hidden=false;}
   append(...nodes){this.children.push(...nodes);}
   setAttribute(k,v){this.attrs[k]=v;}
   addEventListener(k,fn){this.events[k]=fn;}
  }
- const status=new Element();status.dataset={processingState:state};
- const timers=new Map(),replies=[],calls=[];let number=0,reloads=0;
+ const status=new Element();status.dataset={processingState:state};if(resultsUrl)status.dataset.resultsUrl=resultsUrl;
+ const timers=new Map(),replies=[],calls=[],replacements=[];let number=0,reloads=0;
  const ctx={document:{querySelector:()=>state===null?null:status,createElement:()=>new Element()},
-  window:{location:{reload:()=>reloads++}},
+  window:{location:{reload:()=>reloads++,replace:url=>replacements.push(url)}},
   setTimeout:(fn,delay)=>{timers.set(++number,{fn,delay});return number;},
   clearTimeout:id=>timers.delete(id),
   fetch:async(url,options)=>{calls.push({url,options});const reply=replies.shift();if(reply instanceof Error)throw reply;return reply;}
  };
  vm.runInNewContext(source,ctx);
- return {status,timers,replies,calls,get reloads(){return reloads;},
+ return {status,timers,replies,calls,replacements,get reloads(){return reloads;},
   async tick(){const [id,t]=timers.entries().next().value;timers.delete(id);await t.fn();},
   response(state,status=200){return {status,ok:status===200,json:async()=>({state})};}};
 }
@@ -45,5 +45,8 @@ function harness(state){
  h=harness('processing');h.replies.push(new Error('private SDK details'));await h.tick();
  assert.doesNotMatch(h.status.children[0].children[0].textContent,/private SDK/);assert.equal(h.reloads,0);
  h=harness('processing');h.replies.push(h.response('completed'));await h.tick();assert.equal(h.reloads,1);
- console.log('PASS: no-request/terminal guards, confirmed polling, unavailable+retry, expiry, invalid payload, network failure, results transition');
+ h=harness('queued','/results');h.replies.push(h.response('completed'));await h.tick();
+ assert.deepEqual(h.replacements,['/results']);assert.equal(h.reloads,0);assert.equal(h.timers.size,0);
+ assert(h.calls.every(c=>!c.options.method||c.options.method==='GET'));
+ console.log('PASS: no-request/terminal guards, confirmed polling, unavailable+retry, expiry, invalid payload, network failure, automatic saved results without POST or looping');
 })().catch(error=>{console.error(error);process.exitCode=1;});

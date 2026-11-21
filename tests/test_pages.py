@@ -41,7 +41,7 @@ class PageTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(b"Emerald RSJM", response.data)
                 self.assertNotRegex(response.get_data(as_text=True), r'\b(?:Emerald|EMERALD)\b(?! RSJM)')
-                self.assertIn(b'class="brand-logo" src="/static/logo-c-brand-green.png"', response.data)
+                self.assertIn(b'class="brand-logo" src="/static/logo-final.png"', response.data)
                 self.assertIn('aria-label="Emerald RSJM — Home"', response.get_data(as_text=True))
                 self.assertIn(b'<title>Emerald RSJM', response.data)
                 self.assertEqual(response.data.count(b'class="career-hero"'), 1)

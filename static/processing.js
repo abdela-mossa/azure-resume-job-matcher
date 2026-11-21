@@ -22,6 +22,12 @@
    if(!response.ok) throw new Error('Status unavailable');
    const value=await response.json();
    if(!value || !states.includes(value.state)) throw new Error('Unconfirmed state');
+   if(value.state==='completed'){
+    stopped=true;
+    if(status.dataset.resultsUrl) window.location.replace(status.dataset.resultsUrl);
+    else window.location.reload();
+    return;
+   }
    if(value.state!==status.dataset.processingState){reload();return;}
    notice.hidden=true;
   }catch(error){

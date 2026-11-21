@@ -6,15 +6,18 @@ from .errors import Invalid,Unavailable
 JOB_COUNTS_SQL="""-- One SELECT under verified RCSI: all branches share its statement snapshot.
 IF NOT EXISTS(SELECT 1 FROM sys.databases WHERE database_id=DB_ID() AND is_read_committed_snapshot_on=1)
  THROW 50020,'Consistent analytics snapshot unavailable',1;
-;WITH active_jobs AS (
- SELECT j.JobId,COALESCE(c.Label,N'Unknown') AS CategoryLabel,
+;WITH stored_jobs AS (
+ SELECT j.JobId,j.Active,COALESCE(c.Label,N'Unknown') AS CategoryLabel,
         COALESCE(j.AnalyticsCountry,'Unknown') AS CountryLabel
  FROM dbo.Jobs AS j
  LEFT JOIN dbo.AnalyticsCategories AS c ON c.CategoryId=j.AnalyticsCategoryId
- WHERE j.Active=1
-)
+), active_jobs AS (SELECT * FROM stored_jobs j WHERE j.Active=1)
 SELECT 'total' AS kind,CAST(NULL AS nvarchar(120)) AS label,COUNT_BIG(*) AS count
 FROM active_jobs
+UNION ALL
+SELECT 'stored_total',CAST(NULL AS nvarchar(120)),COUNT_BIG(*) FROM stored_jobs
+UNION ALL
+SELECT 'inactive_total',CAST(NULL AS nvarchar(120)),COUNT_BIG(*) FROM stored_jobs WHERE Active=0
 UNION ALL
 SELECT CASE WHEN GROUPING(CategoryLabel)=0 THEN 'category'
             WHEN GROUPING(CountryLabel)=0 THEN 'country' ELSE 'total' END AS kind,
@@ -29,26 +32,26 @@ ORDER BY kind,label;
 
 def job_count_report(records,retrieved_at):
     """Validate real SQL aggregates, never substitute counts on errors/missing data."""
-    total=None; groups={'category':[],'country':[]}; seen=set()
+    totals={}; groups={'category':[],'country':[]}; seen=set()
     if retrieved_at.tzinfo is None: raise Unavailable('UTC observation unavailable')
     for record in records:
         kind=record.get('kind'); label=record.get('label'); count=record.get('count')
-        if type(count) is not int or count<0 or kind not in {'total','category','country'}:
+        if type(count) is not int or count<0 or kind not in {'total','stored_total','inactive_total','category','country'}:
             raise Unavailable('Job statistics unavailable')
-        if kind=='total':
-            if total is not None or label is not None: raise Unavailable('Job statistics unavailable')
-            total=count
+        if kind in {'total','stored_total','inactive_total'}:
+            if kind in totals or label is not None: raise Unavailable('Job statistics unavailable')
+            totals[kind]=count
         else:
             if not isinstance(label,str) or not label.strip() or count==0 or (kind,label) in seen:
                 raise Unavailable('Job statistics unavailable')
             if kind=='country' and label not in {'Canada','United States','Canada & United States','Unknown'}:
                 raise Unavailable('Job statistics unavailable')
             seen.add((kind,label)); groups[kind].append({'label':label,'count':count})
-    if total is None or any(sum(row['count'] for row in value)!=total for value in groups.values()):
+    if set(totals)!={'total','stored_total','inactive_total'} or totals['stored_total']!=totals['total']+totals['inactive_total'] or any(sum(row['count'] for row in value)!=totals['total'] for value in groups.values()):
         raise Unavailable('Inconsistent job statistics')
     instant=retrieved_at.astimezone(timezone.utc)
-    return {'state':'zero' if total==0 else 'ready','analytics_confirmed':True,
-        'active_total':total,'category_counts':groups['category'],'country_counts':groups['country'],
+    return {'state':'zero' if totals['stored_total']==0 else 'ready','analytics_confirmed':True,
+        'stored_total':totals['stored_total'],'active_total':totals['total'],'inactive_total':totals['inactive_total'],'category_counts':groups['category'],'country_counts':groups['country'],
         'last_updated':instant.isoformat(timespec='seconds').replace('+00:00','Z'),
         'retrieved_at_display':instant.strftime('%Y-%m-%d %H:%M:%S')}
 
