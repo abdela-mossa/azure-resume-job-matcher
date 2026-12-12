@@ -4,6 +4,23 @@
 
 Use Azure Portal for interactive identity, permissions and external integration steps. Bash examples use Azure Cloud Shell with Azure CLI/Bicep. Keep one private installation record: actual names, object IDs, chosen boundary times, package hashes, added firewall rules and results. Never save secrets in Git. An unavailable SKU/region is a stop for an explicit design choice, not permission to create different services automatically.
 
+## Before you begin
+
+This is the project's single deployment guide. There is no offline or local website deployment option.
+
+You need an Azure subscription, an Entra tenant with permission to create the identities and groups below, Git, Python 3.13 for packaging and workbook tools, Docker with Linux containers for deployment builds, and SSMS on Windows for the SQL worksheets. Use Azure Cloud Shell Bash for `az` commands; it supplies Azure CLI and Bicep. External Boards and mailbox setup is described in the numbered steps below.
+
+Get the reviewed source on your computer and upload the same checkout to Cloud Shell when running its commands:
+
+```powershell
+git clone --branch review/reproducible-project-20261211 https://github.com/abdela-mossa/azure-resume-job-matcher.git
+cd azure-resume-job-matcher
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements-dev.txt
+```
+
+Success: the repository folders and packaging tools are available. After the reviewed branch is merged, clone the default branch instead. This prepares deployment tools; it does not start a website. Optional [automated verification](testing.md) uses synthetic fixtures and does not replace Azure acceptance.
+
 ## 1. Names, subscription and administrators
 
 1. Create four Entra security groups for Super, IT, Database and Helpdesk administrators. Assign individual accounts and enforce the tenant's MFA policy. Database Admins will administer SQL; Helpdesk will use only Boards/viewer/mailbox. Record the tenant and group object IDs privately.

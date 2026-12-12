@@ -1,5 +1,7 @@
 # Database administrator guide
 
+Start with the [Azure setup guide](../azure-setup.md) for deployment. This role guide covers responsibilities and operations within that Azure installation.
+
 SSMS is a Windows management tool, not an Azure resource. Use your individual Entra account/Database Admin group; Helpdesk does not need SQL access.
 
 ## 1. Install a new schema
@@ -29,7 +31,7 @@ New IDs get source-derived scoring fields. Required/preferred and OR/AND stay di
 
 Expected: `COMMITTED`, insert/status totals and preservation checks. Repeating the same workbook makes no further inserts/status changes. A fresh nonce prevents stale generated data being imported after reader failure. Generated files stay private/ignored. Missing-field repairs are separate, not routine refresh.
 
-## 3. Optional local SQL proof
+## 3. Optional automated SQL verification (development only)
 
 Install SQL Server Express LocalDB and ODBC Driver 18, then use an existing local instance:
 

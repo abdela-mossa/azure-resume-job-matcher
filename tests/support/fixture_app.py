@@ -1,4 +1,4 @@
-"""Loopback-only, synthetic offline demonstration. Never part of production ZIPs."""
+"""Test-only synthetic Flask fixture. No server entrypoint; excluded from deployment ZIPs."""
 from pathlib import Path
 from datetime import date
 from io import BytesIO
@@ -6,7 +6,7 @@ from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 import json, secrets, sys
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'azure-functions'))
 from emerald.documents import validate_document, bound_extracted_text
 from emerald.parsing import parse_profile
@@ -45,7 +45,7 @@ def create_app():
     @app.after_request
     def label(response):
         if response.mimetype=='text/html':
-            response.set_data(response.get_data().replace(b'<body>',b'<body><p role="note">LOCAL SYNTHETIC DEMO: no Azure, Defender, SQL, Boards or identity calls. Documents stay in memory; results use this demo session.</p>'))
+            response.set_data(response.get_data().replace(b'<body>',b'<body><p role="note">SYNTHETIC TEST FIXTURE: no Azure, Defender, SQL, Boards or identity calls. Documents stay in memory; results use this test session.</p>'))
         response.headers['Cache-Control']='no-store';return response
     app.jinja_env.filters['salary_display']=salary_display
     from urllib.parse import urlsplit
@@ -77,19 +77,16 @@ def create_app():
                 report[label+dimension+'_counts']=[{'label':k,'count':v} for k,v in counts.items()]
         return render_template('analytics.html',**report)
     @app.get('/contact')
-    def contact():return '<h1>Contact</h1><p>Contact requests are temporarily unavailable in this offline demo. Nothing is saved or sent.</p><a href="/">Home</a>'
+    def contact():return '<h1>Contact</h1><p>Contact requests are temporarily unavailable in this test fixture. Nothing is saved or sent.</p><a href="/">Home</a>'
     @app.get('/how-it-works')
     def how_it_works():return '<h1>Local demo</h1><p>Real validation, parsing and matching; local PDF/XML text extraction substitutes for Azure Read. No malware scanning is simulated as Clean.</p><a href="/">Home</a>'
     @app.get('/about')
     def about():return '<h1>Emerald Resume Scanner &amp; Job Matcher</h1><a href="/">Home</a>'
     @app.get('/privacy')
-    def privacy():return '<h1>Privacy</h1><p>Use synthetic files only. In-memory demo data disappears when the process stops.</p><a href="/">Home</a>'
+    def privacy():return '<h1>Privacy</h1><p>Use synthetic files only. In-memory fixture data disappears when the process stops.</p><a href="/">Home</a>'
     @app.get('/faq')
     def faq():return redirect(url_for('how_it_works'))
     @app.get('/health/live')
-    def live():return {'mode':'local-synthetic','azure_calls':0}
+    def live():return {'mode':'test-fixture','azure_calls':0}
     return app
 
-if __name__=='__main__':
-    print('Open http://127.0.0.1:5051 — SYNTHETIC OFFLINE DEMO; no Azure calls')
-    create_app().run(host='127.0.0.1',port=5051,debug=False)

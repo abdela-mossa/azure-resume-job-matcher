@@ -4,7 +4,7 @@
 
 Review branch: `review/reproducible-project-20261211` in [the existing repository](https://github.com/abdela-mossa/azure-resume-job-matcher).
 
-The public title/description is Emerald Resume Scanner & Job Matcher. Source is reconciled with accepted artifact hashes, organized by purpose, made deployment-configurable and supplied with MIT, owner-approved logo/architecture, original neutral hero artwork, synthetic files, local demo, migration/import tooling, Bicep and role guides. The original worktree/private records were preserved outside the public tree.
+The public title/description is Emerald Resume Scanner & Job Matcher. Source is reconciled with accepted artifact hashes, organized by purpose, made deployment-configurable and supplied with MIT, owner-approved logo/architecture, original neutral hero artwork, synthetic verification files, migration/import tooling, Bicep and role guides. The original worktree/private records were preserved outside the public tree.
 
 Owner approvals already received: MIT; final logo/main diagram; neutral photo replacement; preserve existing history and push sanitized review branch. **Do not ask those again.** Visibility is still private; repository name is unchanged. Live Azure is untouched. No main merge, Render deployment or Azure retirement was performed.
 
@@ -16,7 +16,7 @@ See [verification](verification.md), [source provenance](source-provenance.md) a
 
 **Why owner involvement:** merging changes the source consumed by external integrations. The tested code is on a review branch, not automatically production-approved.
 
-Open GitHub > repository > branch selector > `review/reproducible-project-20261211`. Read README, architecture, local setup and the role guides; review the diff and license. Use the comparison link from Codex's final response. Verify the branch commit against the reported hash. Keep the repository name; a later rename needs a separate integration/link review.
+Open GitHub > repository > branch selector > `review/reproducible-project-20261211`. Read README, architecture, Azure setup and the role guides; review the diff and license. Use the comparison link from Codex's final response. Verify the branch commit against the reported hash. Keep the repository name; a later rename needs a separate integration/link review.
 
 **Expected:** the owner approves the review content or names a specific correction. No Azure check or business workflow repeat is needed.
 
@@ -24,7 +24,7 @@ Open GitHub > repository > branch selector > `review/reproducible-project-202612
 
 **Why:** browser automation could not produce reviewed screenshots, and old footage may include personal records. Do not fabricate them or use real résumé/contact content.
 
-Run the documented offline demo locally, capture Home/Results/Analytics using synthetic fixtures only, hide unrelated tabs/account details, and inspect each saved image. Provide the approved files for `docs/media/` and README insertion. Include a caption that identifies the local synthetic demo. This step does not need live Azure or another résumé/Contact acceptance run.
+Use already retained, owner-reviewed Azure screenshots or recording frames showing synthetic records. Hide unrelated tabs, account details and private identifiers. Provide approved files for `docs/media/` with captions identifying the Azure view. Do not make a new submission or change Azure just to capture screenshots. The approved architecture image is sufficient if no safe screenshots are available.
 
 **Expected:** owner-reviewed images with no credentials, member email, document content or private identifiers. The already approved architecture image can remain the only initial README image if the owner chooses.
 
@@ -32,7 +32,7 @@ Run the documented offline demo locally, capture Home/Results/Analytics using sy
 
 **Why:** source folders and entry paths changed. The existing deployed Azure ZIPs are unaffected, but a source-linked host may use root paths.
 
-Inspect only any existing integrations that consume **main**. If retaining the existing Render service, review its source root/build/start paths before merge: use `web-app` as the root, install that folder's requirements, and use its Gunicorn config/`app:app` entry. Do not enable Azure backend gates on a UI-only preview. Check existing Azure Deployment Center/GitHub workflows only if they actually consume main; no Azure change is requested. The new GitHub workflow runs local checks only.
+Inspect only existing integrations that consume **main** before merge. Existing deployed Azure ZIPs are unaffected by folder renaming. Check source-linked build/start paths against `web-app/` only where an integration actually consumes main. Render is not a supported deployment path in this guide; do not create or deploy a preview service. Any necessary consumer changes require their own approval. The GitHub workflow runs automated verification and does not deploy Azure.
 
 **Expected:** no automatic production deployment or broken build is caused by a merge. If a consumer requires a setting change, prepare its exact change for owner approval rather than changing it silently. Render acceptance is not an intermediate requirement for this task.
 

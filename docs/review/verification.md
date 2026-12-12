@@ -21,7 +21,7 @@ Fresh-install SQL corrections address invalid EXEC/QUOTENAME syntax, new-column 
 
 ## Clean-checkout proof
 
-The first source commit (`c0a8a2c`) was cloned into a new local checkout, without the original untracked files or private outputs. A new virtual environment installed **only** `samples/requirements.txt`; PDF/DOCX matching, form/session behavior and Analytics passed, with zero Azure SDK imports/service calls. That environment then installed `requirements-dev.txt`: all **77 tests passed**, `pip check` found no broken requirements, all **eight Functions** indexed through local import, and all **28 relative documentation links** passed.
+Historical clean-checkout evidence from source commit `c0a8a2c`: a fresh checkout without private outputs passed synthetic PDF/DOCX, session and Analytics fixture checks. With `requirements-dev.txt`, all **77 tests passed**, `pip check` found no broken requirements, all **eight Functions** indexed through import, and relative documentation links passed. The former standalone demonstration has since been removed; its synthetic fixture logic is retained only under `tests/support/` for automated verification.
 
 The clean checkout built both source packages. Their hashes matched the main working tree:
 
@@ -32,13 +32,13 @@ The clean checkout built both source packages. Their hashes matched the main wor
 
 The complete disposable SQL test also verified a missing-row insert, zero-change repeated refresh and atomic rejection of an unscorable activation. A workbook-reader file-handle issue found during Windows cleanup was fixed; the final test exited successfully and removed its own test database. No workbook content was used from the private employer catalogue.
 
-Subsequent changes are the verification/handoff record, read-only monitoring query and privacy-scanner exit status; runtime package identities above are unchanged. See the Portal handoff for publication gates.
+The Azure-only documentation update removed the standalone demonstration and moved its fixture logic into tests/support without a server entrypoint. Reverification passed: 77 automated tests, 34 relative links, and 207 current text files with no checked privacy patterns. Both runtime package identities above remain unchanged. See the Portal handoff for publication gates.
 
 ## Not newly executed
 
 - No new-subscription Azure deployment, managed-identity/provider call or live business request.
 - No Docker/Linux build of the generalized public candidate: Docker is not available in this session. The documented Linux path and target ODBC/native import proof must pass before any new Azure deployment.
-- Browser screenshot automation was unavailable. HTTP/template/session tests passed, but no new visual desktop/mobile acceptance is claimed. The owner can provide reviewed public-safe screenshots from the local synthetic demo.
+- Browser screenshot automation was unavailable. HTTP/template/session tests passed, but no new visual desktop/mobile acceptance is claimed. The owner can provide reviewed public-safe screenshots from existing Azure evidence.
 - Existing completion evidence is reused; private historical lifecycle records are preserved, not reopened or represented as passing retention observations.
 
 Current publication ZIPs are source-only with separate SHA-256 manifests. They are not approved replacements for the working live deployment.

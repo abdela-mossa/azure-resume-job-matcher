@@ -1,5 +1,7 @@
 # IT administrator guide
 
+Start with the [Azure setup guide](../azure-setup.md) for deployment. This role guide covers responsibilities and operations within that Azure installation.
+
 Use the [Azure setup](../azure-setup.md) for a new environment. Keep human staff groups, managed identities, SQL roles, Boards permissions and mailbox delegation separate.
 
 Activate only the intended normal Functions in the processing owner: scan result, résumé worker, outbox, cleanup, measurements and support sync. Keep poison/standby observation disabled unless separately scoped. The warm-standby Function App remains stopped, worker gate false. Healthy telemetry alone does not prove completed business work.

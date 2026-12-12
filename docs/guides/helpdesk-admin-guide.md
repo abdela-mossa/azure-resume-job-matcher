@@ -1,5 +1,7 @@
 # Helpdesk administrator guide
 
+Start with the [Azure setup guide](../azure-setup.md) for deployment. This role guide covers responsibilities and operations within that Azure installation.
+
 Use your individual Entra account/MFA and approved Helpdesk membership. A public session or request UUID grants no file access. Never share passwords or ask for storage/SQL keys.
 
 1. Open the private **Emerald RSJM Support** Boards project, Issue type, Helpdesk area. The protected Support Reference identifies its SQL request; do not change it to adopt another case.

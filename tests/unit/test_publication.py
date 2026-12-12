@@ -6,21 +6,21 @@ ROOT=Path(__file__).resolve().parents[2]
 
 class Publication(unittest.TestCase):
     def test_pdf_docx_same_actual_matching(self):
-        from samples.run_demo import calculate
+        from tests.support.fixture_app import calculate
         results=[]
         for name in ('resume.pdf','resume.docx'):
             matches=calculate((ROOT/'samples'/name).read_bytes(),name)
             results.append([(j['job_id'],j['score']) for j in matches])
         self.assertEqual(results[0],results[1]);self.assertEqual(results[0],[('JOB-SAMPLE-001',100.0),('JOB-SAMPLE-002',75.0)])
-    def test_demo_session_isolation_csrf_consecutive_and_invalid(self):
-        from samples.run_demo import create_app
+    def test_fixture_session_isolation_csrf_consecutive_and_invalid(self):
+        from tests.support.fixture_app import create_app
         app=create_app();a=app.test_client();b=app.test_client()
         page=a.get('/');self.assertEqual(page.status_code,200)
         token=re.search(rb'name="csrf_token" value="([^"]+)"',page.data)[1].decode()
         self.assertEqual(a.post('/',data={'resume':(BytesIO(b'bad'),'bad.pdf')}).status_code,403)
         for name in ('resume.docx','resume.pdf'):
             r=a.post('/',data={'csrf_token':token,'resume':(BytesIO((ROOT/'samples'/name).read_bytes()),name)},follow_redirects=True)
-            self.assertEqual(r.status_code,200);self.assertIn(b'Data Analyst',r.data);self.assertIn(b'LOCAL SYNTHETIC',r.data)
+            self.assertEqual(r.status_code,200);self.assertIn(b'Data Analyst',r.data);self.assertIn(b'SYNTHETIC TEST FIXTURE',r.data)
         self.assertNotIn(b'Example Cooperative',b.get('/results').data)
         self.assertEqual(a.post('/',data={'csrf_token':token,'resume':(BytesIO(b'bad'),'bad.docx')}).status_code,400)
         self.assertIn(b'Nothing is saved or sent',a.get('/contact').data)
