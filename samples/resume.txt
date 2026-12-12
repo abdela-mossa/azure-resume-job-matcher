@@ -1,0 +1,13 @@
+Alex Example
+Synthetic demonstration resume; no real person or employer.
+SKILLS
+Python, SQL, Power BI, Excel, Active Directory, Azure, Linux, technical support.
+EXPERIENCE
+Data Analyst, Example Cooperative
+Jan 2022 - Dec 2025
+Built dashboards, analysed datasets using Python and SQL, and automated reports in Power BI.
+Cloud Support Engineer, Example Systems
+Jan 2020 - Dec 2021
+Resolved Azure and Linux incidents, managed Active Directory users, and documented troubleshooting.
+EDUCATION
+Bachelor of Science in Computer Science, Example University, 2019

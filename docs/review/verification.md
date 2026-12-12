@@ -1,0 +1,31 @@
+# Publication verification — December 11, 2026
+
+This is local publication/reproduction work. No Azure resource, production SQL, live intake, worker, route, permission or data lifecycle was changed.
+
+## Completed local checks
+
+| Check | Command/result |
+|---|---|
+| Accepted source identities | SHA-256 checked for December 5 Web and December 7 Functions before extraction |
+| Synthetic regressions | `python tools/test.py` — 77 tests PASS on Windows Python 3.13.16 |
+| PDF/DOCX | Both synthetic formats validate and return JOB-SAMPLE-001 100%, JOB-SAMPLE-002 75% |
+| Viewer | Configurable tenant/group/origin; signed synthetic token accepted; wrong group/tenant/audience/scope/expiry rejected |
+| Isolated Web ZIP | Extracted outside source tree, imports app and shared boundary helper; invalid boundaries rejected; unconfigured readiness/viewer remain closed |
+| Disposable SQL | `python tools/test_sql.py --instance ...` — versions 001–017 install; synthetic jobs persist; actual worker reads/scores them; disposable database removed |
+| Reusable import | Actual SSMS transaction body runs locally with nonce-bound generated workbook data and preservation checks; replay is tested |
+| Bicep | All four templates compile with Bicep CLI 0.49.2; compilation is not Azure resource validation |
+| Privacy | Current public files: no checked patterns; 2,164 history blobs scanned; owner-approved history retained |
+| Dependencies | Documented development requirements install into a fresh Python environment, including newly resolved transitive versions |
+
+Fresh-install SQL corrections address invalid EXEC/QUOTENAME syntax, new-column references in the same compiled batch and the original JSON constraint blocking column rename. No final constraint or protected-field denial was removed.
+
+Final clean-checkout, link and package verification is recorded before review-branch push. See the Portal handoff for publication gates and remaining owner actions.
+
+## Not newly executed
+
+- No new-subscription Azure deployment, managed-identity/provider call or live business request.
+- No Docker/Linux build of the generalized public candidate: Docker is not available in this session. The documented Linux path and target ODBC/native import proof must pass before any new Azure deployment.
+- Browser screenshot automation was unavailable. HTTP/template/session tests passed, but no new visual desktop/mobile acceptance is claimed. The owner can provide reviewed public-safe screenshots from the local synthetic demo.
+- Existing completion evidence is reused; private historical lifecycle records are preserved, not reopened or represented as passing retention observations.
+
+Current publication ZIPs are source-only with separate SHA-256 manifests. They are not approved replacements for the working live deployment.

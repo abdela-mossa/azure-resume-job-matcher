@@ -1,8 +1,0 @@
-{
-  "runtime_crc_and_hashes": "PASS",
-  "functions_source_proof_local": 33,
-  "web_source_proof_local": 63,
-  "bash_syntax": "PASS",
-  "python_syntax": "PASS",
-  "cloud_calls": 0
-}

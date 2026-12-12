@@ -1,0 +1,152 @@
+[
+  {
+    "skills_source_text": "Required: Python or R; SQL; Power BI or Metabase. Preferred: Excel.",
+    "experience_level": "1 year data analysis experience",
+    "education_source_text": "Bachelor of Science in Computer Science required",
+    "job_description_and_duties": "Built dashboards and automated analytical reports.",
+    "required_skills": [
+      "(Python or R)",
+      "SQL",
+      "(Power BI or Metabase)"
+    ],
+    "preferred_skills": [
+      "Excel"
+    ],
+    "required_months": 12,
+    "experience_rule": {
+      "reviewed": true,
+      "accepted_title_phrases": [],
+      "duty_rules": [
+        {
+          "phrase": "data analysis experience",
+          "context_all": []
+        }
+      ]
+    },
+    "education_requirement": "bachelor",
+    "experience_requirements": null,
+    "education_rule": {
+      "version": "education-source-2026-12-04",
+      "levels": [
+        "bachelor"
+      ],
+      "fields": [
+        "computer science"
+      ],
+      "allow_related_fields": false,
+      "explicit_completion_required": false,
+      "equivalent_experience": {
+        "accepted": false,
+        "minimum_months": null
+      },
+      "source_text": "Bachelor of Science in Computer Science required"
+    },
+    "education_requirement_status": "specified",
+    "job_id": "JOB-SAMPLE-001",
+    "title": "Data Analyst",
+    "company": "Example Cooperative",
+    "location": "Toronto, Canada",
+    "source_url": "https://example.org/jobs/JOB-SAMPLE-001",
+    "url": "https://example.org/jobs/JOB-SAMPLE-001",
+    "active": true,
+    "salary_min": "90000",
+    "salary_max": "110000",
+    "salary_currency": "CAD",
+    "salary_period": "annual",
+    "posting_date": "2026-12-01"
+  },
+  {
+    "skills_source_text": "Required: Azure; Active Directory; Linux. Preferred: PowerShell.",
+    "experience_level": "1 year cloud support experience",
+    "education_source_text": "Not stated",
+    "job_description_and_duties": "Troubleshoot cloud incidents and maintain technical documentation.",
+    "required_skills": [
+      "Azure",
+      "Active Directory",
+      "Linux"
+    ],
+    "preferred_skills": [
+      "PowerShell"
+    ],
+    "required_months": 12,
+    "experience_rule": {
+      "reviewed": true,
+      "accepted_title_phrases": [],
+      "duty_rules": [
+        {
+          "phrase": "cloud support experience",
+          "context_all": []
+        }
+      ]
+    },
+    "education_requirement": null,
+    "experience_requirements": null,
+    "education_rule": null,
+    "education_requirement_status": "none",
+    "job_id": "JOB-SAMPLE-002",
+    "title": "Cloud Support Engineer",
+    "company": "Example Cooperative",
+    "location": "Seattle, United States",
+    "source_url": "https://example.org/jobs/JOB-SAMPLE-002",
+    "url": "https://example.org/jobs/JOB-SAMPLE-002",
+    "active": true,
+    "salary_min": "90000",
+    "salary_max": "110000",
+    "salary_currency": "CAD",
+    "salary_period": "annual",
+    "posting_date": "2026-12-01"
+  },
+  {
+    "skills_source_text": "Required: security clearance; penetration testing. Preferred: Python.",
+    "experience_level": "5 years security engineering experience",
+    "education_source_text": "Master of Science in Cybersecurity required",
+    "job_description_and_duties": "Lead penetration testing and secure operations.",
+    "required_skills": [
+      "security clearance",
+      "penetration testing"
+    ],
+    "preferred_skills": [
+      "Python"
+    ],
+    "required_months": 60,
+    "experience_rule": {
+      "reviewed": true,
+      "accepted_title_phrases": [],
+      "duty_rules": [
+        {
+          "phrase": "security engineering experience",
+          "context_all": []
+        }
+      ]
+    },
+    "education_requirement": "master",
+    "experience_requirements": null,
+    "education_rule": {
+      "version": "education-source-2026-12-04",
+      "levels": [
+        "master"
+      ],
+      "fields": [],
+      "allow_related_fields": false,
+      "explicit_completion_required": false,
+      "equivalent_experience": {
+        "accepted": false,
+        "minimum_months": null
+      },
+      "source_text": "Master of Science in Cybersecurity required"
+    },
+    "education_requirement_status": "specified",
+    "job_id": "JOB-SAMPLE-003",
+    "title": "Senior Security Engineer",
+    "company": "Example Cooperative",
+    "location": "London, United Kingdom",
+    "source_url": "https://example.org/jobs/JOB-SAMPLE-003",
+    "url": "https://example.org/jobs/JOB-SAMPLE-003",
+    "active": false,
+    "salary_min": "90000",
+    "salary_max": "110000",
+    "salary_currency": "CAD",
+    "salary_period": "annual",
+    "posting_date": "2026-12-01"
+  }
+]

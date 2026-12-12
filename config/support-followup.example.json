@@ -1,9 +1,0 @@
-{
-  "approved": false,
-  "relationship_display_name": null,
-  "relationship_reference_name": null,
-  "direction_from_new_case": null,
-  "manual_only": true,
-  "copy_content": false,
-  "recreate_original": false
-}

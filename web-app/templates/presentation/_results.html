@@ -1,0 +1,30 @@
+{% set confirmed = results_confirmed|default(false) %}
+{% set current = state if confirmed else 'unavailable' %}
+{% set jobs = (matches|default([]))[:5] if confirmed and current == 'ready' else [] %}
+<p>Percentages describe alignment with recorded job requirements, not hiring probability. Review the employer’s full posting before you apply.</p>
+{% if current == 'ready' and jobs %}
+<p role="status">{{ jobs|length }} qualifying {{ 'match' if jobs|length == 1 else 'matches' }}. {% if jobs|length < 5 %}Only qualifying jobs are shown; fewer than five met the threshold.{% endif %}</p>
+<div class="match-results">
+{% for job in jobs %}<article class="card" aria-labelledby="job-{{ loop.index }}">
+<div class="match-card-heading"><div><h2 id="job-{{ loop.index }}">{{ job.title }}</h2><p class="match-location">{{ job.company }} · {{ job.location }}</p></div><span class="match-rank">Match {{ loop.index }}</span></div>
+{% if job.score is defined and job.score is number and job.score >= 0 and job.score <= 100 %}<div class="match-score"><p><strong>{{ '%.1f'|format(job.score) }}%</strong>{% if job.label|default(none) %} · {{ job.label }}{% endif %}</p><meter min="0" max="100" value="{{ job.score }}" aria-label="{{ job.title }} alignment">{{ '%.1f'|format(job.score) }}%</meter></div>{% else %}<p>Percentage unavailable</p>{% endif %}
+<div class="match-actions">{% set destination = job.url|default('')|job_link %}{% if destination %}<a class="button" href="{{ destination }}" target="_blank" rel="noopener noreferrer">Apply <span class="fine">(opens a new tab)</span></a>{% else %}<p>Job link unavailable</p>{% endif %}</div>
+<details class="match-details"><summary>View details<span class="sr-only"> for {{ job.title }}</span></summary><div class="match-details-body">
+<p class="salary">{{ job|salary_display }}</p>
+<p>{% if job.posting_date|default(none) %}Posted: <time datetime="{{ job.posting_date }}">{{ job.posting_date }}</time>{% else %}Posting date unavailable{% endif %}</p>
+<h3>Why this match</h3><ul>{% for reason in job.strengths|default([]) %}<li>{{ reason }}</li>{% else %}<li>No explanation is available.</li>{% endfor %}</ul>
+<h3>Gaps and unknowns</h3><ul>{% for gap in job.gaps|default([]) %}<li>{{ gap }}</li>{% else %}<li>No additional gap information is available.</li>{% endfor %}</ul>
+<dl class="match-components">{% for label, key in [('Skills','skills'),('Relevant experience','experience'),('Education — no requirement stated' if 'education_no_requirement' in (job.get('flags') or []) else 'Education (unclear)' if 'education_unclear' in (job.get('flags') or []) else 'Education (near completion)' if 'education_near_completion' in (job.get('flags') or []) else 'Completed education','education')] %}<dt>{{ label }}</dt><dd>{% set value = job.components|default({}) %}{% set score = value.get(key) %}{% if score is number and score >= 0 and score <= 100 %}<meter min="0" max="100" value="{{ score }}" aria-label="{{ label }} alignment">{{ '%.1f'|format(score) }}%</meter> {{ '%.1f'|format(score) }}%{% else %}Alignment unavailable{% endif %}</dd>{% endfor %}</dl>
+</div></details>
+</article>{% endfor %}</div>
+{% else %}<div class="notice" role="status">
+{% if current == 'empty' %}<h2>No qualifying matches</h2><p>No jobs met the qualifying threshold this time. Thanks for giving Emerald RSJM a try! You can upload an updated resume or come back anytime.</p>
+{% elif current == 'no-jobs' %}<h2>No active job postings</h2><p>There are no active postings to compare right now. Please try again later.</p>
+{% elif current == 'regional-unavailable' %}<h2>This upload cannot continue here</h2><p>This upload belongs to the previous regional service. Please start a new upload. Its processing has not been confirmed.</p>
+{% elif current == 'expired' %}<h2>Your results have expired</h2><p>These results are no longer available. Please upload your resume again.</p>
+{% elif current == 'loading' %}<h2>Finding your results</h2><p>Please wait while we retrieve your matches.</p>
+{% elif current == 'failed' %}<h2>We could not load your results</h2><p>Please try again. If the problem continues, contact support.</p>
+{% else %}<h2>Results unavailable</h2><p>We cannot load results right now. Try again shortly; no new processing success has been confirmed.</p>{% endif %}
+</div>{% endif %}
+{% if current == 'unavailable' %}<p><a class="button secondary" href="{{ url_for('results') }}">Try loading results again</a></p>{% endif %}
+<p><a class="button" href="{{ url_for('index') }}#resume-upload">Upload another resume</a></p>

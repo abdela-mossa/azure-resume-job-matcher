@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 48" fill="none" stroke="#d1fae5" stroke-width="4" stroke-linecap="square" stroke-linejoin="bevel">
+  <!-- Original EMERALD geometry. Separate strokes deliberately retain open joints. -->
+  <g>
+    <!-- E -->
+    <path d="M5 7H40 M5 13V35 M5 41H40 M11 24H34"/>
+    <!-- M -->
+    <path d="M59 41V7L77 28 M83 28L101 7V41"/>
+    <!-- E -->
+    <path d="M121 7H156 M121 13V35 M121 41H156 M127 24H150"/>
+    <!-- R: open bowl and independent diagonal leg -->
+    <path d="M176 41V7H198L208 14V20L198 26H182 M196 30L210 41"/>
+    <!-- A: apex gap and independent crossbar -->
+    <path d="M230 41L246 8 M252 8L268 41 M240 30H258"/>
+    <!-- L -->
+    <path d="M288 7V35 M288 41H320"/>
+    <!-- D: separated upright and angular bowl -->
+    <path d="M340 13V35 M340 7H363L384 18V30L363 41H340"/>
+  </g>
+</svg>

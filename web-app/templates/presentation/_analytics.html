@@ -1,0 +1,20 @@
+{% set current = state if analytics_confirmed|default(false) else 'unavailable' %}
+<p>Stored postings and active matching postings. Only active matching postings are used to match resumes.</p>
+{% if current in ['ready','zero'] and stored_total is defined and stored_total is not none and inactive_total is defined and inactive_total is not none and active_total is defined and active_total is not none and last_updated|default(none) %}
+<p class="fine">Counts retrieved at <time datetime="{{ last_updated }}">{{ retrieved_at_display|default(last_updated) }}</time> UTC.</p>
+<dl class="aggregate-metrics"><div class="card"><dt>All stored postings</dt><dd>{{ stored_total }}</dd></div><div class="card"><dt>Active matching postings</dt><dd>{{ active_total }}</dd></div><div class="card"><dt>Inactive stored postings</dt><dd>{{ inactive_total }}</dd></div></dl>
+{% if active_total == 0 %}<p role="status">There are no active job postings.</p>{% endif %}
+<p class="analytics-explanation">Country and category labels group postings for exploration only. Explicit posting information is used first; otherwise labels are estimates from available job data. These labels do not change matching scores or which jobs are active.</p>
+{% set requested = request.args.get('scope','active') %}{% set scope = requested if requested in ['active','inactive','all'] else 'active' %}
+<form method="get" action="{{ url_for('analytics') }}" class="analytics-selector"><fieldset><legend>Postings to explore</legend><div>{% for key,label in [('active','Active'),('inactive','Inactive'),('all','All')] %}<button type="submit" name="scope" value="{{ key }}" class="{{ 'selected' if scope == key else 'secondary' }}" aria-pressed="{{ 'true' if scope == key else 'false' }}">{{ label }}</button>{% endfor %}</div></fieldset></form>
+{% set population = active_total if scope == 'active' else inactive_total if scope == 'inactive' else stored_total %}
+<p role="status">Showing {{ population }} {{ scope }} postings. {{ 'Only active postings are used for matching.' if scope != 'active' else '' }}</p>
+<div class="analytics-charts">{% for dimension,title in [('category','Job category'),('country','Country')] %}
+{% set rows = (category_counts if dimension == 'category' else country_counts) if scope == 'active' else (inactive_category_counts if dimension == 'category' else inactive_country_counts) if scope == 'inactive' else (all_category_counts if dimension == 'category' else all_country_counts) %}
+<section class="card analytics-chart" aria-labelledby="chart-{{ dimension }}"><h2 id="chart-{{ dimension }}">{{ title }}</h2><ul class="analytics-bars">{% for row in rows|sort(attribute='count',reverse=true) %}<li><div><span>{{ row.label }}</span><strong>{{ row.count }}</strong></div><meter min="0" max="{{ [population,1]|max }}" value="{{ row.count }}" aria-label="{{ row.label }}: {{ row.count }} of {{ population }} {{ scope }} postings">{{ row.count }} of {{ population }}</meter></li>{% else %}<li>No postings in this selection.</li>{% endfor %}</ul>
+<details><summary>View data table<span class="sr-only"> for {{ title }}</span></summary><div class="table-card"><table><caption>{{ scope|capitalize }} postings by {{ title|lower }}</caption><thead><tr><th scope="col">{{ title }}</th><th scope="col">Postings</th></tr></thead><tbody>{% for row in rows %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div></details></section>{% endfor %}</div>
+{% else %}<div class="notice" role="status">
+{% if current == 'loading' %}<h2>Loading job statistics</h2><p>Please wait while job information is retrieved.</p>
+{% elif current == 'failed' %}<h2>Job statistics could not be loaded</h2><p>Please try again later.</p>
+{% else %}<h2>Job statistics unavailable</h2><p>Job information cannot be displayed right now. Please try again later.</p>{% endif %}
+</div>{% endif %}

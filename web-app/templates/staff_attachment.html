@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secure attachment — Emerald RSJM</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='staff-viewer.css') }}">
+<script src="{{ url_for('static',filename='staff-viewer.js') }}" defer></script></head>
+<body><main id="viewer" data-config="{{ viewer|tojson|forceescape }}">
+<a href="/" class="home">Emerald RSJM — Home</a>
+<h1>Secure attachment</h1><p>Use your authorized Helpdesk work account to view this attachment.</p>
+<p id="viewer-status" role="status" aria-live="polite">Sign in to continue.</p>
+<button id="viewer-signin" type="button">Sign in with Microsoft</button>
+<section id="viewer-content" aria-label="Released attachment" hidden></section>
+<p>Private content. Close this page when you have finished.</p>
+</main></body></html>

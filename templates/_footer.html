@@ -1,8 +1,0 @@
-<footer>
-  <span>Emerald RSJM<small>Skills, experience and education. Find your next opportunity.</small></span>
-  <nav aria-label="Footer navigation">
-    {% for endpoint, label in [('privacy', 'Privacy'), ('faq', 'FAQ'), ('analytics', 'Analytics')] %}
-    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
-</footer>

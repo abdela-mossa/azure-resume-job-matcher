@@ -1,0 +1,1 @@
+Open docs/guides/database-admin-guide.md. Use SSMS SQLCMD Mode and set the workbook, dates, tools, expected server, database and serving region. This folder contains no private workbook or job rows. Generated SQL is local private data and must not be committed.

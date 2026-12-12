@@ -1,0 +1,8 @@
+<aside class="card job-overview" aria-labelledby="job-overview-title"><h2 id="job-overview-title">Explore our job collection</h2>
+{% if job_overview and job_overview.analytics_confirmed %}
+<p>{{ job_overview.stored_total }} stored postings: {{ job_overview.active_total }} active for matching and {{ job_overview.inactive_total }} inactive.</p>
+<div class="job-totals">{% for label,key in [('Active for matching','active_total'),('Inactive','inactive_total')] %}<p><label>{{ label }}: {{ job_overview[key] }} <meter min="0" max="{{ [job_overview.stored_total,1]|max }}" value="{{ job_overview[key] }}" aria-label="{{ label }} out of {{ job_overview.stored_total }} stored postings">{{ job_overview[key] }}</meter></label></p>{% endfor %}</div>
+<p class="fine">Only active postings enter matching. Unknown category or country means reviewed metadata is not available.</p>
+<p><a href="{{ url_for('analytics') }}">View category and country breakdowns</a></p>
+{% else %}<p role="status">Job collection statistics are temporarily unavailable.</p>{% endif %}
+</aside>
