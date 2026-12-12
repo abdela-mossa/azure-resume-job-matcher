@@ -10,6 +10,12 @@ Matching is deterministic: **skills 60%, experience 25%, education 15%, with a 6
 
 **West Central US is primary; West US 2 is warm standby.** Front Door routing, SQL writability and processing ownership are separate controls. SQL replication does not copy regional files, queues or provider custody. [Design choices](docs/architecture.md).
 
+### Deployment Screenshot
+
+![Azure Portal showing the three Emerald RSJM resource groups](docs/media/azure-resource-groups.png)
+
+The Azure Portal shows one shared resource group and two regional resource groups in West Central US and West US 2.
+
 ## Deploy to Azure
 
 Follow the **[Azure setup guide](docs/azure-setup.md)**. It is the single deployment path, written in dependency order with commands, manual steps and expected results. An Azure subscription, tenant permissions and billable resources are required.
