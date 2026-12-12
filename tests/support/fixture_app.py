@@ -89,4 +89,3 @@ def create_app():
     @app.get('/health/live')
     def live():return {'mode':'test-fixture','azure_calls':0}
     return app
-
