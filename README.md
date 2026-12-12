@@ -23,6 +23,27 @@ The Azure Portal shows one shared resource group and two regional resource group
 After the planned switch, West Central US was enabled and West US 2 was disabled. West US 2 retained priority 1 while disabled.
 
 
+## Website Screenshots
+
+**Home**
+![Emerald RSJM home page with the résumé upload area](docs/media/emerald-home-page.png)
+
+**About Us**
+![Emerald RSJM About Us page](docs/media/emerald-about-us.png)
+
+**How It Works**
+![Emerald RSJM How It Works page](docs/media/emerald-how-it-works.png)
+
+**Contact Us**
+![Emerald RSJM Contact Us page with a blank support form](docs/media/emerald-contact-us.png)
+
+**Privacy**
+![Emerald RSJM Privacy page](docs/media/emerald-privacy.png)
+
+**FAQ**
+![Emerald RSJM Frequently Asked Questions page](docs/media/emerald-faq.png)
+
+
 
 ## Deploy to Azure
 
