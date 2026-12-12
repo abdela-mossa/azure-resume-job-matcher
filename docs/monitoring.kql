@@ -1,0 +1,9 @@
+// Read-only: safe numeric metrics emitted by emerald.telemetry.
+traces
+| where timestamp > ago(30m)
+| where message startswith "emerald_metric "
+| extend measurement = parse_json(substring(message, strlen("emerald_metric ")))
+| extend metric = tostring(measurement.metric), value = tolong(measurement.value)
+| where metric in ("processing_completed", "processing_failed", "cleanup_failed", "boards_sync_failed", "outbox_failures", "queue_delay_ms", "waiting_count", "retention_due", "retention_holds")
+| summarize samples=count(), total=sum(value), maximum=max(value) by metric
+| order by metric asc

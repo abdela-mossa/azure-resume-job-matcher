@@ -35,4 +35,6 @@ def main(history=False):
     print(json.dumps(report,indent=2))
     return report
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--history',action='store_true');a=p.parse_args();main(a.history)
+    p=argparse.ArgumentParser();p.add_argument('--history',action='store_true');a=p.parse_args();report=main(a.history)
+    blocked=[x for x in report['findings'] if not a.history or x['category'] not in ('personal-email','personal-windows-path')]
+    raise SystemExit(1 if blocked else 0)
