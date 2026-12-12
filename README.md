@@ -50,7 +50,13 @@ After the planned switch, West Central US was enabled and West US 2 was disabled
 
 Emerald RSJM ranks saved job postings by how closely they match the skills, experience, and education in a sample résumé.
 
-emerald-analytics.png
+
+### Analytics Dashboard
+
+![Emerald RSJM dashboard showing job postings by country and category](docs/media/emerald-analytics.png)
+
+The dashboard shows how the saved job postings are distributed by country and category.
+
 
 ## Deploy to Azure
 
