@@ -16,6 +16,14 @@ Matching is deterministic: **skills 60%, experience 25%, education 15%, with a 6
 
 The Azure Portal shows one shared resource group and two regional resource groups in West Central US and West US 2.
 
+**Azure Front Door after the planned regional switch**
+
+![Azure Front Door origin table showing West Central US enabled and West US 2 disabled](docs/media/azure-front-door-origins.png)
+
+After the planned switch, West Central US was enabled and West US 2 was disabled. West US 2 retained priority 1 while disabled.
+
+
+
 ## Deploy to Azure
 
 Follow the **[Azure setup guide](docs/azure-setup.md)**. It is the single deployment path, written in dependency order with commands, manual steps and expected results. An Azure subscription, tenant permissions and billable resources are required.
