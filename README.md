@@ -50,6 +50,8 @@ After the planned switch, West Central US was enabled and West US 2 was disabled
 
 Emerald RSJM ranks saved job postings by how closely they match the skills, experience, and education in a sample résumé.
 
+emerald-analytics.png
+
 ## Deploy to Azure
 
 Follow the **[Azure setup guide](docs/azure-setup.md)**. It is the single deployment path, written in dependency order with commands, manual steps and expected results. An Azure subscription, tenant permissions and billable resources are required.
