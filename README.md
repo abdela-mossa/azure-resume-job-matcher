@@ -44,6 +44,11 @@ After the planned switch, West Central US was enabled and West US 2 was disabled
 ![Emerald RSJM Frequently Asked Questions page](docs/media/emerald-faq.png)
 
 
+### Résumé Matching Results
+
+![Emerald RSJM showing ranked job matches and match scores for a synthetic résumé](docs/media/resume-matching-results.png)
+
+Emerald RSJM ranks saved job postings by how closely they match the skills, experience, and education in a sample résumé.
 
 ## Deploy to Azure
 
