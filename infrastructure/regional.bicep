@@ -177,7 +177,7 @@ resource web 'Microsoft.Web/sites@2023-12-01' = {
     siteConfig: {
       linuxFxVersion: 'PYTHON|3.13'
       alwaysOn: true
-      appCommandLine: 'PYTHONPATH=/home/site/wwwroot/.python_packages/lib/site-packages gunicorn -c gunicorn.azure.conf.py app:app'
+      appCommandLine: 'PYTHONPATH=/home/site/wwwroot/.python_packages/lib/site-packages python -m gunicorn -c gunicorn.azure.conf.py app:app'
       ftpsState: 'Disabled'
       minTlsVersion: '1.2'
       scmIpSecurityRestrictionsUseMain: false
