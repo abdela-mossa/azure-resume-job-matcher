@@ -46,6 +46,20 @@ This resource group contains the warm-standby services and both SQL server resou
 
 I created four Microsoft Entra ID groups to organize staff access by role: Super Admins, IT Admins, Database Admins, and Helpdesk Admins.
 
+### Azure Cost Management
+
+**Quarterly budget and alerts**
+
+![Emerald RSJM quarterly Azure budget and spending alert thresholds](docs/media/azure-cost-management-budget.png)
+
+I configured a CA$280.75 quarterly budget with alerts for actual and forecast spending.
+
+**Spending and forecast**
+
+![Azure subscription overview showing current cost, forecast, and costs by resource](docs/media/azure-cost-management-spending.png)
+
+On December 13, 2026, Azure showed CA$63.69 in current costs and a CA$147.52 forecast. The resource breakdown showed where the subscription spend was going.
+
 
 ## Website Screenshots
 
