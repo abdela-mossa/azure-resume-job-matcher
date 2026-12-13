@@ -23,6 +23,24 @@ The Azure Portal shows one shared resource group and two regional resource group
 After the planned switch, West Central US was enabled and West US 2 was disabled. West US 2 retained priority 1 while disabled.
 
 
+### Resources Deployed by Resource Group
+
+#### Global — Shared Services
+![Azure Portal inventory of the Emerald RSJM global resource group](docs/media/azure-global-resources.png)
+
+Shared services include Azure Front Door, its web application firewall policy, the Action Group, and Azure Monitor alert rules.
+
+#### West Central US — Primary Region
+![Azure Portal inventory of the Emerald RSJM West Central US resource group](docs/media/azure-west-central-us-resources.png)
+
+This resource group shows the services deployed for the primary region.
+
+#### West US 2 — Warm Standby
+![Azure Portal inventory of the Emerald RSJM West US 2 resource group](docs/media/azure-west-us-2-resources.png)
+
+This resource group contains the warm-standby services and both SQL server resources. The Location column shows the region where each server is deployed.
+
+
 ## Website Screenshots
 
 **Home**
