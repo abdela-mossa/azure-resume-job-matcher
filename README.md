@@ -67,6 +67,11 @@ On December 13, 2026, Azure showed CA$63.69 in current costs and a CA$147.52 for
 
 A test submission from the Contact Us page became an Azure Boards work item that Helpdesk staff could track.
 
+### Azure SQL Failover Group
+
+![Azure SQL failover group showing the primary and secondary server roles after the planned regional switch](docs/media/azure-sql-failover-group.png)
+
+After the planned regional switch, West Central US was the primary SQL server and West US 2 was the secondary.
 
 ## Website Screenshots
 
