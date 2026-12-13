@@ -40,6 +40,12 @@ This resource group shows the services deployed for the primary region.
 
 This resource group contains the warm-standby services and both SQL server resources. The Location column shows the region where each server is deployed.
 
+### Identity and Access Management
+
+![Microsoft Entra ID showing the four Emerald RSJM administrator groups](docs/media/entra-admin-groups.png)
+
+I created four Microsoft Entra ID groups to organize staff access by role: Super Admins, IT Admins, Database Admins, and Helpdesk Admins.
+
 
 ## Website Screenshots
 
