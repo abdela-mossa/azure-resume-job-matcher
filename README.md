@@ -61,6 +61,13 @@ I configured a CA$280.75 quarterly budget with alerts for actual and forecast sp
 On December 13, 2026, Azure showed CA$63.69 in current costs and a CA$147.52 forecast. The resource breakdown showed where the subscription spend was going.
 
 
+### Azure Boards Support Workflow
+
+![Azure Boards work item created from a test Contact Us submission in Emerald RSJM](docs/media/azure-boards-support-work-item.png)
+
+A test submission from the Contact Us page became an Azure Boards work item that Helpdesk staff could track.
+
+
 ## Website Screenshots
 
 **Home**
