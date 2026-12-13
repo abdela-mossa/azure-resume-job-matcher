@@ -50,7 +50,7 @@ I created four Microsoft Entra ID groups to organize staff access by role: Super
 
 **Quarterly budget and alerts**
 
-![Emerald RSJM quarterly Azure budget and spending alert thresholds](docs/media/azure-cost-management-budget.png)
+![Emerald RSJM quarterly Azure budget and spending alert thresholds](docs/media/zure-cost-management-budget.png)
 
 I configured a CA$280.75 quarterly budget with alerts for actual and forecast spending.
 
